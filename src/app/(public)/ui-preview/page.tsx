@@ -5,7 +5,7 @@ import { UiPreviewShowcase } from '@/components/ui/UiPreviewShowcase';
 export const metadata: Metadata = {
   title: 'UI Controls & Shell Preview',
   description:
-    'Interactive QA gallery for the AI Study Buddy responsive app shell, accessible custom form controls, overlays, and CSS-styled native scroll surfaces.',
+    'Interactive QA gallery for the Study Buddy responsive app shell, accessible custom form controls, overlays, and CSS-styled native scroll surfaces.',
 };
 
 export default function UiPreviewPage() {

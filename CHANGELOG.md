@@ -5,7 +5,16 @@ All notable product, governance, architecture, and implementation changes are re
 ## [Unreleased] — 2026-11-28
 
 ### Added
-- **Task P2-01 — Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`, `PROPOSED`, `phase/02-identity-and-security`):**
+- **Task P2-01B — Brand Amendment `CHG-001` (**Study Buddy** by **DD oodle**) & 7-state status-reactive SVG logo (`phase/02-identity-and-security`):**
+  - Recorded `CHG-001` in [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md) and updated all user-facing UI, metadata, `/api/health` (`service: 'study-buddy'`), and `README.md` from `"AI Study Buddy"` to **Study Buddy** (by **DD oodle**).
+  - Upgraded [`StudyBuddyLogo`](src/components/brand/StudyBuddyLogo.tsx) and [`src/app/globals.css`](src/app/globals.css) to support 7 token-driven status-reactive SVG states (`idle`, `loading`, `syncing`, `success`, `warning`, `error`, `offline`) with `showParentBrand` (`by DD oodle`) and `prefers-reduced-motion` static ring preservation.
+  - Wired status-reactive logo into [`AppBootstrapLoader`](src/components/loading/AppBootstrapLoader.tsx), [`RouteLoadingShell`](src/components/loading/RouteLoadingShell.tsx), and [`NetworkStatusBanner`](src/components/feedback/NetworkStatusBanner.tsx), added interactive [`LogoStatusPreview`](src/components/brand/LogoStatusPreview.tsx) on `/loading-preview`, updated [`DESIGN_SYSTEM.md`](docs/design/DESIGN_SYSTEM.md) & [`MOTION_AND_LOADING.md`](docs/design/MOTION_AND_LOADING.md), and expanded `tests/unit/loading-and-feedback.test.ts`.
+- **Task P2-02 — Firebase Auth server-side session verification, CSRF protection, and `/auth/sign-in` flow (`3ce8fed`, `phase/02-identity-and-security`):**
+  - Installed `firebase` and `firebase-admin` (`serverExternalPackages: ['firebase-admin']` in `next.config.ts`) and added `getFirebaseAdminConfig()` / `getFirebaseClientConfig()` (`NEXT_PUBLIC_APP_URL` in `.env.example`, placeholder-safe `isPlaceholderValue()`).
+  - Implemented CSRF/origin validation ([`csrf.ts`](src/server/security/csrf.ts)), provider-abstracted Firebase Admin HttpOnly `__session` cookie verification ([`provider.ts`](src/server/auth/provider.ts), [`firebase-admin-adapter.ts`](src/server/auth/firebase-admin-adapter.ts), [`session-service.ts`](src/server/auth/session-service.ts)), and fail-closed `CookieSessionProvider` ([`session-guard.ts`](src/server/auth/session-guard.ts)) granting only baseline `['independent_learner']`.
+  - Implemented `GET`/`POST`/`DELETE` [`/api/auth/session`](src/app/api/auth/session/route.ts) and `POST` [`/api/auth/logout`](src/app/api/auth/logout/route.ts), client Firebase Auth adapter ([`client.ts`](src/lib/firebase/client.ts)), accessible [`SignInForm`](src/components/auth/SignInForm.tsx), [`SignOutButton`](src/components/auth/SignOutButton.tsx), public [`/auth/sign-in`](src/app/%28public%29/auth/sign-in/page.tsx), updated [`WorkspaceAccessBoundary`](src/components/layout/WorkspaceAccessBoundary.tsx) + protected layouts, and universal learner summary on [`/app`](src/app/%28app%29/app/page.tsx).
+  - Extended unit & integration tests across `tests/unit/{env,session-guard,auth-api}.test.ts` (`8` test files, `67/67` tests passing).
+- **Task P2-01 — Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`, `8e3093a`, `phase/02-identity-and-security`):**
   - Authored 4 Phase 2 ADRs with status `PROPOSED — Awaiting Project Owner Approval`: [`ADR-0007`](docs/architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) (tenant/organisation model & scoped role inheritance), [`ADR-0008`](docs/architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) (parent/guardian relationship, consent & age-appropriate access behind mandatory pre-release legal gate), [`ADR-0009`](docs/architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md) (central entitlement evaluation contract across UI, APIs, storage & jobs), and [`ADR-0010`](docs/architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md) (audit log retention & PII redaction).
   - Cross-linked `ADR-0007`–`ADR-0010` across [`docs/INDEX.md`](docs/INDEX.md), [`docs/architecture/TECHNICAL_ARCHITECTURE.md`](docs/architecture/TECHNICAL_ARCHITECTURE.md), [`docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md), and [`docs/plans/CURRENT_PHASE.md`](docs/plans/CURRENT_PHASE.md).
 - **Task P1-05 — Core data model conventions, automated Appendix A audit, and Phase 2 plan (`0ed1adc`):**
@@ -52,6 +61,8 @@ All notable product, governance, architecture, and implementation changes are re
   - Master Product, Design & Development Blueprint V1.0, project handover, persistent coding-agent rules, coordinator prompt, bootstrap prompt, and response template.
 
 ### Changed
+- **Task P2-02 — Phase 1 exit & `ADR-0007`–`ADR-0010` acceptance (`2026-11-28`):**
+  - Recorded explicit project-owner approval closing Phase 1 (`COMPLETE`) and transitioning `ADR-0007`–`ADR-0010` from `PROPOSED` to `ACCEPTED` with completed sign-off checklists across ADRs, `docs/INDEX.md`, `TECHNICAL_ARCHITECTURE.md`, and phase/progress docs.
 - **Task P0-05 — Owner sign-off, `ADR-0002`–`ADR-0006` acceptance, handover zip cleanup, and Phase 0 closeout (`40eb3eb`):**
   - Recorded explicit project-owner approvals (`2026-11-28`) and transitioned all 5 Phase 1-blocking ADRs (`ADR-0002` through `ADR-0006`) from `PROPOSED` to `ACCEPTED` with completed owner sign-off checklists.
   - Recorded explicit owner decisions approving clean discard of untracked AI Studio starter files at the start of `P1-01` and PR-gated / no-force-push `main` branch protection.
@@ -62,4 +73,4 @@ All notable product, governance, architecture, and implementation changes are re
 - **Untracked AI Studio starter application files (`P1-01`):** Discarded default starter `app/`, `hooks/`, `lib/`, `.eslintrc.json`, and replaced starter `package.json` per explicit project-owner approval (`2026-11-28`).
 
 ### Not Yet Implemented
-- Phase 1 owner visual spot-check & GitHub UI sync sign-off (`PHASE_01_ACCEPTANCE_AUDIT.md`), owner sign-off on proposed `ADR-0007`–`ADR-0010`, and Phase 2+ Firebase Auth/Firestore integrations (`P2-02`–`P2-06`) and product modules.
+- Phase 2 account repositories, concurrent scoped role switcher, central `EntitlementEvaluationService`, redacted `AuditEventLogger`, and feature-flagged `GuardianLink` workflows (`P2-03`–`P2-06`), plus Phases 3–19 product modules.

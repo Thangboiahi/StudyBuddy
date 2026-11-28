@@ -1,7 +1,7 @@
 const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/;
 
 /**
- * Sanitizes a post-authentication `next` return URL per ADR-0003.
+ * Sanitizes a post-authentication `returnTo` / `next` return URL per ADR-0003.
  * Only permits same-origin relative paths starting with a single `/`.
  * Rejects protocol-relative URLs (`//`), full schemes (`http:`, `https:`, `javascript:`),
  * backslashes, and control characters.
@@ -22,6 +22,16 @@ export function sanitizeReturnUrl(
   }
 
   return trimmed;
+}
+
+export const sanitizeReturnTo = sanitizeReturnUrl;
+
+export function buildSignInUrl(
+  returnTo?: string | null,
+  fallback = '/app',
+): string {
+  const safeReturnTo = sanitizeReturnTo(returnTo, fallback);
+  return `/auth/sign-in?returnTo=${encodeURIComponent(safeReturnTo)}`;
 }
 
 function isSafeRelativePath(value: string): boolean {

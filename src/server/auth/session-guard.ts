@@ -1,4 +1,11 @@
 import 'server-only';
+import { cookies } from 'next/headers';
+import { buildSignInUrl } from '@/lib/security/redirect';
+import {
+  SESSION_COOKIE_NAME,
+  getActiveSessionService,
+  type SessionService,
+} from './session-service';
 import type {
   AccountRole,
   ActorContext,
@@ -10,6 +17,7 @@ import type {
 
 const WORKSPACE_ALLOWED_ROLES: Record<WorkspaceKind, readonly AccountRole[]> = {
   learner: ['independent_learner', 'student'],
+  app: ['independent_learner', 'student'],
   institution: ['teacher', 'institution_admin', 'institution_staff'],
   creator: ['creator'],
   parent: ['parent_guardian'],
@@ -17,9 +25,18 @@ const WORKSPACE_ALLOWED_ROLES: Record<WorkspaceKind, readonly AccountRole[]> = {
   admin: ['platform_admin'],
 };
 
+const WORKSPACE_DEFAULT_RETURN_TO: Record<WorkspaceKind, string> = {
+  learner: '/app',
+  app: '/app',
+  institution: '/institution',
+  creator: '/creator',
+  parent: '/app',
+  developer: '/app',
+  admin: '/admin',
+};
+
 /**
- * Fail-closed Phase 1 session provider stub (ADR-0003).
- * Always returns `null` until Phase 2 wires cryptographic Firebase Admin session verification.
+ * Fail-closed Phase 1 session provider stub retained for unit tests and offline mode (ADR-0003).
  */
 export class DenyByDefaultSessionProvider implements AuthSessionPort {
   async getVerifiedSession(): Promise<ActorContext | null> {
@@ -27,8 +44,55 @@ export class DenyByDefaultSessionProvider implements AuthSessionPort {
   }
 }
 
-const defaultSessionProvider: AuthSessionPort =
-  new DenyByDefaultSessionProvider();
+/**
+ * Server-side HTTP-only session cookie provider backed by SessionService (ADR-0003).
+ * Never trusts client role headers or token claims for concurrent/institutional roles.
+ */
+export class CookieSessionProvider implements AuthSessionPort {
+  constructor(
+    private readonly explicitCookie?: string,
+    private readonly serviceOverride?: SessionService,
+    private readonly checkRevoked = false,
+  ) {}
+
+  async getVerifiedSession(): Promise<ActorContext | null> {
+    let cookieValue = this.explicitCookie;
+
+    if (cookieValue === undefined) {
+      try {
+        const cookieStore = await cookies();
+        cookieValue = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+      } catch {
+        // When invoked outside a Next.js request scope without an explicit cookie, fail closed.
+        return null;
+      }
+    }
+
+    const service = this.serviceOverride ?? getActiveSessionService();
+    const verification = await service.verifySession(
+      cookieValue,
+      this.checkRevoked,
+    );
+
+    if (!verification.ok) {
+      return null;
+    }
+
+    const { identity } = verification;
+    return {
+      userId: identity.uid,
+      email: identity.email,
+      displayName: identity.displayName,
+      emailVerified: identity.emailVerified,
+      // Baseline universal role only; scoped roles and tenant memberships are resolved in P2-04.
+      roles: ['independent_learner'],
+      sessionIssuedAt: new Date(identity.authTime * 1000).toISOString(),
+      expiresAt: new Date(identity.expiresAt * 1000).toISOString(),
+    };
+  }
+}
+
+const defaultSessionProvider: AuthSessionPort = new CookieSessionProvider();
 
 export function hasWorkspaceRole(
   actor: ActorContext,
@@ -70,6 +134,7 @@ export async function requireWorkspaceAccess(
   options?: {
     readonly provider?: AuthSessionPort;
     readonly requiredTenantId?: string;
+    readonly returnTo?: string;
   },
 ): Promise<WorkspaceAccessResult> {
   const authResult = await requireAuth(options?.provider);
@@ -80,6 +145,10 @@ export async function requireWorkspaceAccess(
       status: 401,
       reason: 'unauthenticated',
       workspace,
+      signInUrl: buildSignInUrl(
+        options?.returnTo ?? WORKSPACE_DEFAULT_RETURN_TO[workspace],
+        WORKSPACE_DEFAULT_RETURN_TO[workspace],
+      ),
     };
   }
 

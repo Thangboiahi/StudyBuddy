@@ -17,6 +17,7 @@ export default async function InstitutionWorkspaceLayout({
         workspaceLabel="Institution Workspace"
         status={access.status}
         reason={access.reason}
+        signInUrl={access.signInUrl}
       />
     );
   }

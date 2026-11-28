@@ -1,7 +1,7 @@
 # Design System — Specification & Token Reference
 
-**Version:** 1.0.0 (`P1-02` Foundation)  
-**Status:** Implemented for Three-Primary-Colour Tokens, Light/Dark/System Theme Engine, 6 WCAG 2.2 AA Presets, and Custom Theme Editor (`/theme`) — Animated SVG Logo & 3-Level Skeletons (`P1-03`) and Custom Overlays/Shell (`P1-04`) follow in Phase 1  
+**Version:** 1.1.0 (`P1-02` Foundation + `P2-01B` Brand Amendment `CHG-001`)  
+**Status:** Implemented for **Study Buddy** (by **DD oodle**) — Three-Primary-Colour Tokens, Light/Dark/System Theme Engine, 6 WCAG 2.2 AA Presets, Custom Theme Editor (`/theme`), 7-State Status-Reactive SVG Logo & 3-Level Skeletons, and Accessible Custom Overlays/Shell (`P1-01`–`P2-01B`)  
 **Baseline:** 28 November 2026  
 **Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part II §4–§11, Appendix A) & [`../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)  
 **Companion Outlines:** [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md), [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md), [`ACCESSIBILITY.md`](ACCESSIBILITY.md)
@@ -53,9 +53,9 @@ Components **must** consume semantic CSS variables rather than hard-coded brand 
 
 Full rules in [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md). Every layout is mobile-first, content-driven, and validated across narrow phones (~320–360px), standard/large phones (portrait & landscape), tablets (portrait & landscape), compact laptops, wide desktops, and up to 200% browser zoom with zero accidental horizontal overflow and >=44px touch targets.
 
-## 3. Animated SVG Logo & 3-Level Loading / State Hierarchy (`P1-03`)
+## 3. Status-Reactive Brand SVG Logo & 3-Level Loading / State Hierarchy (`P1-03` + `P2-01B`)
 
-Full rules in [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md). Branded animated SVG mark (`prefers-reduced-motion` static fallback), 3-level loading hierarchy (app bootstrap, route/workspace loading, content-shaped skeletons), and mandatory empty/error/denied/offline state surfaces are scheduled for `P1-03`.
+Full rules in [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md). Per `CHG-001` (`2026-11-28`), the webapp brand is **Study Buddy** under parent brand **DD oodle** (`by DD oodle`), using a token-driven 7-state status-reactive SVG mark (`idle`, `loading`, `syncing`, `success`, `warning`, `error`, `offline`) with `prefers-reduced-motion` static preservation, a 3-level loading hierarchy (app bootstrap, route/workspace loading, content-shaped skeletons), and unified empty/error/denied/offline state surfaces.
 
 ## 4. Route-Level Isolation vs Server-Side Security
 

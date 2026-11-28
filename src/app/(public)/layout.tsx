@@ -70,6 +70,12 @@ export default function PublicLayout({
               </span>
             </Link>
             <Link
+              href="/auth/sign-in"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] sm:px-3.5 sm:text-sm"
+            >
+              Sign in
+            </Link>
+            <Link
               href="/app"
               className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-95 sm:px-4 sm:text-sm"
               style={{
@@ -91,8 +97,8 @@ export default function PublicLayout({
 
       <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>AI Study Buddy · Greenfield V1.0 Foundation</p>
-          <p>Phase 1 modular monolith &amp; three-channel design system</p>
+          <p>Study Buddy — a product of DD oodle</p>
+          <p>Greenfield V1.0 · Three-channel design system</p>
         </div>
       </footer>
     </div>

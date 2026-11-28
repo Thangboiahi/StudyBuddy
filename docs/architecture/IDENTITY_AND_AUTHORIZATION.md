@@ -1,10 +1,10 @@
 # Identity, Roles, Tenancy, and Authorization Specification (Phase 0 Baseline)
 
-**Version:** 0.1.0  
-**Status:** Phase 0 Baseline Specification (Implementation staged in Phases 1–2; formal tenancy/guardian/entitlement ADRs staged in Phase 2 as `ADR-0007`–`ADR-0010`)  
+**Version:** 0.2.0  
+**Status:** Phase 2 Active (`ADR-0007`–`ADR-0010` `ACCEPTED` on `2026-11-28`; `P2-02` server-side Firebase session-cookie verification implemented)  
 **Baseline:** 28 November 2026  
 **Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (§2, §3, §11, §17, §21, §28)  
-**Related Architecture:** [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md), [`adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md`](adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md), [`adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)
+**Related Architecture:** [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md), [`adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md`](adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md), [`adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md), [`adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md`](adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md), [`adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md`](adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md), [`adr/ADR-0009-central-entitlement-evaluation-contract.md`](adr/ADR-0009-central-entitlement-evaluation-contract.md), [`adr/ADR-0010-audit-log-retention-and-pii-redaction.md`](adr/ADR-0010-audit-log-retention-and-pii-redaction.md)
 
 ---
 
@@ -134,5 +134,7 @@ Every state transition records `actorUid`, `timestamp`, `consentVersion`, `effec
 
 ## 6. Staged Implementation & ADR Dependencies
 
-- **Phase 1 (`P1-02`):** Implement fail-closed `AuthSessionPort` / `ActorContext` server guard stubs and route-group boundaries (`ADR-0003`, `ADR-0006`).
-- **Phase 2:** Author and obtain owner approval for `ADR-0007` (tenant/organisation model & role inheritance), `ADR-0008` (parent/guardian consent & legal gate), `ADR-0009` (Central Entitlement contract), and `ADR-0010` (audit retention & redaction); implement server-side tests verifying permission denial, cross-tenant isolation, and leaving-institution personal-data retention.
+- **Phase 1 (`P1-01`):** Implemented fail-closed `AuthSessionPort` / `ActorContext` server guard stubs and route-group boundaries (`ADR-0003`, `ADR-0006`).
+- **Phase 2 (`P2-01`, COMPLETE):** Authored and obtained owner approval (`2026-11-28`) for `ADR-0007` (tenant/organisation model & role inheritance), `ADR-0008` (parent/guardian consent & legal gate), `ADR-0009` (Central Entitlement contract), and `ADR-0010` (audit retention & redaction).
+- **Phase 2 (`P2-02`, COMPLETE):** Implemented server-side Firebase Admin `__session` HttpOnly cookie verification (`src/server/auth/`), CSRF/origin validation (`src/server/security/csrf.ts`), `/api/auth/session` + `/api/auth/logout`, `/auth/sign-in`, open-redirect `returnTo` sanitization, and fail-closed `CookieSessionProvider` / `WorkspaceAccessBoundary` granting only baseline `['independent_learner']` until scoped role assignments land in `P2-04`.
+- **Phase 2 (`P2-03`–`P2-06`, UPCOMING):** Universal `UserAccount` / preference repositories, concurrent scoped role switcher, central `EntitlementEvaluationService`, PII-redacted `AuditEventLogger`, and feature-flagged `GuardianLink` consent workflows.

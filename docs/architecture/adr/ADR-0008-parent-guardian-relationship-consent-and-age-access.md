@@ -1,7 +1,9 @@
 # ADR-0008 — Parent/Guardian Relationship, Consent Lifecycle, and Age-Appropriate Data Access (Appendix B #4)
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 2 / `P2-01` (blocks `P2-06` feature-flagged schema/contracts; production enablement gated on legal sign-off)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§2.3, §3 #16, §42 Phase 2, Appendix B #4); `docs/product/REQUIREMENTS_REGISTER.md` (`REQ-INV-05`, `REQ-SEC-02`); [`../IDENTITY_AND_AUTHORIZATION.md`](../IDENTITY_AND_AUTHORIZATION.md); [`../DATA_MODEL.md`](../DATA_MODEL.md)
@@ -97,10 +99,10 @@ Adopt **Option C — Explicit `guardianLinks/{linkId}` Relationship + Granular C
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option C** (`guardianLinks/{linkId}` schema + default-hidden personal notes + `ENABLE_GUARDIAN_SUPERVISION=false` fail-closed legal gate).
-- [ ] Confirm Phase 2 (`P2-06`) delivers schema, server policy contracts, and tests only—keeping live supervision disabled until jurisdiction legal review completes.
-- [ ] Acknowledge pre-release legal sign-off requirement for minor-age thresholds and verifiable parental consent per launch jurisdiction.
-- **Owner approval:** Pending Project Owner review
+- [x] Approve **Option C** (`guardianLinks/{linkId}` schema + default-hidden personal notes + `ENABLE_GUARDIAN_SUPERVISION=false` fail-closed legal gate).
+- [x] Confirm Phase 2 (`P2-06`) delivers schema, server policy contracts, and tests only—keeping live supervision disabled until jurisdiction legal review completes.
+- [x] Acknowledge pre-release legal sign-off requirement for minor-age thresholds and verifiable parental consent per launch jurisdiction.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P2-02`)
 - **Implementation milestone:** Phase 2 / `P2-06` (live rollout gated on legal review)
 - **Verification/evidence:** Feature-flag fail-closed & visibility-denial unit tests in `docs/progress/TEST_EVIDENCE.md`
 
@@ -108,4 +110,5 @@ Adopt **Option C — Explicit `guardianLinks/{linkId}` Relationship + Granular C
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial draft (`PROPOSED — Awaiting Project Owner Approval`) in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Initial draft authored in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P2-02` | Project Owner / Coding Agent (`P2-02`) |

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { LogoStatusPreview } from '@/components/brand/LogoStatusPreview';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import { StateSurface } from '@/components/feedback/StateSurface';
 import { BootstrapPreviewFrame } from '@/components/loading/BootstrapPreviewFrame';
@@ -92,6 +93,8 @@ export default function LoadingPreviewPage() {
             </div>
           </div>
         </div>
+
+        <LogoStatusPreview />
       </section>
 
       {/* (b) Level 1 AppBootstrapLoader */}

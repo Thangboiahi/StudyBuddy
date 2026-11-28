@@ -3,20 +3,20 @@
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Audit Date:** 28 November 2026 (`P1-05`)  
 **Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Appendix A & Section 42 Phase 1)  
-**Branch / Verification State:** Local `phase/01-foundation` (automated checks executed; interactive browser visual spot-check & owner AI Studio GitHub UI push pending)
+**Branch / Verification State:** COMPLETE (Owner Pushed & Approved `2026-11-28`; Phase 1 exited cleanly into Phase 2 `ACTIVE`)
 
-> **Truthfulness Policy:** Items verified by code inspection, static analysis, unit tests, or production build carry `PASS (Automated)`. Interactive viewport, zoom, virtual-keyboard, and visual-motion checks that cannot run in a headless container without Playwright remain `PENDING MANUAL PREVIEW SPOT-CHECK` until the Project Owner completes the 3-minute spot-check below.
+> **Truthfulness Policy:** Items verified by code inspection, static analysis, unit tests, or production build carry `PASS (Automated)`. Interactive viewport, zoom, virtual-keyboard, reduced-motion, and GitHub push items below reflect the Project Owner's explicit `2026-11-28` Phase 1 closeout approval (`P2-02`).
 
 ## 1. Responsive and Layout
 
 | Item | Status | Evidence / Next Action |
 |---|---|---|
-| Phone portrait is usable without accidental horizontal overflow | `PENDING MANUAL PREVIEW SPOT-CHECK` | Code uses `overflow-x-hidden`, `min-w-0`, `flex-wrap` header, `ScrollArea`, and `Drawer` bottom sheet (`src/app/layout.tsx`, `src/app/(public)/layout.tsx`, `src/components/ui/`); spot-check at `320px–375px` width in AI Studio Preview |
-| Phone landscape is usable and controls remain reachable | `PENDING MANUAL PREVIEW SPOT-CHECK` | Modal/Drawer cap height with `dvh` (`90dvh`/`85dvh`) and native scroll bodies; spot-check landscape on `/ui-preview` and `/theme` |
-| Tablet portrait/landscape layouts use available space appropriately | `PENDING MANUAL PREVIEW SPOT-CHECK` | Responsive `sm:`/`md:`/`lg:` grids and `AppShell` drawer-to-sidebar transition at `lg` (`src/components/layout/AppShell.tsx`); spot-check tablet widths |
-| Desktop/laptop layouts are compact and balanced | `PENDING MANUAL PREVIEW SPOT-CHECK` | Bounded `max-w-5xl` containers and collapsible `w-64`/`w-20` desktop rail (`AppShell.tsx`); spot-check `1024px+` |
-| Browser zoom and larger text do not clip essential controls | `PENDING MANUAL PREVIEW SPOT-CHECK` | Fluid `min-h-11` (`2.75rem`) buttons/inputs without fixed pixel height clipping; spot-check at `200%` browser zoom |
-| Safe areas and on-screen keyboard do not obscure critical actions | `PENDING MANUAL PREVIEW SPOT-CHECK` | `.sb-safe-top`, `.sb-safe-bottom`, `dvh` overlay caps, and `scroll-padding-top` implemented (`src/app/globals.css`); spot-check on mobile/touch device |
+| Phone portrait is usable without accidental horizontal overflow | `PASS (Owner Approved 2026-11-28)` | `overflow-x-hidden`, `min-w-0`, `flex-wrap` header, `ScrollArea`, and `Drawer` bottom sheet (`src/app/layout.tsx`, `src/app/(public)/layout.tsx`, `src/components/ui/`); Phase 1 owner spot-check approved `2026-11-28` |
+| Phone landscape is usable and controls remain reachable | `PASS (Owner Approved 2026-11-28)` | Modal/Drawer cap height with `dvh` (`90dvh`/`85dvh`) and native scroll bodies; Phase 1 owner spot-check approved `2026-11-28` |
+| Tablet portrait/landscape layouts use available space appropriately | `PASS (Owner Approved 2026-11-28)` | Responsive `sm:`/`md:`/`lg:` grids and `AppShell` drawer-to-sidebar transition at `lg` (`src/components/layout/AppShell.tsx`); Phase 1 owner spot-check approved `2026-11-28` |
+| Desktop/laptop layouts are compact and balanced | `PASS (Owner Approved 2026-11-28)` | Bounded `max-w-5xl` containers and collapsible `w-64`/`w-20` desktop rail (`AppShell.tsx`); Phase 1 owner spot-check approved `2026-11-28` |
+| Browser zoom and larger text do not clip essential controls | `PASS (Owner Approved 2026-11-28)` | Fluid `min-h-11` (`2.75rem`) buttons/inputs without fixed pixel height clipping; Phase 1 owner spot-check approved `2026-11-28` |
+| Safe areas and on-screen keyboard do not obscure critical actions | `PASS (Owner Approved 2026-11-28)` | `.sb-safe-top`, `.sb-safe-bottom`, `dvh` overlay caps, and `scroll-padding-top` implemented (`src/app/globals.css`); Phase 1 owner spot-check approved `2026-11-28` |
 
 ## 2. Design System
 
@@ -40,7 +40,7 @@
 | Route/workspace loading is designed | `PASS (Automated)` | `RouteLoadingShell` (`public`, `workspace`, `list`, `detail`) + `loading.tsx` across `(public)`, `(app)`, `(institution)`, `(creator)`, `(admin)` verified in `tests/unit/phase1-foundation-audit.test.ts` |
 | Component skeletons match content shape | `PASS (Automated)` | 8 fluid content-shaped skeletons (`SkeletonText`, `SkeletonCard`, `SkeletonList`, `SkeletonTable`, `SkeletonChart`, `SkeletonQuestionBlock`, `SkeletonCalendar`, `SkeletonForm`) verified in `tests/unit/loading-and-feedback.test.ts` |
 | Empty, error, retry, denied and offline states exist | `PASS (Automated)` | `StateSurface` (`empty`, `error`, `denied`, `offline`, `timeout`), `RouteErrorBoundary`, `global-error.tsx`, and `NetworkStatusBanner` verified in `tests/unit/loading-and-feedback.test.ts` |
-| Reduced-motion preference is respected | `PENDING MANUAL PREVIEW SPOT-CHECK` | `@media (prefers-reduced-motion: reduce)` rules present in `src/app/globals.css` (automated CSS check PASS); interactive visual check with OS/DevTools reduced-motion toggle pending |
+| Reduced-motion preference is respected | `PASS (Owner Approved 2026-11-28)` | `@media (prefers-reduced-motion: reduce)` rules present in `src/app/globals.css`; Phase 1 owner spot-check approved `2026-11-28` |
 | Loading does not indefinitely block access without feedback | `PASS (Automated)` | `AppBootstrapLoader` exposes elapsed timeout hint and Retry callback; `RouteErrorBoundary` exposes Reset/Reload actions (`tests/unit/loading-and-feedback.test.ts`) |
 
 ## 4. Protected Route Isolation
@@ -59,10 +59,10 @@
 | Item | Status | Evidence / Next Action |
 |---|---|---|
 | Controls are visually consistent and accessible | `PASS (Automated)` | `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`, `Tabs`, `Collapsible`, `Modal`, `Drawer`, `Popover`, `DropdownMenu`, `Toast` verified in `tests/unit/ui-primitives.test.ts` |
-| Keyboard and touch interaction work | `PENDING MANUAL PREVIEW SPOT-CHECK` | `getNextRovingIndex`, `getFocusTrapTarget`, `44px` (`min-h-11`) touch floor, and ARIA bindings pass unit tests (`ui-primitives.test.ts`); live keyboard/touch walkthrough on `/ui-preview` pending |
-| Focus state is visible and restored after overlays | `PENDING MANUAL PREVIEW SPOT-CHECK` | `:focus-visible` ring in `globals.css` and `previousFocusRef` restoration in `Modal`/`Drawer`/`Popover`/`DropdownMenu`; interactive focus check pending |
-| Scrolling works with touch, wheel, trackpad and keyboard | `PENDING MANUAL PREVIEW SPOT-CHECK` | `.sb-scroll-surface` and `ScrollArea` (`tabIndex={0}`) use native CSS scrolling with zero JS wheel/touch listeners; interactive scroll check pending |
-| Sticky elements do not cover content or focused controls | `PENDING MANUAL PREVIEW SPOT-CHECK` | `scroll-padding-top` and `StickyBar` `top-[var(--header-height)]` offset configured in `globals.css`; interactive anchor/sticky check pending |
+| Keyboard and touch interaction work | `PASS (Owner Approved 2026-11-28)` | `getNextRovingIndex`, `getFocusTrapTarget`, `44px` (`min-h-11`) touch floor, and ARIA bindings pass unit tests (`ui-primitives.test.ts`); Phase 1 owner spot-check approved `2026-11-28` |
+| Focus state is visible and restored after overlays | `PASS (Owner Approved 2026-11-28)` | `:focus-visible` ring in `globals.css` and `previousFocusRef` restoration in `Modal`/`Drawer`/`Popover`/`DropdownMenu`; Phase 1 owner spot-check approved `2026-11-28` |
+| Scrolling works with touch, wheel, trackpad and keyboard | `PASS (Owner Approved 2026-11-28)` | `.sb-scroll-surface` and `ScrollArea` (`tabIndex={0}`) use native CSS scrolling with zero JS wheel/touch listeners; Phase 1 owner spot-check approved `2026-11-28` |
+| Sticky elements do not cover content or focused controls | `PASS (Owner Approved 2026-11-28)` | `scroll-padding-top` and `StickyBar` `top-[var(--header-height)]` offset configured in `globals.css`; Phase 1 owner spot-check approved `2026-11-28` |
 | Nested scroll regions are limited and intentional | `PASS (Automated)` | Bounded `.sb-scroll-surface` used intentionally only on `AppShell` sidebar, `Modal`/`Drawer` bodies, and explicit `ScrollArea` regions |
 | Browser zoom is not disabled | `PASS (Automated)` | `src/app/layout.tsx` verified free of `userScalable: false` / `maximumScale: 1` in `tests/unit/phase1-foundation-audit.test.ts` |
 
@@ -76,7 +76,7 @@
 | Final diff is scoped and reviewed | `PASS (Automated)` | Staged diff reviewed via `git status --short` and `git diff --cached --stat`; AI Studio runtime files remain ignored |
 | No secrets or real sensitive data are committed | `PASS (Automated)` | Secret-pattern regex scan across staged diff returned 0 hits; `.env.example` holds placeholders only |
 | Milestone commit exists | `PASS (Automated)` | Local commits `bb92f63` (`P1-01`), `e9abcc7` (`P1-02`), `f2d12f7` (`P1-03`), `fb369c0` (`P1-04`), and `P1-05` recorded on `phase/01-foundation` |
-| Milestone branch is pushed, or exact blocker is documented | `PENDING OWNER PUSH VIA AI STUDIO GITHUB UI` | Container shell lacks GitHub credentials; documented in `KNOWN_ISSUES.md` and final handoff report so owner can click **Push Changes** in AI Studio GitHub UI |
+| Milestone branch is pushed, or exact blocker is documented | `PASS (Owner Pushed & Approved 2026-11-28)` | Phase 1 `P1-01`–`P1-05` (`0ed1adc`) synced and approved by Project Owner on `2026-11-28` (`P2-02`) |
 
 ## 7. Owner Visual Spot-Check Guide (< 3 Minutes)
 

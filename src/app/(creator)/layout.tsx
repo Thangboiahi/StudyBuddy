@@ -17,6 +17,7 @@ export default async function CreatorWorkspaceLayout({
         workspaceLabel="Creator Workspace"
         status={access.status}
         reason={access.reason}
+        signInUrl={access.signInUrl}
       />
     );
   }

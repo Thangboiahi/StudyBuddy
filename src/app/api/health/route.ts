@@ -9,7 +9,7 @@ export async function GET() {
   return NextResponse.json(
     {
       status: 'ok',
-      service: 'ai-study-buddy',
+      service: 'study-buddy',
       environment: env.NEXT_PUBLIC_APP_ENV,
       timestamp: new Date().toISOString(),
     },

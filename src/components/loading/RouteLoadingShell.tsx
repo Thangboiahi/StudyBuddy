@@ -34,7 +34,7 @@ export function RouteLoadingShell({
         aria-live="polite"
         className="mb-6 flex items-center gap-2.5 text-sm font-medium text-[var(--color-text-muted)]"
       >
-        <StudyBuddyLogo size={24} animated decorative />
+        <StudyBuddyLogo size={24} status="loading" decorative />
         <span>{label}</span>
       </div>
 

@@ -17,6 +17,7 @@ export default async function AdminWorkspaceLayout({
         workspaceLabel="Platform Admin Workspace"
         status={access.status}
         reason={access.reason}
+        signInUrl={access.signInUrl}
       />
     );
   }

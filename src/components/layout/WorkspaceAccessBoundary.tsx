@@ -1,18 +1,22 @@
 import Link from 'next/link';
 import { Lock, ShieldAlert } from 'lucide-react';
+import { buildSignInUrl } from '@/lib/security/redirect';
 
 interface WorkspaceAccessBoundaryProps {
   readonly workspaceLabel: string;
   readonly status: 401 | 403;
   readonly reason: 'unauthenticated' | 'forbidden' | 'missing_tenant_scope';
+  readonly signInUrl?: string;
 }
 
 export function WorkspaceAccessBoundary({
   workspaceLabel,
   status,
   reason,
+  signInUrl,
 }: WorkspaceAccessBoundaryProps) {
   const isUnauthenticated = status === 401 || reason === 'unauthenticated';
+  const resolvedSignInUrl = signInUrl ?? buildSignInUrl('/app');
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-4 py-12 sm:px-6">
@@ -53,21 +57,50 @@ export function WorkspaceAccessBoundary({
 
         <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)]">
           {isUnauthenticated
-            ? 'This protected workspace enforces server-side session verification and fails closed when no verified session is present. Live authentication flows will be wired in Phase 2.'
-            : 'Your verified account does not currently hold the required role or tenant scope for this workspace. Personal learner data remains isolated from institutional scopes.'}
+            ? 'This protected workspace enforces server-verified HTTP-only session cookies and fails closed when no active verified session is present.'
+            : 'Your verified universal account does not currently hold the required role or tenant scope for this workspace. Personal learner data remains isolated from institutional scopes.'}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95"
-            style={{
-              backgroundColor: 'var(--color-brand-primary)',
-              color: 'var(--color-brand-primary-fg)',
-            }}
-          >
-            Return to public landing
-          </Link>
+          {isUnauthenticated ? (
+            <>
+              <Link
+                href={resolvedSignInUrl}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                style={{
+                  backgroundColor: 'var(--color-brand-primary)',
+                  color: 'var(--color-brand-primary-fg)',
+                }}
+              >
+                Sign in to continue
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              >
+                Return to public landing
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/app"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                style={{
+                  backgroundColor: 'var(--color-brand-primary)',
+                  color: 'var(--color-brand-primary-fg)',
+                }}
+              >
+                Go to Learner Workspace
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              >
+                Return to public landing
+              </Link>
+            </>
+          )}
         </div>
       </section>
     </main>

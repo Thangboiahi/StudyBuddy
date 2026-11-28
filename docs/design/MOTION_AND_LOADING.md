@@ -1,19 +1,28 @@
 # Motion and Loading — Specification & Component Reference
 
-**Version:** 1.0.0 (`P1-03` Foundation)  
-**Status:** Implemented (`StudyBuddyLogo`, 3-level loading/skeleton hierarchy, `StateSurface`, `RouteErrorBoundary`, `NetworkStatusBanner`, route `loading.tsx`/`error.tsx`/`global-error.tsx`, and `/loading-preview` QA page)  
+**Version:** 1.1.0 (`P1-03` Foundation + `P2-01B` Status-Reactive Brand Logo `CHG-001`)  
+**Status:** Implemented (`StudyBuddyLogo` 7-state status-reactive SVG for **Study Buddy** by **DD oodle**, 3-level loading/skeleton hierarchy, `StateSurface`, `RouteErrorBoundary`, `NetworkStatusBanner`, route `loading.tsx`/`error.tsx`/`global-error.tsx`, `LogoStatusPreview`, and `/loading-preview` QA page)  
 **Baseline:** 28 November 2026  
-**Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part II §6–§9, Appendix A)  
+**Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (`CHG-001`, Part II §6–§9, Appendix A)  
 **Companion Specs:** [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md), [`ACCESSIBILITY.md`](ACCESSIBILITY.md)
 
-## 1. Branded SVG Logo (`src/components/brand/StudyBuddyLogo.tsx`)
+## 1. Status-Reactive Branded SVG Logo (`src/components/brand/StudyBuddyLogo.tsx`)
 
-- **Token-Driven SVG:** `viewBox="0 0 48 48"` three-segment mark using exclusively semantic brand CSS tokens (`--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent`) with zero hard-coded `#hex` literals, crisp down to 20px.
-- **Static vs Animated Modes:**
-  - `animated={false}` (default): static geometric mark used in routine navigation, static layouts, and study views.
-  - `animated={true}`: activates `.sb-logo-animated` GPU-only opacity/scale pulse (`@keyframes sb-logo-pulse`) strictly during loading compositions.
-- **Accessibility & Wordmark:** Supports `decorative={true}` (`aria-hidden="true" focusable="false"`), `role="img"` + `aria-label` when standalone, and `showWordmark={true}` (marks SVG decorative so screen readers do not announce duplicate text).
-- **Reduced Motion:** Under `@media (prefers-reduced-motion: reduce)` (`src/app/globals.css`), `.sb-logo-animated *` disables animations and transitions cleanly.
+- **Token-Driven SVG (`CHG-001` — Study Buddy by DD oodle):** `viewBox="0 0 48 48"` outer status ring (`.sb-logo-ring`) plus three-segment inner mark (`.sb-logo-mark`: `.sb-logo-seg-1`, `.sb-logo-seg-2`, `.sb-logo-seg-3`) using exclusively semantic brand and status CSS tokens (`--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent`, `--color-{info,success,warning,danger}`, `--color-text-muted`) with zero hard-coded `#hex` literals.
+- **Seven Reactive Logo States (`LogoStatus`):**
+
+| `status` | Motion / Ring Behaviour (`src/app/globals.css`) | Semantic Usage |
+|---|---|---|
+| `idle` (default) | Static mark, `.sb-logo-ring` hidden (`opacity: 0`), zero animation | Routine navigation, headers, and ordinary study content |
+| `loading` (`animated={true}` alias) | Staggered segment pulse (`sb-logo-pulse`) + rotating primary orbit ring (`sb-logo-orbit`) | Initial bootstrap (`AppBootstrapLoader`), route shells (`RouteLoadingShell`) |
+| `syncing` | Gentle vertical segment wave (`sb-logo-sync`) + info-tinted dashed orbital ring | Background save / sync operations |
+| `success` | One-shot non-looping pop (`sb-logo-pop`) + solid `--color-success` ring & accent node | Completed save / verification confirmation |
+| `warning` | Pulsing `--color-warning` spark (`sb-logo-warn-glow`) + dashed warning ring | Slow bootstrap timeout (`AppBootstrapLoader` when `isTimedOut`) or caution cues |
+| `error` | One-shot non-looping nudge (`sb-logo-shake`) + solid `--color-danger` ring & accent node | Action/validation error indicator |
+| `offline` | Static dimmed mark (`opacity: 0.65`) + dashed muted ring (zero looping motion) | Offline banner (`NetworkStatusBanner`) |
+
+- **Accessibility & Wordmark:** Supports `decorative={true}` (`aria-hidden="true" focusable="false"`), `role="img"` + status-aware `aria-label` when standalone, `showWordmark={true}` (`Study Buddy`, marking SVG decorative to avoid duplicate speech), and `showParentBrand={true}` (`by DD oodle` companion caption).
+- **Reduced Motion:** Under `@media (prefers-reduced-motion: reduce)` (`src/app/globals.css`), `.sb-logo` and `.sb-logo *` disable all animations and transitions while preserving the static semantic status ring color and dash pattern so status remains perceptible without motion.
 
 ## 2. Three-Level Loading & Skeleton Hierarchy (`src/components/loading/`)
 

@@ -8,15 +8,15 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'AI Study Buddy',
-    template: '%s · AI Study Buddy',
+    default: 'Study Buddy — by DD oodle',
+    template: '%s | Study Buddy',
   },
   description:
-    'AI Study Buddy — Universal Learner Platform supporting independent learners, educators, creators, guardians, and institutions.',
+    'Study Buddy by DD oodle — Universal learning, assessment, and educational infrastructure platform supporting independent learners, educators, creators, guardians, and institutions.',
   openGraph: {
-    title: 'AI Study Buddy',
+    title: 'Study Buddy — by DD oodle',
     description:
-      'AI Study Buddy — Universal Learner Platform supporting independent learners, educators, creators, guardians, and institutions.',
+      'Study Buddy by DD oodle — Universal learning, assessment, and educational infrastructure platform supporting independent learners, educators, creators, guardians, and institutions.',
     type: 'website',
   },
 };

@@ -35,7 +35,7 @@ export default function GlobalError({
                 Application error
               </p>
               <h1 className="mt-2 text-xl font-semibold tracking-tight">
-                AI Study Buddy encountered a critical error
+                Study Buddy encountered a critical error
               </h1>
               <p className="mt-2 text-sm leading-6 opacity-80">
                 The page could not finish rendering. Retry below to reload the

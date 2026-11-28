@@ -1,7 +1,9 @@
 # ADR-0010 — Audit Log Retention and Sensitive-Data Redaction Policy (Appendix B #13)
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 2 / `P2-01` (blocks `P2-05`, Phase 2+ security & compliance logging)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§26, §28, §45–§46, Appendix B #13); `docs/product/REQUIREMENTS_REGISTER.md` (`REQ-SEC-02`, `REQ-SEC-05`); [`../IDENTITY_AND_AUTHORIZATION.md`](../IDENTITY_AND_AUTHORIZATION.md); [`../DATA_MODEL.md`](../DATA_MODEL.md)
@@ -72,7 +74,7 @@ Adopt **Option C — Structured Append-Only `auditEvents/{eventId}` with Allow-L
 3. **Immutability Enforcement:**
    - The `AuditEventRepository` exposes `append()` and scoped read/pagination queries ONLY—never `update()` or `delete()` methods.
    - Firestore Security Rules block all direct client reads and writes (`allow read, write: if false;`) to `auditEvents`.
-4. **Tiered Retention & Archival Policy (Proposed Baseline Pending Production Legal Review):**
+4. **Tiered Retention & Archival Policy (Baseline Pending Production Legal Review):**
    - Security, authentication, role/membership, and access-denial operational events retained online in Firestore for **180–365 days**.
    - Guardian consent, assessment-integrity (`published`, `evaluation_overridden`), and financial audit events archived to encrypted cold storage (GCS / BigQuery) when operational scale or retention windows warrant it.
    - Final statutory retention periods per jurisdiction must be confirmed with legal review before production release (`REQ-SEC-05`).
@@ -92,10 +94,10 @@ Adopt **Option C — Structured Append-Only `auditEvents/{eventId}` with Allow-L
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option C** (Structured append-only `auditEvents/{eventId}` + allow-listed metadata + mandatory `redactAuditMetadata()` sanitizer).
-- [ ] Approve the `180–365` day online operational retention baseline with cold archival and pre-production legal verification of statutory retention windows.
-- [ ] Confirm omission of `update()`/`delete()` methods on `AuditEventRepository` and blocking of all direct client access.
-- **Owner approval:** Pending Project Owner review
+- [x] Approve **Option C** (Structured append-only `auditEvents/{eventId}` + allow-listed metadata + mandatory `redactAuditMetadata()` sanitizer).
+- [x] Approve the `180–365` day online operational retention baseline with cold archival and pre-production legal verification of statutory retention windows.
+- [x] Confirm omission of `update()`/`delete()` methods on `AuditEventRepository` and blocking of all direct client access.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P2-02`)
 - **Implementation milestone:** Phase 2 / `P2-05`
 - **Verification/evidence:** Redaction & append-only repository unit tests in `docs/progress/TEST_EVIDENCE.md`
 
@@ -103,4 +105,5 @@ Adopt **Option C — Structured Append-Only `auditEvents/{eventId}` with Allow-L
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial draft (`PROPOSED — Awaiting Project Owner Approval`) in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Initial draft authored in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P2-02` | Project Owner / Coding Agent (`P2-02`) |

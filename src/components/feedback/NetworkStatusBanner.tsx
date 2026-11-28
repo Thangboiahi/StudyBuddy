@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { WifiOff, X } from 'lucide-react';
+import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 
 let bannerDismissed = false;
 const dismissalListeners = new Set<() => void>();
@@ -95,9 +96,10 @@ export function NetworkStatusBanner() {
     >
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
+          <StudyBuddyLogo size={20} status="offline" decorative />
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="text-xs font-medium sm:text-sm">
-            You are offline. Changes may not save until your connection returns.
+            Study Buddy is offline. Changes may not save until your connection returns.
           </p>
         </div>
         <button

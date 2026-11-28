@@ -11,6 +11,11 @@
 
 > **Greenfield declaration:** No earlier Study Buddy Blueprint V1.0 implementation exists. This document establishes the initial product direction. Do not describe the work as a migration, refactor, upgrade of an existing implementation, or V2.0 project. Existing code, if later discovered in a repository, must be inspected and assessed rather than assumed to be authoritative.
 
+> **Amendment Record (`CHG-001`, 2026-11-28 — Owner-Approved):**
+> - **Previous Naming:** `"AI Study Buddy"` (historical baseline label retained in legacy blueprint prose below).
+> - **Approved New Brand Identity:** Official webapp/product name is **`Study Buddy`**, under parent brand **`DD oodle`** (`by DD oodle` / `A DD oodle product`).
+> - **Status-Reactive Brand SVG Logo (`P2-01B`):** `StudyBuddyLogo` must be a token-driven scalable SVG that adapts reactively to 7 application states (`idle`, `loading`, `syncing`, `success`, `warning`, `error`, `offline`), stays static (`idle`) in routine study content, and strictly preserves non-animated static cues under `prefers-reduced-motion`.
+
 ---
 
 ## 0. How to use this document

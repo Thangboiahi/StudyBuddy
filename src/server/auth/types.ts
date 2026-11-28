@@ -20,6 +20,7 @@ export type AccountRole =
  */
 export type WorkspaceKind =
   | 'learner'
+  | 'app'
   | 'institution'
   | 'creator'
   | 'parent'
@@ -32,14 +33,17 @@ export type WorkspaceKind =
  */
 export interface ActorContext {
   readonly userId: string;
+  readonly email?: string | null;
+  readonly displayName?: string | null;
+  readonly emailVerified?: boolean;
   readonly roles: readonly AccountRole[];
   readonly activeTenantId?: string;
   readonly sessionIssuedAt: string;
+  readonly expiresAt?: string;
 }
 
 /**
  * Provider abstraction for session verification (ADR-0003).
- * Phase 1 uses a fail-closed deny-by-default stub; Phase 2 wires Firebase Admin session verification.
  */
 export interface AuthSessionPort {
   getVerifiedSession(): Promise<ActorContext | null>;
@@ -67,4 +71,5 @@ export type WorkspaceAccessResult =
       readonly status: 401 | 403;
       readonly reason: 'unauthenticated' | 'forbidden' | 'missing_tenant_scope';
       readonly workspace: WorkspaceKind;
+      readonly signInUrl?: string;
     };

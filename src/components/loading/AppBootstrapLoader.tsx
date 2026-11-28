@@ -14,7 +14,7 @@ export interface AppBootstrapLoaderProps {
 }
 
 export function AppBootstrapLoader({
-  label = 'Loading AI Study Buddy',
+  label = 'Loading Study Buddy',
   detail,
   timeoutMs = 10000,
   onRetry,
@@ -53,7 +53,11 @@ export function AppBootstrapLoader({
       )}
     >
       <div className="flex w-full max-w-sm flex-col items-center">
-        <StudyBuddyLogo size={56} animated decorative />
+        <StudyBuddyLogo
+          size={56}
+          status={isTimedOut ? 'warning' : 'loading'}
+          decorative
+        />
 
         <div role="status" aria-live="polite" className="mt-5 space-y-1.5">
           <p className="text-base font-semibold tracking-tight text-[var(--color-text)]">
@@ -62,6 +66,9 @@ export function AppBootstrapLoader({
           {detail ? (
             <p className="text-xs text-[var(--color-text-muted)]">{detail}</p>
           ) : null}
+          <p className="text-[11px] font-medium tracking-wide text-[var(--color-text-muted)]">
+            Study Buddy · by DD oodle
+          </p>
         </div>
 
         <div

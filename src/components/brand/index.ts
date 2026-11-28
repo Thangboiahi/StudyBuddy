@@ -1,2 +1,2 @@
 export { StudyBuddyLogo } from './StudyBuddyLogo';
-export type { StudyBuddyLogoProps } from './StudyBuddyLogo';
+export type { LogoStatus, StudyBuddyLogoProps } from './StudyBuddyLogo';

@@ -17,6 +17,7 @@ export default async function LearnerWorkspaceLayout({
         workspaceLabel="Learner Workspace"
         status={access.status}
         reason={access.reason}
+        signInUrl={access.signInUrl}
       />
     );
   }

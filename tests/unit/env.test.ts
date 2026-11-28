@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parsePublicEnv } from '@/lib/env/public';
-import { parseServerEnv } from '@/server/config/env';
+import {
+  getFirebaseClientConfig,
+  isPlaceholderValue,
+  parsePublicEnv,
+} from '@/lib/env/public';
+import { getFirebaseAdminConfig, parseServerEnv } from '@/server/config/env';
 
 describe('Environment configuration parsers', () => {
   it('parses empty placeholder values safely for local builds and CI', () => {
@@ -52,5 +56,66 @@ describe('Environment configuration parsers', () => {
     expect(publicEnv.NEXT_PUBLIC_APP_ENV).toBe('staging');
     expect('GEMINI_API_KEY' in publicEnv).toBe(false);
     expect('FIREBASE_PRIVATE_KEY' in publicEnv).toBe(false);
+  });
+
+  it('treats blank and placeholder Firebase values as unconfigured and converts escaped newlines', () => {
+    expect(isPlaceholderValue(undefined)).toBe(true);
+    expect(isPlaceholderValue('   ')).toBe(true);
+    expect(isPlaceholderValue('placeholder-key')).toBe(true);
+    expect(isPlaceholderValue('your-project-id')).toBe(true);
+    expect(isPlaceholderValue('changeme-secret')).toBe(true);
+    expect(isPlaceholderValue('example-domain')).toBe(true);
+    expect(isPlaceholderValue('studybuddy-prod')).toBe(false);
+
+    expect(
+      getFirebaseClientConfig(
+        parsePublicEnv({
+          NEXT_PUBLIC_FIREBASE_API_KEY: 'your-api-key',
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'studybuddy.firebaseapp.com',
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'studybuddy-prod',
+        }),
+      ),
+    ).toBeNull();
+
+    expect(
+      getFirebaseClientConfig(
+        parsePublicEnv({
+          NEXT_PUBLIC_FIREBASE_API_KEY: 'real-public-key',
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'studybuddy.firebaseapp.com',
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'studybuddy-prod',
+          NEXT_PUBLIC_FIREBASE_APP_ID: '1:123:web:abc',
+        }),
+      ),
+    ).toEqual({
+      apiKey: 'real-public-key',
+      authDomain: 'studybuddy.firebaseapp.com',
+      projectId: 'studybuddy-prod',
+      appId: '1:123:web:abc',
+    });
+
+    expect(
+      getFirebaseAdminConfig(
+        parseServerEnv({
+          FIREBASE_PROJECT_ID: 'studybuddy-prod',
+          FIREBASE_CLIENT_EMAIL: 'placeholder@example.iam.gserviceaccount.com',
+          FIREBASE_PRIVATE_KEY: 'line1\\nline2',
+        }),
+      ),
+    ).toBeNull();
+
+    expect(
+      getFirebaseAdminConfig(
+        parseServerEnv({
+          FIREBASE_PROJECT_ID: 'studybuddy-prod',
+          FIREBASE_CLIENT_EMAIL:
+            'firebase-adminsdk@studybuddy-prod.iam.gserviceaccount.com',
+          FIREBASE_PRIVATE_KEY: '-----BEGIN KEY-----\\nABC\\n-----END KEY-----',
+        }),
+      ),
+    ).toEqual({
+      projectId: 'studybuddy-prod',
+      clientEmail: 'firebase-adminsdk@studybuddy-prod.iam.gserviceaccount.com',
+      privateKey: '-----BEGIN KEY-----\nABC\n-----END KEY-----',
+    });
   });
 });

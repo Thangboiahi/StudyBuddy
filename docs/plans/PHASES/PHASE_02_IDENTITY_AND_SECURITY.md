@@ -4,7 +4,7 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (§2–§3, §11, §17, §21, §25, §28, §36, §42 Phase 2, Appendix B), [`../../architecture/IDENTITY_AND_AUTHORIZATION.md`](../../architecture/IDENTITY_AND_AUTHORIZATION.md), [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** `P2-01` ADRs DRAFTED (`PROPOSED` on `phase/02-identity-and-security` — Awaiting Owner Sign-Off on `ADR-0007`–`ADR-0010` & Phase 1 Visual Spot-Check/Push before `P2-02`)
+**Status:** `ACTIVE` — `P2-01` (`ADR-0007`–`ADR-0010` `ACCEPTED` on `2026-11-28`) & `P2-02` **COMPLETE LOCALLY** on `phase/02-identity-and-security`; `P2-03` next
 
 ## Phase Objective
 
@@ -12,13 +12,13 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 
 ## Entry Gate Prerequisites
 
-- [ ] Phase 1 (`P1-01`–`P1-05`) synced to GitHub, owner 3-minute visual spot-check completed, and Phase 1 exit approved.
-- [ ] Firebase Auth & Firestore project provisioning scheduled (`set_up_firebase` interactive user confirmation flow in `P2-02`/`P2-03`).
+- [x] Phase 1 (`P1-01`–`P1-05`) owner visual spot-check completed and Phase 1 exit approved (`2026-11-28`); `ADR-0007`–`ADR-0010` approved (`ACCEPTED` on `2026-11-28`).
+- [ ] Firebase Auth & Firestore live project provisioning (`set_up_firebase` interactive confirmation flow when live deployment credentials are configured; server/client fail-closed session verification implemented in `P2-02`).
 
 ## Bounded Sequential Tasks
 
 ### `P2-01` — Draft Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`)
-- **Status:** **COMPLETE LOCALLY (`phase/02-identity-and-security`)** — `ADR-0007`–`ADR-0010` authored with status `PROPOSED — Awaiting Project Owner Approval`; cross-linked in `docs/INDEX.md` and `docs/architecture/TECHNICAL_ARCHITECTURE.md`.
+- **Status:** **COMPLETE (`phase/02-identity-and-security` @ `8e3093a`; Owner Approved `ACCEPTED` on `2026-11-28`)** — `ADR-0007`–`ADR-0010` authored, cross-linked in `docs/INDEX.md` and `docs/architecture/TECHNICAL_ARCHITECTURE.md`, and transitioned to `ACCEPTED`.
 - **Objective:** Draft the 4 Phase 2-blocking ADRs ([`ADR-0007`](../../architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) tenant/organisation model & scoped role inheritance, [`ADR-0008`](../../architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) parent/guardian consent & age-appropriate access with mandatory pre-release jurisdiction legal gate, [`ADR-0009`](../../architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md) central entitlement evaluation contract across UI/API/storage/jobs, [`ADR-0010`](../../architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md) audit log retention & PII redaction) with status `PROPOSED` for project-owner review and acceptance.
 - **Dependencies:** Phase 1 Exit Sign-Off (`P1-05`).
 - **Acceptance Criteria:**
@@ -28,8 +28,9 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 - **Model / Thinking Policy:** `Gemini 4 Neon` — High (or coordinator pre-specified ADRs executed on `Gemini 4 Hydrogen` — Medium).
 
 ### `P2-02` — Server-Side Firebase Auth Session Verification & Sign-In/Out Flow
-- **Objective:** Replace the Phase 1 deny-by-default stub with a real `FirebaseAuthSessionProvider` verifying HTTP-only session cookies server-side (`ADR-0003`), CSRF/origin validation on `/api/auth/session` sign-in/sign-out handlers, and safe `returnTo` redirect preservation while failing closed when Firebase env vars are unconfigured.
-- **Dependencies:** `P2-01` (and interactive `set_up_firebase` provisioning).
+- **Status:** **COMPLETE LOCALLY (`phase/02-identity-and-security`)** — Implemented `FirebaseAdminSessionAdapter`, `CookieSessionProvider`, `validateCsrfAndOrigin`, `/api/auth/session` + `/api/auth/logout`, `/auth/sign-in`, `SignOutButton`, `AppShell` learner summary, and unit/API integration tests.
+- **Objective:** Replace the Phase 1 deny-by-default stub with a real `CookieSessionProvider` + `FirebaseAdminSessionAdapter` verifying HTTP-only `__session` cookies server-side (`ADR-0003`), CSRF/origin validation on `/api/auth/session` and `/api/auth/logout` handlers, and safe `returnTo` redirect preservation while failing closed when Firebase env vars are unconfigured.
+- **Dependencies:** `P2-01` (`ADR-0007`–`ADR-0010` `ACCEPTED`).
 - **Acceptance Criteria:**
   1. Unauthenticated requests to `(app)`, `(institution)`, `(creator)`, `(admin)`, and protected `/api/*` endpoints fail closed (`401`/`403` / `WorkspaceAccessBoundary`).
   2. Valid HTTP-only session cookies resolve a verified `ActorContext`; invalid/expired/revoked tokens are rejected without silent fallback.

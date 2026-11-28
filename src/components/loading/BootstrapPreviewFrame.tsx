@@ -46,7 +46,7 @@ export function BootstrapPreviewFrame() {
       <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
         <AppBootstrapLoader
           key={`${simulateTimeout ? 'timeout' : 'normal'}-${retryCount}`}
-          label="Bootstrapping AI Study Buddy"
+          label="Bootstrapping Study Buddy"
           detail="Restoring theme preferences and verifying workspace boundary..."
           timeoutMs={simulateTimeout ? 50 : 60000}
           onRetry={() => setRetryCount((prev) => prev + 1)}

@@ -1,7 +1,9 @@
 # ADR-0009 — Central Entitlement Evaluation Contract Shared by UI, APIs, Storage, and Jobs (Appendix B #7)
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 2 / `P2-01` (blocks `P2-05`, Phases 4, 9–10, 13–18)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§3 #8, §17, §23, §25, §28, Appendix B #7); `docs/product/REQUIREMENTS_REGISTER.md` (`REQ-CORE-04`, `REQ-MKT-01`, `REQ-MKT-02`, `REQ-SEC-02`); [`../IDENTITY_AND_AUTHORIZATION.md`](../IDENTITY_AND_AUTHORIZATION.md); [`../DATA_MODEL.md`](../DATA_MODEL.md)
@@ -135,10 +137,10 @@ Adopt **Option C — Central Server-Side `EntitlementService.evaluateAccess()` C
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option C** (`EntitlementService.evaluateAccess()` central server contract + `entitlements/{entitlementId}` schema).
-- [ ] Confirm strict non-transitivity (plan/syllabus access never unlocks referenced paid/private/restricted resources).
-- [ ] Confirm separation of access entitlements from AI credits, developer API quotas, and commerce payment ledgers.
-- **Owner approval:** Pending Project Owner review
+- [x] Approve **Option C** (`EntitlementService.evaluateAccess()` central server contract + `entitlements/{entitlementId}` schema).
+- [x] Confirm strict non-transitivity (plan/syllabus access never unlocks referenced paid/private/restricted resources).
+- [x] Confirm separation of access entitlements from AI credits, developer API quotas, and commerce payment ledgers.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P2-02`)
 - **Implementation milestone:** Phase 2 / `P2-05` (consumed by Phases 4, 9–10, 13–18)
 - **Verification/evidence:** Entitlement unit & negative denial tests in `docs/progress/TEST_EVIDENCE.md`
 
@@ -146,4 +148,5 @@ Adopt **Option C — Central Server-Side `EntitlementService.evaluateAccess()` C
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial draft (`PROPOSED — Awaiting Project Owner Approval`) in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Initial draft authored in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P2-02` | Project Owner / Coding Agent (`P2-02`) |

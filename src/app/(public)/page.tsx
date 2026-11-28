@@ -41,19 +41,19 @@ export default function PublicLandingPage() {
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
       <section aria-labelledby="hero-heading" className="max-w-3xl">
         <p className="text-xs font-semibold tracking-wider text-[var(--color-text-muted)] uppercase">
-          Greenfield V1.0 · Phase 1 Foundation
+          Study Buddy · by DD oodle
         </p>
         <h1
           id="hero-heading"
           className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-5xl"
         >
-          Your universal learning workspace, built on strict ownership boundaries.
+          Study Buddy — your universal learning workspace, built on strict ownership boundaries.
         </h1>
         <p className="mt-4 text-base leading-7 text-[var(--color-text-muted)] sm:text-lg">
-          AI Study Buddy is an independent learner platform designed for
-          structured study planning, zero-credit external AI prompt workflows,
-          assessments, and optional institutional collaboration under one
-          account.
+          Study Buddy is an independent learner platform by DD oodle designed
+          for structured study planning, zero-credit external AI prompt
+          workflows, assessments, and optional institutional collaboration under
+          one account.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">

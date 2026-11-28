@@ -4,7 +4,7 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (Part II, Part V, Part VI, Part IX §42, Appendices A–B)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** CODE & AUTOMATED CHECKS COMPLETE — AWAITING OWNER VISUAL SPOT-CHECK & GITHUB PUSH (`P1-01`–`P1-05` complete locally on `phase/01-foundation`)
+**Status:** COMPLETE (`2026-11-28`, Owner Pushed & Approved; `P1-01`–`P1-05` complete on `phase/01-foundation` @ `0ed1adc`)
 
 ## Phase Objective
 
@@ -65,11 +65,11 @@ Deliver the smallest runnable, strictly typed, accessible, responsive Next.js Ap
 - **Verification:** Recorded in [`../../progress/TEST_EVIDENCE.md`](../../progress/TEST_EVIDENCE.md).
 
 ### `P1-05` — Core Data Model, Appendix A Acceptance Audit & Phase 1 Exit Preparation
-- **Status:** **AUTOMATED WORK COMPLETE — AWAITING OWNER VISUAL SPOT-CHECK & GITHUB PUSH** (`2026-11-28`, local `phase/01-foundation`).
+- **Status:** **COMPLETE** (`2026-11-28`, Owner Pushed & Approved; `phase/01-foundation` @ `0ed1adc`).
 - **Dependencies:** `P1-01` through `P1-04`.
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Default / Medium.
 - **Delivered Scope:**
   - Authored [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md) defining entity envelope, personal (`ownerUserId`) vs institutional (`tenantId`) separation, Phase 1–15 collection map, idempotency/immutability rules, and schema versioning aligned with `ADR-0004` and `src/server/persistence/types.ts`.
   - Resolved two literal `#hex` example/placeholder strings in `src/components/theme/ThemeEditorWorkbench.tsx` by deriving them from `getPresetById(...)` so `src/app` and `src/components` contain zero inline `#hex` literals.
-  - Added automated Appendix A & ADR boundary audit test suite (`tests/unit/phase1-foundation-audit.test.ts`), recorded truthful automated vs manual spot-check status in [`../../progress/PHASE_01_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_01_ACCEPTANCE_AUDIT.md), and scaffolded [`PHASE_02_IDENTITY_AND_SECURITY.md`](PHASE_02_IDENTITY_AND_SECURITY.md) (`P2-01`–`P2-06`).
-- **Remaining Exit Gate:** Owner AI Studio GitHub UI **Push Changes**, CI green verification, and 3-minute interactive preview spot-check before starting `P2-01`.
+  - Added automated Appendix A & ADR boundary audit test suite (`tests/unit/phase1-foundation-audit.test.ts`), recorded Appendix A audit status in [`../../progress/PHASE_01_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_01_ACCEPTANCE_AUDIT.md), and scaffolded [`PHASE_02_IDENTITY_AND_SECURITY.md`](PHASE_02_IDENTITY_AND_SECURITY.md) (`P2-01`–`P2-06`).
+- **Exit Gate:** Owner push and Phase 1 exit approval recorded on `2026-11-28` (`P2-02`); Phase 2 is now **ACTIVE**.

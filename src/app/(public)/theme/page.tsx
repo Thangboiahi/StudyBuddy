@@ -6,7 +6,7 @@ import { ThemeEditorWorkbench } from '@/components/theme/ThemeEditorWorkbench';
 export const metadata: Metadata = {
   title: 'Theme Studio',
   description:
-    'Configure AI Study Buddy light/dark/system modes, curated WCAG 2.2 AA presets, and three primary brand colour channels with JSON export and import.',
+    'Configure Study Buddy light/dark/system modes, curated WCAG 2.2 AA presets, and three primary brand colour channels with JSON export and import.',
 };
 
 export default function ThemeStudioPage() {

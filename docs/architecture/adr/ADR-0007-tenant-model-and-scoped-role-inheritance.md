@@ -1,7 +1,9 @@
 # ADR-0007 — Tenant/Organisation Model and Scoped Role Inheritance (Appendix B #3)
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 2 / `P2-01` (blocks `P2-04`, Phase 15 institutional tenancy)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§2.1–§2.2, §3 #1–#7, §12.2, §21, Appendix B #3); `docs/product/REQUIREMENTS_REGISTER.md` (`REQ-INV-01`, `REQ-INV-02`, `REQ-INV-03`, `REQ-CORE-02`, `REQ-INST-01`); [`../IDENTITY_AND_AUTHORIZATION.md`](../IDENTITY_AND_AUTHORIZATION.md); [`../DATA_MODEL.md`](../DATA_MODEL.md)
@@ -102,10 +104,10 @@ Adopt **Option C — Explicit Scoped `roleAssignments` + Explicit `institutions/
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option C** (Scoped `roleAssignments` + `institutions/{institutionId}/memberships/{membershipId}` with zero upward/cross-boundary inheritance).
-- [ ] Confirm `membershipStatus = "departed"` + institution role revocation preserves all personal `users/{userId}` records without deletion.
-- [ ] Approve planned composite indexes on `roleAssignments` for Phase 2 `firestore.indexes.json`.
-- **Owner approval:** Pending Project Owner review
+- [x] Approve **Option C** (Scoped `roleAssignments` + `institutions/{institutionId}/memberships/{membershipId}` with zero upward/cross-boundary inheritance).
+- [x] Confirm `membershipStatus = "departed"` + institution role revocation preserves all personal `users/{userId}` records without deletion.
+- [x] Approve planned composite indexes on `roleAssignments` for Phase 2 `firestore.indexes.json`.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P2-02`)
 - **Implementation milestone:** Phase 2 / `P2-04` (extended for full classroom workflows in Phase 15)
 - **Verification/evidence:** Unit & negative cross-tenant/departure tests in `docs/progress/TEST_EVIDENCE.md`
 
@@ -113,4 +115,5 @@ Adopt **Option C — Explicit Scoped `roleAssignments` + Explicit `institutions/
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial draft (`PROPOSED — Awaiting Project Owner Approval`) in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Initial draft authored in `P2-01` | Coding Agent (`P2-01`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P2-02` | Project Owner / Coding Agent (`P2-02`) |

@@ -34,7 +34,7 @@ describe('GET /api/health', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(body.status).toBe('ok');
-    expect(body.service).toBe('ai-study-buddy');
+    expect(body.service).toBe('study-buddy');
     expect(body.environment).toBe('test');
     expect(Number.isNaN(Date.parse(body.timestamp))).toBe(false);
     expect(rawBody).not.toContain('secret-test-sentinel-value');

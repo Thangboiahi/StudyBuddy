@@ -1,12 +1,12 @@
-# AI Study Buddy
+# Study Buddy (by DD oodle)
 
-**Status:** Greenfield V1.0 — Phase 0 COMPLETE; Phase 1 ACTIVE (`P1-01` COMPLETE — Modular Monolith Scaffold, Guards, Tests & CI)  
+**Status:** Greenfield V1.0 — Phase 0 & Phase 1 COMPLETE (`2026-11-28`); Phase 2 ACTIVE (`P2-01`, `P2-01B`, `P2-02` complete locally on `phase/02-identity-and-security`; `P2-03` next)  
 **Baseline:** 28 November 2026  
-**Canonical Product Authority:** [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md)
+**Canonical Product Authority:** [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md) (`CHG-001` Brand Amendment: **Study Buddy** by **DD oodle**)
 
-AI Study Buddy is a greenfield, universal learner platform designed to support independent learners, educators, content creators, parents/guardians, institutions, and third-party developers through one universal account with concurrent roles, strict personal vs institutional data isolation, modular adoption, and first-class zero-credit external AI workflows.
+Study Buddy (a product of **DD oodle**) is a greenfield, universal learner platform designed to support independent learners, educators, content creators, parents/guardians, institutions, and third-party developers through one universal account with concurrent roles, strict personal vs institutional data isolation, modular adoption, and first-class zero-credit external AI workflows.
 
-> **Important:** This repository is a **Greenfield V1.0** build (baseline 28 November 2026). It is not a migration, refactor, renovation, or V2.0 upgrade. Phase 0 governance and Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`) are accepted, and `P1-01` established the Next.js App Router + TypeScript + Tailwind CSS modular monolith scaffold, server-side route-group boundaries, unit tests, and CI workflow.
+> **Important:** This repository is a **Greenfield V1.0** build (baseline 28 November 2026). It is not a migration, refactor, renovation, or V2.0 upgrade. Phase 0 governance, Phase 1 foundation (`ADR-0002`–`ADR-0006`), and Phase 2 ADRs (`ADR-0007`–`ADR-0010`) are accepted, and `P2-01B` / `P2-02` established the **Study Buddy by DD oodle** status-reactive brand system and Firebase Auth server-side session verification.
 
 ## Non-Negotiable Product Invariants
 

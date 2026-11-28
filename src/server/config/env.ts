@@ -1,6 +1,8 @@
 import 'server-only';
 import { z } from 'zod';
-import { publicEnvSchema } from '@/lib/env/public';
+import { isPlaceholderValue, publicEnvSchema } from '@/lib/env/public';
+
+export { isPlaceholderValue };
 
 const optionalSecretString = z
   .string()
@@ -52,6 +54,12 @@ export const serverEnvSchema = publicEnvSchema.merge(serverOnlyEnvSchema);
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+export interface FirebaseAdminConfig {
+  readonly projectId: string;
+  readonly clientEmail: string;
+  readonly privateKey: string;
+}
+
 /**
  * Validates server + public environment variables against the `.env.example` contract.
  * Optional Phase 2-7 cloud credentials safely resolve to `undefined` when left blank
@@ -66,6 +74,7 @@ export function parseServerEnv(
         ? raw.NODE_ENV.trim()
         : undefined,
     APP_URL: raw.APP_URL,
+    NEXT_PUBLIC_APP_URL: raw.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_APP_ENV:
       raw.NEXT_PUBLIC_APP_ENV && raw.NEXT_PUBLIC_APP_ENV.trim().length > 0
         ? raw.NEXT_PUBLIC_APP_ENV.trim()
@@ -95,4 +104,30 @@ export function parseServerEnv(
 
 export function getServerEnv(): ServerEnv {
   return parseServerEnv(process.env);
+}
+
+export function getFirebaseAdminConfig(
+  rawEnv?: ServerEnv,
+): FirebaseAdminConfig | null {
+  const env = rawEnv ?? getServerEnv();
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const clientEmail = env.FIREBASE_CLIENT_EMAIL;
+  const rawPrivateKey = env.FIREBASE_PRIVATE_KEY;
+
+  if (
+    isPlaceholderValue(projectId) ||
+    isPlaceholderValue(clientEmail) ||
+    isPlaceholderValue(rawPrivateKey) ||
+    !projectId ||
+    !clientEmail ||
+    !rawPrivateKey
+  ) {
+    return null;
+  }
+
+  return {
+    projectId,
+    clientEmail,
+    privateKey: rawPrivateKey.replaceAll('\\n', '\n'),
+  };
 }

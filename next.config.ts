@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: 'standalone',
+  serverExternalPackages: ['firebase-admin'],
   typescript: {
     ignoreBuildErrors: false,
   },

@@ -2,7 +2,35 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Last Updated:** 28 November 2026  
-**Application Code State:** Phase 1 `P1-01`–`P1-05` automated checks complete (`0ed1adc`, `2026-11-28`); `P2-01` ADRs (`ADR-0007`–`ADR-0010`) drafted as `PROPOSED` on `phase/02-identity-and-security` (`43` Markdown files, `326` relative links, `0` broken; ESLint, strict TypeScript check, and `7` Vitest test files / `58` tests all PASS).
+**Application Code State:** Phase 1 `P1-01`–`P1-05` COMPLETE (Owner Exit Approved `2026-11-28`); Phase 2 `P2-01` (`ADR-0007`–`ADR-0010` `ACCEPTED`), `P2-01B` (`CHG-001` Study Buddy by DD oodle + 7-state logo), and `P2-02` (`3ce8fed`) complete locally on `phase/02-identity-and-security` (ESLint, strict TypeScript check, `8` Vitest test files / `74` tests, zero-brand-grep, zero-hex check, and `NODE_ENV=production npm run build` all PASS).
+
+## `P2-01B` Rebrand to Study Buddy (by DD oodle) & 7-State Reactive SVG Logo Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Brand copy grep check | `grep -rn "AI Study Buddy" src/` | PASS | `0` matches across `src/` (`Study Buddy` + `by DD oodle` across metadata, headers/footers, `/api/health` `study-buddy`, loaders, and `/auth/sign-in`) |
+| Zero inline `#hex` color check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components --exclude='globals.css'` | PASS | `0` matches across all `.ts`/`.tsx` files including `StudyBuddyLogo` (all 7 states) and `LogoStatusPreview` |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified all 43 Markdown files (`377` relative links): `0` broken links |
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | `0` errors, `0` warnings across `src/components/brand/*`, `src/app/*`, `src/components/loading/*`, `NetworkStatusBanner`, and tests |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & API integration tests | `npm test` (`vitest run`) | PASS | 8 test files, 74/74 tests passed (`loading-and-feedback.test.ts` 22 including all 7 `LogoStatus` states + `by DD oodle` + zero hex, `health-route.test.ts` 1, `ui-primitives.test.ts` 10, `theme.test.ts` 16, `phase1-foundation-audit.test.ts` 7, `auth-api.test.ts` 7, `session-guard.test.ts` 6, `env.test.ts` 5) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/loading-preview` (`4.14 kB`, `120 kB` First Load JS), `/`, `/theme`, `/ui-preview` static (`○`); `/admin`, `/app`, `/auth/sign-in`, `/creator`, `/institution`, `/api/*` dynamic (`ƒ`) |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified `0` secrets, `0` credentials, and `0` AI Studio sandbox artifacts staged |
+| Shell remote push | Not run in shell (owner uses AI Studio GitHub UI **Push Changes**) | NOT RUN | Local commit retained cleanly on `phase/02-identity-and-security` (`KNOWN_ISSUES.md` #1) |
+
+## `P2-02` ADR Acceptance & Firebase Auth Server Session Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| `ADR-0007`–`ADR-0010` `ACCEPTED` & checklist check | Python verifier across `docs/architecture/adr/ADR-000{2..9}-*.md` and `ADR-0010-*.md` | PASS | Confirmed `ADR-0002`–`ADR-0010` carry `ACCEPTED`, `2026-11-28`, and 0 unchecked `- [ ]` owner checkboxes |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified all Markdown files (`0` broken relative links) |
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings across `src/server/auth/*`, `src/server/security/*`, `/api/auth/*`, `/auth/sign-in`, `src/components/auth/*`, and full repo |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & API integration tests | `npm test` (`vitest run`) | PASS | 8 test files, 67/67 tests passed (`auth-api.test.ts` 7, `session-guard.test.ts` 6, `env.test.ts` 5, `phase1-foundation-audit.test.ts` 7, `ui-primitives.test.ts` 10, `loading-and-feedback.test.ts` 15, `theme.test.ts` 16, `health-route.test.ts` 1) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/auth/sign-in` (`41.1 kB`, `188 kB` First Load JS), `/app` (`956 B`, `126 kB`), `/institution`, `/creator`, `/admin`, `/api/auth/session`, `/api/auth/logout`, `/api/health` dynamic (`ƒ`); `/`, `/loading-preview`, `/theme`, `/ui-preview` static (`○`) |
+| Zero inline `#hex` color check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components --exclude='globals.css'` | PASS | `0` matches across all `.ts`/`.tsx` files in `src/app` and `src/components` |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan (`AIza\|sk-\|ghp_\|PRIVATE KEY`) | PASS | Verified 0 real secrets, 0 credentials, and 0 AI Studio sandbox artifacts staged |
+| Shell remote push | Not run in shell (owner uses AI Studio GitHub UI **Push Changes**) | NOT RUN | Local commit retained cleanly on `phase/02-identity-and-security` per workflow (`KNOWN_ISSUES.md` #1) |
 
 ## `P2-01` Phase 2 ADRs (`ADR-0007`–`ADR-0010`, `PROPOSED`) Verification Log (2026-11-28)
 

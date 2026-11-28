@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
+import { StudyBuddyLogo, type LogoStatus } from '@/components/brand/StudyBuddyLogo';
 import {
   NetworkStatusBanner,
   getOnlineSnapshot,
@@ -34,11 +34,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const ALL_LOGO_STATUSES: readonly LogoStatus[] = [
+  'idle',
+  'loading',
+  'syncing',
+  'success',
+  'warning',
+  'error',
+  'offline',
+];
+
 describe('StudyBuddyLogo', () => {
-  it('renders static default and animated variants using brand CSS tokens with zero raw hex literals', () => {
+  it('renders static default and backward-compatible animated variants using brand CSS tokens with zero raw hex literals', () => {
     const staticHtml = renderToStaticMarkup(createElement(StudyBuddyLogo));
+    expect(staticHtml).toContain('data-status="idle"');
     expect(staticHtml).toContain('data-animated="false"');
     expect(staticHtml).not.toContain('sb-logo-animated');
+    expect(staticHtml).toContain('sb-logo-ring');
     expect(staticHtml).toContain('var(--color-brand-primary)');
     expect(staticHtml).toContain('var(--color-brand-secondary)');
     expect(staticHtml).toContain('var(--color-brand-accent)');
@@ -47,13 +59,32 @@ describe('StudyBuddyLogo', () => {
     const animatedHtml = renderToStaticMarkup(
       createElement(StudyBuddyLogo, { animated: true, size: 48 }),
     );
+    expect(animatedHtml).toContain('data-status="loading"');
     expect(animatedHtml).toContain('data-animated="true"');
     expect(animatedHtml).toContain('sb-logo-animated');
     expect(animatedHtml).toContain('width="48"');
     expect(animatedHtml).toContain('height="48"');
   });
 
-  it('enforces decorative vs labelled ARIA semantics and wordmark mode', () => {
+  it.each<LogoStatus>(ALL_LOGO_STATUSES)(
+    'renders status "%s" with exact data-status, sb-logo-ring, and zero hex literals',
+    (status) => {
+      const html = renderToStaticMarkup(createElement(StudyBuddyLogo, { status }));
+      expect(html).toContain(`data-status="${status}"`);
+      expect(html).toContain('sb-logo-ring');
+      expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+      if (status === 'idle' || status === 'offline') {
+        expect(html).toContain('data-animated="false"');
+        expect(html).not.toContain('sb-logo-animated');
+      } else {
+        expect(html).toContain('data-animated="true"');
+        expect(html).toContain('sb-logo-animated');
+      }
+    },
+  );
+
+  it('enforces decorative vs labelled ARIA semantics and Study Buddy by DD oodle wordmark mode', () => {
     const labelledHtml = renderToStaticMarkup(
       createElement(StudyBuddyLogo, { label: 'Study Buddy Mark' }),
     );
@@ -69,8 +100,15 @@ describe('StudyBuddyLogo', () => {
     const wordmarkHtml = renderToStaticMarkup(
       createElement(StudyBuddyLogo, { showWordmark: true }),
     );
-    expect(wordmarkHtml).toContain('AI Study Buddy');
+    expect(wordmarkHtml).toContain('Study Buddy');
+    expect(wordmarkHtml).not.toContain('AI Study Buddy');
     expect(wordmarkHtml).toContain('aria-hidden="true"');
+
+    const parentBrandHtml = renderToStaticMarkup(
+      createElement(StudyBuddyLogo, { showWordmark: true, showParentBrand: true }),
+    );
+    expect(parentBrandHtml).toContain('Study Buddy');
+    expect(parentBrandHtml).toContain('by DD oodle');
   });
 });
 
