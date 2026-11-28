@@ -4,7 +4,7 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (Part VII, Part IX §42, Appendices A–B)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** IN PROGRESS (`P0-01` `0341453` complete locally; `P0-02` issue templates & checkpoints complete locally, remote push blocked by unauthenticated shell; `P0-03`–`P0-05` pending)
+**Status:** READY FOR OWNER SIGN-OFF (`P0-05`) — `P0-01` & `P0-02` COMPLETE on remote `main @ b7240f0`; `P0-03` (`b20f67e`) & `P0-04` COMPLETE locally pending GitHub UI push
 
 ## Phase Objective
 
@@ -13,7 +13,7 @@ Establish an authoritative, auditable Greenfield V1.0 repository structure, gove
 ## Bounded Sequential Tasks
 
 ### `P0-01` — Repository Assessment & Governance Bootstrap
-- **Status:** COMPLETE (local commit `0341453` on `phase/00-governance-bootstrap`; remote push pending authenticated GitHub credentials — see `docs/progress/KNOWN_ISSUES.md`).
+- **Status:** COMPLETE (local commit `0341453`; synced and verified on remote `main @ b7240f0` via AI Studio GitHub UI: `a8f54d0` → `1d106dd` → `b7240f0`).
 - **Dependencies:** None.
 - **Recommended Model / Thinking:** Antigravity Orchestrator (`Gemini 4 Neon` High planner + `Gemini 4 Hydrogen` Medium executor), or highest-reasoning Gemini planning model available in AI Studio Build picker.
 - **In Scope:**
@@ -29,53 +29,56 @@ Establish an authoritative, auditable Greenfield V1.0 repository structure, gove
 - **Verification:** `git status --short`, `git branch -vv`, `git remote -v`, archive listing (`unzip -l`), relative Markdown link check, and `git diff --cached --stat` secret/artifact scan.
 
 ### `P0-02` — GitHub Integration, Branch Protection & Repository Hygiene
-- **Status:** PARTIAL — `.github/ISSUE_TEMPLATE/` forms (`bug_report.yml`, `task_milestone.yml`, `architecture_decision.yml`, `config.yml`), `main` branch protection checklist, and owner decision checkpoints completed locally; remote push to `origin` still blocked by unauthenticated shell (see `docs/progress/KNOWN_ISSUES.md`).
+- **Status:** COMPLETE (local commit `3b32e54`; synced and verified on remote `main @ b7240f0` via AI Studio GitHub UI).
 - **Dependencies:** `P0-01`.
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (or equivalent fast executor).
 - **In Scope:**
-  - Verify authenticated GitHub two-way sync (AI Studio Build or Antigravity) and push `phase/00-governance-bootstrap` to `origin`.
+  - Verify authenticated GitHub two-way sync (AI Studio Build UI or Antigravity) and sync governance commits to GitHub.
   - Add `.github/ISSUE_TEMPLATE/` templates (`bug_report.yml`, `task_milestone.yml`, `architecture_decision.yml`, `config.yml`) and index them in `docs/INDEX.md`.
-  - Document recommended `main` branch protection checklist (PR required, no force-push, CI status checks enabled once Phase 1 CI exists) and explicit owner-approval checkpoints for (a) archiving/deleting `study_buddy_handover_pack.zip` after `phase/00-governance-bootstrap` merges to `main`, and (b) discarding vs aligning untracked AI Studio Next.js starter files in `P1-01`.
+  - Document recommended `main` branch protection checklist (PR required, no force-push, CI status checks enabled once Phase 1 CI exists) and explicit owner-approval checkpoints for (a) archiving/deleting `study_buddy_handover_pack.zip`, and (b) discarding vs aligning untracked AI Studio Next.js starter files in `P1-01`.
 - **Out of Scope:** Deleting `study_buddy_handover_pack.zip`, committing/modifying untracked starter code or `metadata.json`, drafting ADRs, or cloud provisioning.
 - **Acceptance Criteria:**
   1. Valid `.github/ISSUE_TEMPLATE/` files added and indexed from `docs/INDEX.md` with zero broken relative links.
   2. Branch protection checklist and owner-approval checkpoints documented in `CURRENT_PHASE.md`, `STATUS.md`, and `KNOWN_ISSUES.md`.
-  3. Remote branch and commit SHA verified on `https://github.com/Thangboiahi/StudyBuddy` (or exact auth blocker recorded while preserving local commit).
-- **Verification:** YAML syntax validation, Markdown link check, `git diff --cached --stat`, secret scan, `git push -u origin phase/00-governance-bootstrap`, and `git ls-remote origin refs/heads/phase/00-governance-bootstrap`.
+  3. Remote sync verified on `https://github.com/Thangboiahi/StudyBuddy` (`main @ b7240f0`).
+- **Verification:** YAML syntax validation, Markdown link check, `git diff --cached --stat`, secret scan, and remote GitHub UI sync verification.
 
 ### `P0-03` — Phase 1-Blocking Architecture Decision Records (ADRs)
-- **Status:** NOT STARTED.
+- **Status:** COMPLETE locally (`b20f67e`; all 5 ADRs drafted with status `PROPOSED — Awaiting Project Owner Approval`; pending AI Studio GitHub UI Push Changes).
 - **Dependencies:** `P0-01`, `P0-02`.
 - **Recommended Model / Thinking:** `Gemini 4 Neon` — High (architecture trade-offs and security boundaries).
 - **In Scope:**
-  - Author `PROPOSED` ADRs using `docs/architecture/adr/ADR-0001-template.md` for the five decisions that block safe Phase 1 implementation:
-    - `ADR-0002`: Next.js deployment topology and server/client boundary strategy (Appendix B #1).
-    - `ADR-0003`: Firebase Auth server-side session verification and protected route enforcement (Appendix B #2).
-    - `ADR-0004`: Firestore collection/tenancy conventions, transactional boundaries, and data-access abstraction (Appendix B #5).
-    - `ADR-0005`: Theme preference persistence and custom theme export/import (Appendix B #14).
-    - `ADR-0006`: Route group boundaries and workspace lazy-loading strategy (Appendix B #15).
-  - Verify current official documentation for Next.js, Tailwind CSS, Firebase Auth, Firestore, and Cloud Run before citing version/API constraints.
-- **Out of Scope:** Implementing code for these ADRs; locking in Phase 14+ commerce or Phase 18+ live-class vendors prematurely.
+  - Reconcile Phase 0 progress records with verified remote `main @ b7240f0`.
+  - Author `PROPOSED` ADRs using [`../../architecture/adr/ADR-0001-template.md`](../../architecture/adr/ADR-0001-template.md) for the five decisions that block safe Phase 1 implementation:
+    - [`ADR-0002`](../../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md): Next.js deployment topology and server/client boundary strategy (Appendix B #1).
+    - [`ADR-0003`](../../architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md): Firebase Auth server-side session verification and protected route enforcement (Appendix B #2).
+    - [`ADR-0004`](../../architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md): Firestore collection/tenancy conventions, transactional boundaries, and data-access abstraction (Appendix B #5).
+    - [`ADR-0005`](../../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md): Theme preference persistence and custom theme export/import (Appendix B #14).
+    - [`ADR-0006`](../../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md): Route group boundaries and workspace lazy-loading strategy (Appendix B #15).
+  - Cross-link all 5 ADRs from `docs/INDEX.md`, `docs/architecture/TECHNICAL_ARCHITECTURE.md`, `docs/plans/CURRENT_PHASE.md`, `CHANGELOG.md`, and `docs/changelog/2026-11.md`.
+- **Out of Scope:** Implementing code for these ADRs; marking ADRs `ACCEPTED`; drafting the remaining 13 staged Appendix B ADRs; pinning unverified SDK/framework versions.
 - **Acceptance Criteria:**
-  1. Each ADR documents context, drivers, at least two options with cost/security/operational trade-offs, recommendation, consequences, and explicit owner-approval block.
-  2. `docs/architecture/TECHNICAL_ARCHITECTURE.md` and `docs/INDEX.md` link to all five ADRs.
-- **Verification:** Link integrity check, cross-check against Master Blueprint Parts II & V and Appendix B.
+  1. Each ADR documents context, decision drivers linked to Blueprint invariants, 3 considered options with pros/cons and operational/cost/security trade-offs, recommended decision, security/privacy/data-boundary implications, consequences, and explicit owner sign-off checklist.
+  2. `docs/architecture/TECHNICAL_ARCHITECTURE.md`, `docs/INDEX.md`, `CURRENT_PHASE.md`, and changelogs link to all five ADRs with zero broken relative links.
+- **Verification:** ADR presence & section verification, relative Markdown link check, `git diff --cached --stat`, and secret scan.
 
 ### `P0-04` — Initial Roles, Membership Matrix & Requirement Traceability Register
-- **Status:** NOT STARTED.
-- **Dependencies:** `P0-01`.
-- **Recommended Model / Thinking:** `Gemini 4 Neon` — Medium/High.
+- **Status:** COMPLETE locally (pending AI Studio GitHub UI Push Changes).
+- **Dependencies:** `P0-01`, `P0-03`.
+- **Recommended Model / Thinking:** `Gemini 4 Neon` — High (authorization/tenancy boundary design).
 - **In Scope:**
-  - Create `docs/product/ROLES_AND_PERMISSIONS_MATRIX.md` mapping concurrent roles (Learner, Parent/Guardian, Creator, Teacher, Institution Admin, Developer, Platform Admin), workspace contexts, personal vs institutional boundaries, and selective institutional distribution rules.
-  - Create `docs/product/REQUIREMENTS_REGISTER.md` mapping high-level requirement IDs from `MASTER_BLUEPRINT.md` to Phases 0–19.
-- **Out of Scope:** Writing RBAC code or Firestore security rules (deferred to Phase 2).
+  - Author [`../../architecture/IDENTITY_AND_AUTHORIZATION.md`](../../architecture/IDENTITY_AND_AUTHORIZATION.md) defining the universal single-account model, 9 concurrent roles, 7-level scope hierarchy, server-side authorization & central entitlement contract, personal-vs-institutional guarantees, Class 12 & below guardian supervision boundary (with mandatory pre-release legal gate), and Role × Resource/Action permission matrix.
+  - Author [`../../product/REQUIREMENTS_REGISTER.md`](../../product/REQUIREMENTS_REGISTER.md) mapping stable `REQ-*` IDs across invariants, UX/design, core identity, planner, Prompt Studio, assessment, assignments, marketplace, institutions, developer APIs, live learning, and security/governance to Blueprint sections, Phases 0–19, verification methods, and truthful status.
+  - Consolidate the **Phase 0 Exit & Owner Sign-Off Checklist** in [`../CURRENT_PHASE.md`](../CURRENT_PHASE.md).
+- **Out of Scope:** Writing RBAC code or Firestore security rules (deferred to Phase 2); marking `ADR-0002`–`ADR-0006` as `ACCEPTED`; drafting Phase 2 ADRs (`ADR-0007`–`ADR-0010`).
 - **Acceptance Criteria:**
-  1. Every non-negotiable product invariant from Master Blueprint §3 is explicitly traceable in the matrix and register.
-  2. Parent/guardian consent and age-appropriate privacy placeholders are clearly marked for legal/policy review prior to Phase 2 activation.
-- **Verification:** Cross-check against Master Blueprint Parts I, III, IV; Markdown link verification.
+  1. Every non-negotiable product invariant from Master Blueprint §3 is explicitly traceable in both documents.
+  2. Parent/guardian consent and age-appropriate privacy rules clearly flag jurisdiction-specific legal review as a mandatory pre-release gate without fabricating legal claims.
+  3. Zero broken relative Markdown links, zero secrets, zero untracked starter files staged.
+- **Verification:** Section/table verification across both new documents, relative Markdown link check, `git diff --cached --stat`, and secret scan.
 
 ### `P0-05` — Phase 0 Exit Review & Owner Sign-Off Gate
-- **Status:** NOT STARTED.
+- **Status:** NEXT — Awaiting explicit owner decisions on the checklist in [`../CURRENT_PHASE.md`](../CURRENT_PHASE.md).
 - **Dependencies:** `P0-02`, `P0-03`, `P0-04`.
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (checklist verification and status update).
 - **In Scope:**

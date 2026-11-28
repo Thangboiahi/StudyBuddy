@@ -80,11 +80,11 @@ All 18 unresolved Appendix B decisions are tracked below. Do **not** silently fi
 
 | Planned ADR | Appendix B # | Decision Topic | Blocking Phase | Status |
 |---|---|---|---|---|
-| `ADR-0002` | #1 | Next.js deployment topology and server/client boundary strategy | **Phase 1 (`P1-01`)** | OPEN — draft in `P0-03` |
-| `ADR-0003` | #2 | Firebase Auth session verification and protected route implementation | **Phase 1 (`P1-02`)** | OPEN — draft in `P0-03` |
-| `ADR-0004` | #5 | Firestore collection strategy, indexes, transactions, and data-access abstraction | **Phase 1 (`P1-01`)** | OPEN — draft in `P0-03` |
-| `ADR-0005` | #14 | Theme preference persistence and custom theme export/import | **Phase 1 (`P1-03`)** | OPEN — draft in `P0-03` |
-| `ADR-0006` | #15 | Route bundle boundaries and lazy-loading strategy | **Phase 1 (`P1-02`)** | OPEN — draft in `P0-03` |
+| [`ADR-0002`](adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md) | #1 | Next.js deployment topology and server/client boundary strategy | **Phase 1 (`P1-01`)** | **PROPOSED** — Awaiting owner approval (`P0-03`) |
+| [`ADR-0003`](adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md) | #2 | Firebase Auth session verification and protected route implementation | **Phase 1 (`P1-02`)** | **PROPOSED** — Awaiting owner approval (`P0-03`) |
+| [`ADR-0004`](adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md) | #5 | Firestore collection strategy, indexes, transactions, and data-access abstraction | **Phase 1 (`P1-01`)** | **PROPOSED** — Awaiting owner approval (`P0-03`) |
+| [`ADR-0005`](adr/ADR-0005-theme-preference-persistence-and-export-import.md) | #14 | Theme preference persistence and custom theme export/import | **Phase 1 (`P1-03`)** | **PROPOSED** — Awaiting owner approval (`P0-03`) |
+| [`ADR-0006`](adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md) | #15 | Route bundle boundaries and lazy-loading strategy | **Phase 1 (`P1-02`)** | **PROPOSED** — Awaiting owner approval (`P0-03`) |
 | `ADR-0007` | #3 | Tenant/organisation model and scoped role inheritance | Phase 2 | OPEN |
 | `ADR-0008` | #4 | Parent/guardian relationship, consent, and age-appropriate data access | Phase 2 | OPEN |
 | `ADR-0009` | #7 | Central entitlement evaluation contract (UI, APIs, storage, jobs) | Phase 2 | OPEN |

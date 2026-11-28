@@ -4,6 +4,28 @@
 **Last Updated:** 28 November 2026  
 **Application Code State:** No Study Buddy application code implemented in Phase 0; application build, lint, type-check, and runtime test suites are `NOT RUN` (deferred to Phase 1).
 
+## `P0-04` Identity Permission Matrix & Requirements Register Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Git status / branch / history | `git status --short && git branch -vv && git log -n 5 --oneline` | PASS | Confirmed `phase/00-governance-bootstrap` @ `b20f67e`, `main` @ `a384813`, untracked AI Studio starter files preserved untouched |
+| New canonical docs structure check | Python section/table verifier across `docs/architecture/IDENTITY_AND_AUTHORIZATION.md`, `docs/product/REQUIREMENTS_REGISTER.md`, and `docs/plans/CURRENT_PHASE.md` | PASS | Verified all 9 roles, 7 scope levels, guardian legal gate, 8-domain permission matrix, all 12 `REQ-*` prefix families (zero false `COMPLETE` labels), and consolidated Phase 0 Exit & Owner Sign-Off Checklist |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified during `P0-04` pre-commit check (0 broken relative links across all root & `docs/` files) |
+| Staged diff & secret/junk scan | `git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified zero secrets, zero application code, and zero untracked AI Studio starter files / `metadata.json` staged |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/00-governance-bootstrap` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly for owner to click **Push Changes** in AI Studio GitHub sync UI |
+| Application build / lint / type-check | `npm run lint`, `tsc --noEmit`, `npm run build` | NOT RUN | Out of scope for Phase 0 (`P0-04` authors governance/architecture specifications only) |
+
+## `P0-03` Remote Reconciliation & Phase 1-Blocking ADRs Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Git status / branch / history / tracked check | `git status --short && git branch -vv && git log -n 5 --oneline && git ls-files study_buddy_handover_pack.zip package.json app/ metadata.json` | PASS | Confirmed local `phase/00-governance-bootstrap` @ `3b32e54` (child of `0341453` ← `a384813`); `study_buddy_handover_pack.zip` tracked; AI Studio starter files untracked locally |
+| ADR existence, `PROPOSED` status & required sections check | Python verifier across `docs/architecture/adr/ADR-000{2..6}-*.md` | PASS | Verified all 5 ADRs exist, carry `PROPOSED — Awaiting Project Owner Approval`, and include Context, Decision Drivers, >=3 Options, Recommended Decision, Security/Privacy/Data-Boundary Implications, Consequences, and Owner Sign-Off Checklist |
+| Relative Markdown link check | Python link verifier across root docs (`README.md`, `GEMINI.md`, `AGENTS.md`, `PROJECT_HANDOVER.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`) and all `docs/**/*.md` | PASS | Verified during `P0-03` pre-commit check (0 broken relative links across all root & `docs/` files including all 5 new ADRs) |
+| Staged diff & secret/junk scan | `git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified zero secrets, zero credentials, zero application code, and zero untracked AI Studio starter files / `metadata.json` staged |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/00-governance-bootstrap` | FAIL (Expected Shell Auth Blocker) | AI Studio container shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly for owner to click **Push Changes** in AI Studio GitHub sync UI |
+| Application build / lint / type-check | `npm run lint`, `tsc --noEmit`, `npm run build` | NOT RUN | Out of scope for Phase 0 (`P0-03` authors architecture documentation & governance records only) |
+
 ## `P0-02` Remote Sync Verification & Issue Templates Log (2026-11-28)
 
 | Check | Exact Command / Method | Result | Notes |

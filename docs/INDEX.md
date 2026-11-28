@@ -2,7 +2,7 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Baseline:** 28 November 2026  
-**Status:** Phase 0 — Governance Bootstrap & Templates Active (`P0-01`, `P0-02`)
+**Status:** Phase 0 — Governance, Foundational ADRs, Authorization Matrix & Requirements Register (`P0-01`–`P0-04`)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -10,6 +10,7 @@ This index is the authoritative navigation map for all repository documentation.
 
 - Canonical product specification: [`product/MASTER_BLUEPRINT.md`](product/MASTER_BLUEPRINT.md)
 - Product glossary: [`product/PRODUCT_GLOSSARY.md`](product/PRODUCT_GLOSSARY.md)
+- Requirements traceability register: [`product/REQUIREMENTS_REGISTER.md`](product/REQUIREMENTS_REGISTER.md)
 - Project handover: [`../PROJECT_HANDOVER.md`](../PROJECT_HANDOVER.md)
 - Persistent coding-agent rules: [`../GEMINI.md`](../GEMINI.md)
 - Agent discovery companion: [`../AGENTS.md`](../AGENTS.md)
@@ -28,7 +29,13 @@ This index is the authoritative navigation map for all repository documentation.
 ## Architecture & Decision Records
 
 - Technical architecture outline: [`architecture/TECHNICAL_ARCHITECTURE.md`](architecture/TECHNICAL_ARCHITECTURE.md)
+- Identity, roles, tenancy & authorization baseline: [`architecture/IDENTITY_AND_AUTHORIZATION.md`](architecture/IDENTITY_AND_AUTHORIZATION.md)
 - ADR template: [`architecture/adr/ADR-0001-template.md`](architecture/adr/ADR-0001-template.md)
+- `ADR-0002` (PROPOSED): [`architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md`](architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)
+- `ADR-0003` (PROPOSED): [`architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md`](architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md)
+- `ADR-0004` (PROPOSED): [`architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)
+- `ADR-0005` (PROPOSED): [`architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)
+- `ADR-0006` (PROPOSED): [`architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md`](architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md)
 
 ## Design System & Experience Standards (Initial Outlines)
 
