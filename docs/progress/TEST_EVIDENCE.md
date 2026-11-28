@@ -2,7 +2,21 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Last Updated:** 28 November 2026  
-**Application Code State:** Phase 1 `P1-01`–`P1-05` automated checks complete (`2026-11-28`); ESLint, strict TypeScript check, 58 Vitest unit & Appendix A audit tests (7 test files), production Next.js standalone build (`/theme` 6.99 kB, `/ui-preview` 12.8 kB static; protected routes isolated at 152 B), zero-hex scan (`0` matches across `src/app` and `src/components`), and relative Markdown link check (`39` files, `0` broken links) all executed and passed.
+**Application Code State:** Phase 1 `P1-01`–`P1-05` automated checks complete (`0ed1adc`, `2026-11-28`); `P2-01` ADRs (`ADR-0007`–`ADR-0010`) drafted as `PROPOSED` on `phase/02-identity-and-security` (`43` Markdown files, `326` relative links, `0` broken; ESLint, strict TypeScript check, and `7` Vitest test files / `58` tests all PASS).
+
+## `P2-01` Phase 2 ADRs (`ADR-0007`–`ADR-0010`, `PROPOSED`) Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Branch & clean ancestry check | `git status --short && git branch -vv && git log -n 3 --oneline` | PASS | Confirmed `phase/02-identity-and-security` branched cleanly from `phase/01-foundation` @ `0ed1adc` |
+| `ADR-0007`–`ADR-0010` structure & `PROPOSED` status check | Python verifier across `docs/architecture/adr/ADR-000{7..9}-*.md` and `ADR-0010-*.md` | PASS | Confirmed all 4 ADRs exist, carry `PROPOSED — Awaiting Project Owner Approval`, have 0 `ACCEPTED` status markers, include all 7 required headings + >=3 options, and contain unchecked `- [ ]` owner checklists |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 43 Markdown files (`326` relative links): 0 broken links |
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | 0 errors, 0 warnings across repository |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & Appendix A foundation audit tests | `npm test` (`vitest run`) | PASS | 7 test files, 58/58 tests passed (`ADR-0007`–`ADR-0010` kept `PROPOSED` as required; Phase 1 `ADR-0002`–`ADR-0006` `ACCEPTED` checks remain green) |
+| Production Next.js build | `NODE_ENV=production npm run build` | NOT RUN | No `.ts`/`.tsx`/CSS files modified in `P2-01` (documentation/ADR milestone only; `P1-05` production build verified at `0ed1adc`) |
+| Staged diff, sandbox ignore & secret scan | `git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets, 0 credentials, and 0 AI Studio sandbox artifacts staged |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/02-identity-and-security` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/02-identity-and-security` for owner to click **Push Changes** in AI Studio GitHub sync UI |
 
 ## `P1-05` Core Data Model, Appendix A Acceptance Audit & Phase 2 Plan Verification Log (2026-11-28)
 

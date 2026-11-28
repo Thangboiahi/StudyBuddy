@@ -1,7 +1,7 @@
 # Technical Architecture — Initial Specification Outline
 
 **Version:** 0.4.0  
-**Status:** Phase 0 COMPLETE (`2026-11-28`); Phase 1 Automated Foundation COMPLETE (`P1-01`–`P1-05`; `ADR-0002`–`ADR-0006` `ACCEPTED`; Phase 2–18 ADRs staged)  
+**Status:** Phase 0 COMPLETE (`2026-11-28`); Phase 1 Automated Foundation COMPLETE (`P1-01`–`P1-05`; `ADR-0002`–`ADR-0006` `ACCEPTED`); Phase 2 `P2-01` ADRs (`ADR-0007`–`ADR-0010`) `PROPOSED` (Phase 3–18 ADRs staged)  
 **Baseline:** 28 November 2026  
 **Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part V, Appendix B)  
 **Target Finalisation:** Phase 1 baseline approved (`P0-05`) and scaffolded (`P1-01`); remaining module ADRs staged per phase
@@ -78,7 +78,7 @@ Translate the Greenfield V1.0 Master Blueprint into a modular, cost-conscious, s
 
 ## 6. Architecture Decision Register (Master Blueprint Appendix B)
 
-All 5 Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`) were approved and marked `ACCEPTED` by the Project Owner on `2026-11-28` (`P0-05`). The remaining 13 Appendix B decisions remain `STAGED` / deferred to their respective roadmap phases and must be authored using [`adr/ADR-0001-template.md`](adr/ADR-0001-template.md) and approved ahead of each blocking phase.
+All 5 Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`) were approved and marked `ACCEPTED` by the Project Owner on `2026-11-28` (`P0-05`). The 4 Phase 2 ADRs (`ADR-0007`–`ADR-0010`) are drafted with status `PROPOSED — Awaiting Project Owner Approval` (`P2-01`, `2026-11-28`). The remaining 9 Appendix B decisions (`ADR-0011`–`ADR-0019`) remain `STAGED` / deferred to their respective roadmap phases and must be authored using [`adr/ADR-0001-template.md`](adr/ADR-0001-template.md) and approved ahead of each blocking phase.
 
 | Planned ADR | Appendix B # | Decision Topic | Blocking Phase | Status |
 |---|---|---|---|---|
@@ -87,10 +87,10 @@ All 5 Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`) were approved and marked `
 | [`ADR-0004`](adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md) | #5 | Firestore collection strategy, indexes, transactions, and data-access abstraction | **Phase 1 (`P1-01`)** | **ACCEPTED** (`2026-11-28`, Project Owner) |
 | [`ADR-0005`](adr/ADR-0005-theme-preference-persistence-and-export-import.md) | #14 | Theme preference persistence and custom theme export/import | **Phase 1 (`P1-03`)** | **ACCEPTED** (`2026-11-28`, Project Owner) |
 | [`ADR-0006`](adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md) | #15 | Route bundle boundaries and lazy-loading strategy | **Phase 1 (`P1-02`)** | **ACCEPTED** (`2026-11-28`, Project Owner) |
-| `ADR-0007` | #3 | Tenant/organisation model and scoped role inheritance | Phase 2 | STAGED (Deferred to Phase 2) |
-| `ADR-0008` | #4 | Parent/guardian relationship, consent, and age-appropriate data access | Phase 2 | STAGED (Deferred to Phase 2) |
-| `ADR-0009` | #7 | Central entitlement evaluation contract (UI, APIs, storage, jobs) | Phase 2 | STAGED (Deferred to Phase 2) |
-| `ADR-0010` | #13 | Audit log retention and sensitive-data redaction | Phase 2 | STAGED (Deferred to Phase 2) |
+| [`ADR-0007`](adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) | #3 | Tenant/organisation model and scoped role inheritance | **Phase 2 (`P2-04`)** | **PROPOSED — Awaiting Project Owner Approval** (`2026-11-28`) |
+| [`ADR-0008`](adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) | #4 | Parent/guardian relationship, consent, and age-appropriate data access | **Phase 2 (`P2-06`)** | **PROPOSED — Awaiting Project Owner Approval** (`2026-11-28`) |
+| [`ADR-0009`](adr/ADR-0009-central-entitlement-evaluation-contract.md) | #7 | Central entitlement evaluation contract (UI, APIs, storage, jobs) | **Phase 2 (`P2-05`)** | **PROPOSED — Awaiting Project Owner Approval** (`2026-11-28`) |
+| [`ADR-0010`](adr/ADR-0010-audit-log-retention-and-pii-redaction.md) | #13 | Audit log retention and sensitive-data redaction | **Phase 2 (`P2-05`)** | **PROPOSED — Awaiting Project Owner Approval** (`2026-11-28`) |
 | `ADR-0011` | #8 | File storage access, malware/content validation, and signed URL strategy | Phase 4 | STAGED (Deferred to Phase 4) |
 | `ADR-0012` | #11 | External AI JSON schema registry and migration strategy | Phase 5 | STAGED (Deferred to Phase 5) |
 | `ADR-0013` | #9 | Background processing, retries, idempotency, and dead-letter handling | Phase 5–7 | STAGED (Deferred to Phase 5–7) |

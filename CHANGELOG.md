@@ -5,7 +5,10 @@ All notable product, governance, architecture, and implementation changes are re
 ## [Unreleased] — 2026-11-28
 
 ### Added
-- **Task P1-05 — Core data model conventions, automated Appendix A audit, and Phase 2 plan (`phase/01-foundation`):**
+- **Task P2-01 — Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`, `PROPOSED`, `phase/02-identity-and-security`):**
+  - Authored 4 Phase 2 ADRs with status `PROPOSED — Awaiting Project Owner Approval`: [`ADR-0007`](docs/architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) (tenant/organisation model & scoped role inheritance), [`ADR-0008`](docs/architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) (parent/guardian relationship, consent & age-appropriate access behind mandatory pre-release legal gate), [`ADR-0009`](docs/architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md) (central entitlement evaluation contract across UI, APIs, storage & jobs), and [`ADR-0010`](docs/architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md) (audit log retention & PII redaction).
+  - Cross-linked `ADR-0007`–`ADR-0010` across [`docs/INDEX.md`](docs/INDEX.md), [`docs/architecture/TECHNICAL_ARCHITECTURE.md`](docs/architecture/TECHNICAL_ARCHITECTURE.md), [`docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md), and [`docs/plans/CURRENT_PHASE.md`](docs/plans/CURRENT_PHASE.md).
+- **Task P1-05 — Core data model conventions, automated Appendix A audit, and Phase 2 plan (`0ed1adc`):**
   - Authored [`docs/architecture/DATA_MODEL.md`](docs/architecture/DATA_MODEL.md) specifying storage abstraction principles, entity envelope (`schemaVersion`, `workspaceScope`, `ownerUserId` vs `tenantId`), Phases 1–15 collection map, idempotency/immutability rules, and schema migration policy aligned with `ADR-0004` and [`src/server/persistence/types.ts`](src/server/persistence/types.ts).
   - Updated [`ThemeEditorWorkbench`](src/components/theme/ThemeEditorWorkbench.tsx) to derive example HEX strings from `getPresetById(...)` so all `.ts`/`.tsx` files under `src/app` and `src/components` contain zero inline `#hex` color literals.
   - Added automated Phase 1 Appendix A & ADR boundary audit tests in [`tests/unit/phase1-foundation-audit.test.ts`](tests/unit/phase1-foundation-audit.test.ts), recorded truthful automated vs manual visual audit results + 3-minute owner spot-check guide in [`docs/progress/PHASE_01_ACCEPTANCE_AUDIT.md`](docs/progress/PHASE_01_ACCEPTANCE_AUDIT.md), and planned [`docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](docs/plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md) (`P2-01`–`P2-06`).
@@ -59,4 +62,4 @@ All notable product, governance, architecture, and implementation changes are re
 - **Untracked AI Studio starter application files (`P1-01`):** Discarded default starter `app/`, `hooks/`, `lib/`, `.eslintrc.json`, and replaced starter `package.json` per explicit project-owner approval (`2026-11-28`).
 
 ### Not Yet Implemented
-- Phase 1 owner visual spot-check & GitHub UI sync sign-off (`PHASE_01_ACCEPTANCE_AUDIT.md`), followed by Phase 2+ Firebase Auth/Firestore integrations (`P2-01`–`P2-06`) and product modules.
+- Phase 1 owner visual spot-check & GitHub UI sync sign-off (`PHASE_01_ACCEPTANCE_AUDIT.md`), owner sign-off on proposed `ADR-0007`–`ADR-0010`, and Phase 2+ Firebase Auth/Firestore integrations (`P2-02`–`P2-06`) and product modules.

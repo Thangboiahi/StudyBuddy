@@ -2,7 +2,7 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Baseline:** 28 November 2026  
-**Status:** Phase 0 COMPLETE (`2026-11-28`) — Phase 1 Automated Foundation COMPLETE (`P1-01`–`P1-05`, awaiting owner exit sign-off & GitHub push) — Phase 2 Planned (`PHASE_02_IDENTITY_AND_SECURITY.md`)
+**Status:** Phase 0 COMPLETE (`2026-11-28`) — Phase 1 Automated Foundation COMPLETE (`P1-01`–`P1-05`, awaiting owner exit sign-off & GitHub push) — Phase 2 `P2-01` ADRs (`ADR-0007`–`ADR-0010`) `PROPOSED` (`phase/02-identity-and-security`)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -37,6 +37,10 @@ This index is the authoritative navigation map for all repository documentation.
 - `ADR-0004` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)
 - `ADR-0005` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)
 - `ADR-0006` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md`](architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md)
+- `ADR-0007` (PROPOSED — Awaiting Project Owner Approval — 2026-11-28): [`architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md`](architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md)
+- `ADR-0008` (PROPOSED — Awaiting Project Owner Approval — 2026-11-28): [`architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md`](architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md)
+- `ADR-0009` (PROPOSED — Awaiting Project Owner Approval — 2026-11-28): [`architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md`](architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md)
+- `ADR-0010` (PROPOSED — Awaiting Project Owner Approval — 2026-11-28): [`architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md`](architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md)
 
 ## Design System & Experience Standards
 

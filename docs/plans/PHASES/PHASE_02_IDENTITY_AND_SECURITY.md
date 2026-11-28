@@ -4,7 +4,7 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (§2–§3, §11, §17, §21, §25, §28, §36, §42 Phase 2, Appendix B), [`../../architecture/IDENTITY_AND_AUTHORIZATION.md`](../../architecture/IDENTITY_AND_AUTHORIZATION.md), [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** PLANNED — NEXT AFTER PHASE 1 EXIT SIGN-OFF
+**Status:** `P2-01` ADRs DRAFTED (`PROPOSED` on `phase/02-identity-and-security` — Awaiting Owner Sign-Off on `ADR-0007`–`ADR-0010` & Phase 1 Visual Spot-Check/Push before `P2-02`)
 
 ## Phase Objective
 
@@ -18,7 +18,8 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 ## Bounded Sequential Tasks
 
 ### `P2-01` — Draft Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`)
-- **Objective:** Draft the 4 Phase 2-blocking ADRs (`ADR-0007` tenant/organisation model & scoped role inheritance, `ADR-0008` parent/guardian consent & age-appropriate access with mandatory pre-release jurisdiction legal gate, `ADR-0009` central entitlement evaluation contract across UI/API/storage/jobs, `ADR-0010` audit log retention & PII redaction) with status `PROPOSED` for project-owner review and acceptance.
+- **Status:** **COMPLETE LOCALLY (`phase/02-identity-and-security`)** — `ADR-0007`–`ADR-0010` authored with status `PROPOSED — Awaiting Project Owner Approval`; cross-linked in `docs/INDEX.md` and `docs/architecture/TECHNICAL_ARCHITECTURE.md`.
+- **Objective:** Draft the 4 Phase 2-blocking ADRs ([`ADR-0007`](../../architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) tenant/organisation model & scoped role inheritance, [`ADR-0008`](../../architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) parent/guardian consent & age-appropriate access with mandatory pre-release jurisdiction legal gate, [`ADR-0009`](../../architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md) central entitlement evaluation contract across UI/API/storage/jobs, [`ADR-0010`](../../architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md) audit log retention & PII redaction) with status `PROPOSED` for project-owner review and acceptance.
 - **Dependencies:** Phase 1 Exit Sign-Off (`P1-05`).
 - **Acceptance Criteria:**
   1. All 4 ADRs include Context, Decision Drivers, >=3 Options, Recommended Decision, Security/Privacy/Data-Boundary Implications, Consequences, and Owner Sign-Off Checklist.

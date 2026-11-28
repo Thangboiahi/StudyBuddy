@@ -2,15 +2,15 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Last Updated:** 28 November 2026  
-**Overall Status:** Phase 0 — COMPLETE (`2026-11-28`, `P0-01`–`P0-05`); Phase 1 — CODE & AUTOMATED CHECKS COMPLETE (`P1-01`–`P1-05` locally on `phase/01-foundation`; awaiting owner GitHub UI push & 3-minute preview spot-check); Phase 2 — PLANNED (`PHASE_02_IDENTITY_AND_SECURITY.md`)  
-**Active Phase:** Phase 1 — Technical Architecture and Design System Foundation ([`../plans/PHASES/PHASE_01_FOUNDATION.md`](../plans/PHASES/PHASE_01_FOUNDATION.md))
+**Overall Status:** Phase 0 — COMPLETE (`2026-11-28`, `P0-01`–`P0-05`); Phase 1 — AUTOMATED CHECKS COMPLETE (`P1-01`–`P1-05` @ `0ed1adc`, awaiting owner GitHub UI push & 3-minute preview spot-check); Phase 2 — `P2-01` ADRs `PROPOSED` locally on `phase/02-identity-and-security` (awaiting owner ADR acceptance before `P2-02`)  
+**Active Phase:** Phase 1 Exit + Phase 2 `P2-01` ADR Review ([`../plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](../plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md))
 
 ## 1. Live Repository & Workspace Inspection Findings (Reconciled 2026-11-28)
 
 ### Target GitHub Repository (`https://github.com/Thangboiahi/StudyBuddy.git`)
 - **Default branch:** `main` (PR-gated / no-force-push policy approved by project owner on `2026-11-28`; required CI status checks backed by `.github/workflows/ci.yml` ready to enable once synced to GitHub).
 - **Verified remote HEAD (via AI Studio GitHub UI sync):** `b7240f0` (progression synced by project owner: `a384813` → `a8f54d0` → `1d106dd` → `b7240f0`, delivering `P0-01` and `P0-02` governance artifacts to GitHub `main`).
-- **Sync Workflow Reality:** The AI Studio Build container shell lacks GitHub credentials/tokens, so shell `git push` / `git fetch` cannot authenticate against private `Thangboiahi/StudyBuddy`. Instead, the project owner syncs workspace changes via AI Studio's **Push Changes** UI panel, while local container `.git` retains `phase/00-governance-bootstrap` (`40eb3eb`) and active milestone branch `phase/01-foundation`.
+- **Sync Workflow Reality:** The AI Studio Build container shell lacks GitHub credentials/tokens, so shell `git push` / `git fetch` cannot authenticate against private `Thangboiahi/StudyBuddy`. Instead, the project owner syncs workspace changes via AI Studio's **Push Changes** UI panel, while local container `.git` retains `phase/00-governance-bootstrap` (`40eb3eb`), `phase/01-foundation` (`0ed1adc`), and active branch `phase/02-identity-and-security`.
 - **Tracked vs Ignored Workspace Files:**
   - `study_buddy_handover_pack.zip`: **Removed** via `git rm` in `P0-05` (`40eb3eb`).
   - Default AI Studio starter files (`app/`, `hooks/`, `lib/`, `.eslintrc.json`, starter `package.json`): **Discarded / replaced** in `P1-01` per explicit owner approval (`2026-11-28`).
@@ -31,5 +31,9 @@
 - [x] `P1-02` — Three-primary-colour semantic tokens (`src/app/globals.css`), WCAG 2.2 AA contrast engine & 6 curated presets (`src/lib/theme/`), flash-free pre-hydration bootstrap, `ADR-0005` Zod-validated JSON export/import, `ThemeProvider`, `ThemeQuickSwitcher`, and accessible Custom Theme Editor + Live Preview (`/theme`) (**COMPLETE locally `e9abcc7`; pending AI Studio GitHub UI Push Changes**).
 - [x] `P1-03` — Branded SVG logo (`StudyBuddyLogo` static/animated with reduced-motion fallback), 3-level loading/skeleton hierarchy (`AppBootstrapLoader`, `RouteLoadingShell`, 8 content-shaped skeletons), unified `StateSurface` + `RouteErrorBoundary` + `NetworkStatusBanner`, route `loading.tsx`/`error.tsx`/`global-error.tsx`, and `/loading-preview` QA page (**COMPLETE locally `f2d12f7`; pending AI Studio GitHub UI Push Changes**).
 - [x] `P1-04` — Responsive app shell (`AppShell`), compact 320px-safe navigation, accessible custom UI controls/overlays (`Button`, `FormControls`, `Tabs`, `Collapsible`, `Modal`, `Drawer`/bottom sheet, `Popover`, `DropdownMenu`, `Toast`), CSS-styled native scroll/sticky surfaces (`ScrollArea`, `StickyBar`), and `/ui-preview` QA page (**COMPLETE locally `fb369c0`; pending AI Studio GitHub UI Push Changes**).
-- [x] `P1-05` — Core data model (`DATA_MODEL.md`), automated Appendix A audit tests (`tests/unit/phase1-foundation-audit.test.ts`), truthful acceptance audit (`PHASE_01_ACCEPTANCE_AUDIT.md`), and Phase 2 plan (`PHASE_02_IDENTITY_AND_SECURITY.md`) (**AUTOMATED WORK COMPLETE locally on `phase/01-foundation`; pending owner AI Studio GitHub UI Push Changes & 3-minute preview visual spot-check**).
-- **Cloud / Firebase Provisioning:** Not started (scheduled in Phase 2 after Phase 1 foundation completion).
+- [x] `P1-05` — Core data model (`DATA_MODEL.md`), automated Appendix A audit tests (`tests/unit/phase1-foundation-audit.test.ts`), truthful acceptance audit (`PHASE_01_ACCEPTANCE_AUDIT.md`), and Phase 2 plan (`PHASE_02_IDENTITY_AND_SECURITY.md`) (**AUTOMATED WORK COMPLETE locally on `phase/01-foundation` @ `0ed1adc`; pending owner AI Studio GitHub UI Push Changes & 3-minute preview visual spot-check**).
+
+## 4. Phase 2 Progress (`phase/02-identity-and-security`)
+
+- [x] `P2-01` — Authored Phase 2 ADRs (`ADR-0007`–`ADR-0010`) with status `PROPOSED — Awaiting Project Owner Approval` and cross-linked across `docs/INDEX.md`, `TECHNICAL_ARCHITECTURE.md`, and Phase 2 tracking records (**COMPLETE locally on `phase/02-identity-and-security`; awaiting owner ADR acceptance, Phase 1 visual spot-check & GitHub UI push before `P2-02`**).
+- **Cloud / Firebase Provisioning:** Not started (scheduled in `P2-02`/`P2-03` after owner confirmation of `ADR-0007`–`ADR-0010` and `set_up_firebase`).
