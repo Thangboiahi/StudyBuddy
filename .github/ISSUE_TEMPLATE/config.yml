@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Repository Documentation Index & Governance
+    url: https://github.com/Thangboiahi/StudyBuddy
+    about: Review README.md, GEMINI.md, PROJECT_HANDOVER.md, docs/INDEX.md, and docs/plans/CURRENT_PHASE.md before filing an issue.

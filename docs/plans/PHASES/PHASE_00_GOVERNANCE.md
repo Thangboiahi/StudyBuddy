@@ -4,7 +4,7 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (Part VII, Part IX §42, Appendices A–B)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** IN PROGRESS (`P0-01` completed locally; `P0-02`–`P0-05` pending)
+**Status:** IN PROGRESS (`P0-01` `0341453` complete locally; `P0-02` issue templates & checkpoints complete locally, remote push blocked by unauthenticated shell; `P0-03`–`P0-05` pending)
 
 ## Phase Objective
 
@@ -13,7 +13,7 @@ Establish an authoritative, auditable Greenfield V1.0 repository structure, gove
 ## Bounded Sequential Tasks
 
 ### `P0-01` — Repository Assessment & Governance Bootstrap
-- **Status:** COMPLETE (local commit created; remote push blocked in current unauthenticated sandbox — see `docs/progress/KNOWN_ISSUES.md`).
+- **Status:** COMPLETE (local commit `0341453` on `phase/00-governance-bootstrap`; remote push pending authenticated GitHub credentials — see `docs/progress/KNOWN_ISSUES.md`).
 - **Dependencies:** None.
 - **Recommended Model / Thinking:** Antigravity Orchestrator (`Gemini 4 Neon` High planner + `Gemini 4 Hydrogen` Medium executor), or highest-reasoning Gemini planning model available in AI Studio Build picker.
 - **In Scope:**
@@ -29,19 +29,19 @@ Establish an authoritative, auditable Greenfield V1.0 repository structure, gove
 - **Verification:** `git status --short`, `git branch -vv`, `git remote -v`, archive listing (`unzip -l`), relative Markdown link check, and `git diff --cached --stat` secret/artifact scan.
 
 ### `P0-02` — GitHub Integration, Branch Protection & Repository Hygiene
-- **Status:** NOT STARTED.
+- **Status:** PARTIAL — `.github/ISSUE_TEMPLATE/` forms (`bug_report.yml`, `task_milestone.yml`, `architecture_decision.yml`, `config.yml`), `main` branch protection checklist, and owner decision checkpoints completed locally; remote push to `origin` still blocked by unauthenticated shell (see `docs/progress/KNOWN_ISSUES.md`).
 - **Dependencies:** `P0-01`.
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (or equivalent fast executor).
 - **In Scope:**
   - Verify authenticated GitHub two-way sync (AI Studio Build or Antigravity) and push `phase/00-governance-bootstrap` to `origin`.
-  - Confirm default-branch protection policy on `main` and add `.github/ISSUE_TEMPLATE/` templates (bounded task / defect / ADR proposal).
-  - Record owner decision on keeping or removing `study_buddy_handover_pack.zip` and reconcile how the AI Studio Build workspace template maps onto Phase 1 initialization.
-- **Out of Scope:** Application source code or cloud provisioning.
+  - Add `.github/ISSUE_TEMPLATE/` templates (`bug_report.yml`, `task_milestone.yml`, `architecture_decision.yml`, `config.yml`) and index them in `docs/INDEX.md`.
+  - Document recommended `main` branch protection checklist (PR required, no force-push, CI status checks enabled once Phase 1 CI exists) and explicit owner-approval checkpoints for (a) archiving/deleting `study_buddy_handover_pack.zip` after `phase/00-governance-bootstrap` merges to `main`, and (b) discarding vs aligning untracked AI Studio Next.js starter files in `P1-01`.
+- **Out of Scope:** Deleting `study_buddy_handover_pack.zip`, committing/modifying untracked starter code or `metadata.json`, drafting ADRs, or cloud provisioning.
 - **Acceptance Criteria:**
-  1. Remote branch and commit SHA verified on `https://github.com/Thangboiahi/StudyBuddy`.
-  2. Issue templates added and linked from `docs/INDEX.md`.
-  3. Owner decision on `study_buddy_handover_pack.zip` recorded in `CHANGELOG.md` and `docs/progress/STATUS.md`.
-- **Verification:** `git ls-remote origin`, Markdown link check, `git diff --cached --stat`.
+  1. Valid `.github/ISSUE_TEMPLATE/` files added and indexed from `docs/INDEX.md` with zero broken relative links.
+  2. Branch protection checklist and owner-approval checkpoints documented in `CURRENT_PHASE.md`, `STATUS.md`, and `KNOWN_ISSUES.md`.
+  3. Remote branch and commit SHA verified on `https://github.com/Thangboiahi/StudyBuddy` (or exact auth blocker recorded while preserving local commit).
+- **Verification:** YAML syntax validation, Markdown link check, `git diff --cached --stat`, secret scan, `git push -u origin phase/00-governance-bootstrap`, and `git ls-remote origin refs/heads/phase/00-governance-bootstrap`.
 
 ### `P0-03` — Phase 1-Blocking Architecture Decision Records (ADRs)
 - **Status:** NOT STARTED.

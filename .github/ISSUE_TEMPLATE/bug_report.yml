@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a verified defect in AI Study Buddy documentation, governance, or application code.
+title: "[Bug]: "
+labels:
+  - bug
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please verify against `docs/progress/KNOWN_ISSUES.md` and `docs/product/MASTER_BLUEPRINT.md` before submitting. Never include secrets, tokens, or real personal user data.
+  - type: input
+    id: phase_module
+    attributes:
+      label: Phase / Module
+      description: Affected phase, task ID, or logical domain (e.g., Phase 1 / Design System).
+      placeholder: "Phase 0 / Governance"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Defect Summary
+      description: Concise description of observed vs expected behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps & Environment
+      description: Exact steps, viewport/orientation (if UI), browser/OS, or command run.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Verification Output / Error Logs
+      description: Redacted logs or command output (strip all credentials and personal data).
+    validations:
+      required: false
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Safety & Privacy Check
+      options:
+        - label: Confirmed no secrets, API keys, or personal data are included in this report.
+          required: true
+        - label: Confirmed whether this defect affects personal vs institutional data isolation or server-side authorization.
+          required: false

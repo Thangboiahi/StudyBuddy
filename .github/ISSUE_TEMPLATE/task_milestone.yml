@@ -1,0 +1,74 @@
+name: Bounded Milestone Task
+description: Track a single approved, dependency-aware implementation task aligned to GEMINI.md and MASTER_ROADMAP.md.
+title: "[Task]: "
+labels:
+  - task
+  - phase-plan
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Follow `GEMINI.md` (§8 Task scope and implementation discipline). One task = one primary objective with measurable acceptance criteria and explicit out-of-scope boundaries.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID & Phase
+      description: Exact ID from the active phase plan (e.g., P0-03 — Phase 0).
+      placeholder: "P0-03 — Phase 0"
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Prerequisite task IDs or owner approvals required before starting.
+      placeholder: "P0-01, P0-02"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Primary Objective
+      description: Single clear outcome to deliver.
+    validations:
+      required: true
+  - type: textarea
+    id: in_scope
+    attributes:
+      label: In Scope
+      description: Exact files, specifications, or modules covered by this task.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of Scope
+      description: Explicitly deferred work to prevent scope creep.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria & Verification Commands
+      description: Measurable pass/fail criteria and exact commands to record in docs/progress/TEST_EVIDENCE.md.
+    validations:
+      required: true
+  - type: input
+    id: model_guidance
+    attributes:
+      label: Recommended Model & Thinking Level
+      description: Verify actual availability in the active model picker per GEMINI.md §9.
+      placeholder: "Gemini 4 Hydrogen — Medium"
+    validations:
+      required: false
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done Checklist
+      options:
+        - label: Follows non-negotiable product invariants in docs/product/MASTER_BLUEPRINT.md.
+          required: false
+        - label: Updates docs/progress/STATUS.md, MILESTONE_LOG.md, TEST_EVIDENCE.md, KNOWN_ISSUES.md, and CHANGELOG.md.
+          required: false
+        - label: Verified on a milestone/feature branch and pushed to origin (or blocker recorded).
+          required: false

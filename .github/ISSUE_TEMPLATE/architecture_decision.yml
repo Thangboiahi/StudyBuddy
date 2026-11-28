@@ -1,0 +1,58 @@
+name: Architecture Decision / Plan Change Proposal
+description: Propose a new ADR (Appendix B) or a governed change to roadmap, architecture, or product specifications.
+title: "[ADR/Proposal]: "
+labels:
+  - architecture
+  - decision-needed
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to request owner review for unresolved Appendix B decisions (`docs/architecture/TECHNICAL_ARCHITECTURE.md`) or plan changes (`GEMINI.md` §11). Formal ADRs must be authored using `docs/architecture/adr/ADR-0001-template.md`.
+  - type: dropdown
+    id: proposal_type
+    attributes:
+      label: Proposal Type
+      options:
+        - New ADR (Appendix B open decision)
+        - Roadmap / Phase dependency change
+        - Product blueprint amendment
+        - Security / Privacy / Data-ownership decision
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Planned ADR ID / Blueprint Section
+      description: Reference the planned ADR number or Master Blueprint section (e.g., ADR-0002 / Appendix B #1).
+      placeholder: "ADR-0002 / Appendix B #1"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Problem Statement
+      description: Why a decision or change is required now, and which phase/task it blocks.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options Considered & Trade-Offs
+      description: Compare at least two options across security, privacy, operational cost, and reversibility.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Affected Requirements, Data/API Impact & Migration Notes
+      description: Record affected Blueprint sections, compatibility/migration implications, and roadmap impact.
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommended Decision & Owner Sign-Off Needed
+      description: State the recommended option clearly and note what owner confirmation is required.
+    validations:
+      required: true

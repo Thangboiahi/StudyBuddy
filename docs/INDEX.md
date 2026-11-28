@@ -2,7 +2,7 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Baseline:** 28 November 2026  
-**Status:** Phase 0 — Governance Bootstrap Active (`P0-01`)
+**Status:** Phase 0 — Governance Bootstrap & Templates Active (`P0-01`, `P0-02`)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -16,6 +16,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Repository overview: [`../README.md`](../README.md)
 - Contribution rules: [`../CONTRIBUTING.md`](../CONTRIBUTING.md)
 - Pull request template: [`../.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md)
+- Issue templates: [`../.github/ISSUE_TEMPLATE/bug_report.yml`](../.github/ISSUE_TEMPLATE/bug_report.yml), [`../.github/ISSUE_TEMPLATE/task_milestone.yml`](../.github/ISSUE_TEMPLATE/task_milestone.yml), [`../.github/ISSUE_TEMPLATE/architecture_decision.yml`](../.github/ISSUE_TEMPLATE/architecture_decision.yml), [`../.github/ISSUE_TEMPLATE/config.yml`](../.github/ISSUE_TEMPLATE/config.yml)
 - Environment variable template: [`../.env.example`](../.env.example)
 
 ## Prompt Library
