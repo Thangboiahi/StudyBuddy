@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js / build output
+.next/
+out/
+build/
+dist/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+
+# Local tooling and operating system
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Local test / browser artifacts
+playwright-report/
+test-results/
