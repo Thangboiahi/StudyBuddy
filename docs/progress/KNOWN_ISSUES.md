@@ -5,21 +5,26 @@
 
 ## Environment & Git Sync Notes
 
-1. **AI Studio GitHub UI Sync vs Container Shell Git (`P0-01`–`P0-04`):** `P0-01` and `P0-02` were verified pushed to remote `main @ b7240f0` (`a8f54d0` → `1d106dd` → `b7240f0`) via AI Studio's **Push Changes** UI workflow. However, the container shell itself has no Git credential helper, SSH key, or `GITHUB_TOKEN`, so shell `git push` / `git fetch` fail (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`), leaving local `.git` metadata on `phase/00-governance-bootstrap` decoupled from the UI-synced remote `main` commits. Click **Push Changes** in the AI Studio GitHub sync UI to publish `P0-03` (`b20f67e`) and `P0-04` to GitHub.
-2. **Pre-Existing AI Studio Starter Files vs Remote `main` (Owner Decision Required):** Default Next.js 15 starter files (`app/`, `hooks/`, `lib/`, `package.json`, `next.config.ts`, `tsconfig.json`, `metadata.json`, `bun.lock`) and uploaded prompt asset (`public/assets/aistudio/CODING_AGENT_BOOTSTRAP_PROMPT_12974095.md`) remain **untracked locally** in `.git` and were never staged in `P0-01`–`P0-04`. Consolidated into the **Phase 0 Exit & Owner Sign-Off Checklist** in [`../plans/CURRENT_PHASE.md`](../plans/CURRENT_PHASE.md).
+1. **AI Studio GitHub UI Sync vs Container Shell Git (`P0-01`–`P1-05`):** `P0-01` and `P0-02` were verified pushed to remote `main @ b7240f0` (`a8f54d0` → `1d106dd` → `b7240f0`) via AI Studio's **Push Changes** UI workflow. However, the container shell itself has no Git credential helper, SSH key, or `GITHUB_TOKEN`, so shell `git push` / `git fetch` fail (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Click **Push Changes** in the AI Studio GitHub sync UI to publish `P0-03` (`b20f67e`), `P0-04` (`5bfc816`), `P0-05` (`40eb3eb`), `P1-01` (`bb92f63`), `P1-02` (`e9abcc7`), `P1-03` (`f2d12f7`), `P1-04` (`fb369c0`), and `P1-05` (`phase/01-foundation`) to GitHub.
+2. **Container Shell `NODE_ENV=development` During Manual `npm run build`:** The AI Studio container shell exports `NODE_ENV=development` by default. Running bare `npm run build` inside that shell causes Next.js 15 to warn about non-standard `NODE_ENV` and fail prerendering `/_error`. Prefixing `NODE_ENV=production npm run build` (as well as AI Studio's `compile_applet` tool and GitHub Actions CI where `NODE_ENV` is unset) passes cleanly.
 
-## Pending Owner Decisions (Consolidated in `CURRENT_PHASE.md`)
+## Owner Action Pending in GitHub Settings UI
 
-3. **`study_buddy_handover_pack.zip` Retention / Cleanup:** Tracked in Git (`git ls-files`) and preserved intact at repository root (87,530 bytes). Owner decision pending in `P0-05`.
-4. **`main` Branch Protection Rules:** Apply the recommended protection checklist on GitHub while verifying compatibility with AI Studio's GitHub UI sync workflow.
+3. **`main` Branch Protection Rules (Policy Approved — Pending GitHub Settings UI Toggle):** On `2026-11-28`, the project owner approved a PR-gated, no-force-push protection policy for `main`. With `.github/workflows/ci.yml` (`verify`) authored in `P1-01`, toggle branch protection and required CI status checks in GitHub Settings after syncing to GitHub, ensuring compatibility with AI Studio's GitHub UI sync workflow.
 
-## Architecture, Legal & Technical Open Items
+## Architecture, Legal & Technical Open Items (Phase 1+)
 
-5. **Five Phase 1-Blocking ADRs Awaiting Owner Sign-Off (`P0-03` → `P0-05`):** All 5 ADRs remain `PROPOSED — Awaiting Project Owner Approval`: [`ADR-0002`](../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md), [`ADR-0003`](../architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md), [`ADR-0004`](../architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md), [`ADR-0005`](../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md), and [`ADR-0006`](../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md). Do not start `P1-01` until owner sign-off is recorded in `P0-05`.
-6. **Mandatory Pre-Release Legal & Child-Safety Gate (Class 12 & Below Supervision):** Per [`../architecture/IDENTITY_AND_AUTHORIZATION.md`](../architecture/IDENTITY_AND_AUTHORIZATION.md), jurisdiction-specific minor-consent and child-safety legal review is required before enabling parent/guardian supervision or minor accounts in production (staged in Phase 2 `ADR-0008`).
-7. **Remaining 13 Appendix B ADRs:** Tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md) for Phases 2–18.
-8. **Framework & SDK Version Verification:** Exact dependency versions for Next.js, Tailwind CSS, Firebase SDKs, and testing tools must be verified against current official documentation during `P1-01` rather than pinned speculatively in Phase 0.
+4. **Mandatory Pre-Release Legal & Child-Safety Gate (Class 12 & Below Supervision):** Per [`../architecture/IDENTITY_AND_AUTHORIZATION.md`](../architecture/IDENTITY_AND_AUTHORIZATION.md), jurisdiction-specific minor-consent and child-safety legal review is required before enabling parent/guardian supervision or minor accounts in production (staged in Phase 2 `ADR-0008`).
+5. **Remaining 13 Appendix B ADRs (Deferred to Phases 2–18):** Tracked as `STAGED` in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md) (`ADR-0007` through `ADR-0019`).
+6. **Phase 2+ Cloud SDK Version Verification:** Firebase Admin/Client SDK and GCS/FCM package versions will be verified against official documentation when Phase 2+ provisioning begins.
+
+## Resolved Items (`2026-11-28`)
+
+- **Pre-Existing AI Studio Starter Files (`P1-01`):** **RESOLVED** — Removed/replaced `app/`, `hooks/`, `lib/`, `.eslintrc.json`, and starter `package.json` with the clean `src/` + `tests/` modular monolith scaffold; added `metadata.json`, `bun.lock`, `public/assets/aistudio/`, and `next-env.d.ts` to `.gitignore`.
+- **Phase 1 Framework & Toolchain Version Verification (`P1-01`):** **RESOLVED** — Verified live versions (`Node 22.23.5`, `Next.js 15.5.29`, `React 19.3.1`, `TypeScript 5.9.3`, `Tailwind CSS 4.1.11`, `ESLint 9.39.1`, `Vitest 5.1.2`, `Zod 4.6.7`, `server-only 0.0.1`) and documented in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).
+- **Five Phase 1-Blocking ADRs (`ADR-0002`–`ADR-0006`, `P0-05`):** **RESOLVED** — Explicitly approved by the project owner on `2026-11-28` and transitioned to `ACCEPTED`.
+- **`study_buddy_handover_pack.zip` Retention / Cleanup (`P0-05`):** **RESOLVED** — Removed cleanly via `git rm study_buddy_handover_pack.zip`.
 
 ## Application Defects
 
-- None recorded; no Study Buddy application code has been implemented.
+- None recorded; `P1-05` lint, strict type-check, 58 unit & Appendix A audit tests, zero-hex scan, and production standalone build all pass. Note: headless browser visual rendering (Playwright) is not installed in the container, so interactive responsive/keyboard/reduced-motion checks are marked `PENDING MANUAL PREVIEW SPOT-CHECK` in [`PHASE_01_ACCEPTANCE_AUDIT.md`](PHASE_01_ACCEPTANCE_AUDIT.md) for the owner's 3-minute AI Studio Preview walkthrough.

@@ -1,7 +1,9 @@
 # ADR-0006 — Route Bundle Boundaries and Lazy-Loading Strategy
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 0 / `P0-03` (blocks Phase 1 `P1-02`, `P1-05`, `P1-06`)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§7.3, §11, §29, Appendix A, Appendix B #15); `docs/design/DESIGN_SYSTEM.md`
@@ -87,10 +89,10 @@ Adopt **Option A — App Router Workspace Route Groups + On-Demand Feature Dynam
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option A** (App Router workspace route groups + on-demand `next/dynamic` feature loading + server-guarded layouts).
-- [ ] Approve creating only `(public)` and protected `(app)` groups in Phase 1 and adding role-specific groups strictly as their roadmap phases open.
-- [ ] Approve enforcing ESLint module-boundary rules preventing public/shared code from importing protected workspace modules.
-- **Owner approval:** _Pending (`Thangboiahi`)_
+- [x] Approve **Option A** (App Router workspace route groups + on-demand `next/dynamic` feature loading + server-guarded layouts).
+- [x] Approve creating only `(public)` and protected `(app)` groups in Phase 1 and adding role-specific groups strictly as their roadmap phases open.
+- [x] Approve enforcing ESLint module-boundary rules preventing public/shared code from importing protected workspace modules.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P0-05`)
 - **Implementation milestone:** `P1-02` (route groups & guards), `P1-04` (lazy theme editor), `P1-06` (3-level loading & skeletons)
 - **Verification/evidence:** Next.js build route-chunk inspection, ESLint boundary check, and direct-URL guard tests in `docs/progress/TEST_EVIDENCE.md`
 
@@ -98,4 +100,5 @@ Adopt **Option A — App Router Workspace Route Groups + On-Demand Feature Dynam
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial `PROPOSED` ADR drafted in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Initial draft authored in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P0-05` | Project Owner / Coding Agent (`P0-05`) |

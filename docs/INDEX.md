@@ -2,7 +2,7 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Baseline:** 28 November 2026  
-**Status:** Phase 0 — Governance, Foundational ADRs, Authorization Matrix & Requirements Register (`P0-01`–`P0-04`)
+**Status:** Phase 0 COMPLETE (`2026-11-28`) — Phase 1 Automated Foundation COMPLETE (`P1-01`–`P1-05`, awaiting owner exit sign-off & GitHub push) — Phase 2 Planned (`PHASE_02_IDENTITY_AND_SECURITY.md`)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -29,20 +29,22 @@ This index is the authoritative navigation map for all repository documentation.
 ## Architecture & Decision Records
 
 - Technical architecture outline: [`architecture/TECHNICAL_ARCHITECTURE.md`](architecture/TECHNICAL_ARCHITECTURE.md)
+- Core data model & schema conventions: [`architecture/DATA_MODEL.md`](architecture/DATA_MODEL.md)
 - Identity, roles, tenancy & authorization baseline: [`architecture/IDENTITY_AND_AUTHORIZATION.md`](architecture/IDENTITY_AND_AUTHORIZATION.md)
 - ADR template: [`architecture/adr/ADR-0001-template.md`](architecture/adr/ADR-0001-template.md)
-- `ADR-0002` (PROPOSED): [`architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md`](architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)
-- `ADR-0003` (PROPOSED): [`architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md`](architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md)
-- `ADR-0004` (PROPOSED): [`architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)
-- `ADR-0005` (PROPOSED): [`architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)
-- `ADR-0006` (PROPOSED): [`architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md`](architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md)
+- `ADR-0002` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md`](architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)
+- `ADR-0003` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md`](architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md)
+- `ADR-0004` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md`](architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)
+- `ADR-0005` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)
+- `ADR-0006` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md`](architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md)
 
-## Design System & Experience Standards (Initial Outlines)
+## Design System & Experience Standards
 
-- Design system outline: [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md)
-- Responsive rules outline: [`design/RESPONSIVE_RULES.md`](design/RESPONSIVE_RULES.md)
-- Motion and loading outline: [`design/MOTION_AND_LOADING.md`](design/MOTION_AND_LOADING.md)
-- Accessibility outline: [`design/ACCESSIBILITY.md`](design/ACCESSIBILITY.md)
+- Design system tokens & theme engine: [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md)
+- Component patterns, overlays & scroll surfaces: [`design/COMPONENT_PATTERNS.md`](design/COMPONENT_PATTERNS.md)
+- Responsive rules: [`design/RESPONSIVE_RULES.md`](design/RESPONSIVE_RULES.md)
+- Motion and loading: [`design/MOTION_AND_LOADING.md`](design/MOTION_AND_LOADING.md)
+- Accessibility standards: [`design/ACCESSIBILITY.md`](design/ACCESSIBILITY.md)
 
 ## Roadmap & Phase Plans
 
@@ -50,10 +52,12 @@ This index is the authoritative navigation map for all repository documentation.
 - Current phase status and next actions: [`plans/CURRENT_PHASE.md`](plans/CURRENT_PHASE.md)
 - Phase 0 detailed task plan: [`plans/PHASES/PHASE_00_GOVERNANCE.md`](plans/PHASES/PHASE_00_GOVERNANCE.md)
 - Phase 1 detailed task plan: [`plans/PHASES/PHASE_01_FOUNDATION.md`](plans/PHASES/PHASE_01_FOUNDATION.md)
+- Phase 2 detailed task plan: [`plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md)
 
 ## Progress, Evidence & Changelog
 
 - Actual project status: [`progress/STATUS.md`](progress/STATUS.md)
+- Phase 1 Appendix A acceptance audit: [`progress/PHASE_01_ACCEPTANCE_AUDIT.md`](progress/PHASE_01_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

@@ -1,6 +1,0 @@
-{
-  "name": "AI Study Buddy",
-  "description": "AI Study Buddy — Universal Learner Platform (Greenfield V1.0 Governance Workspace)",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -2,7 +2,86 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Last Updated:** 28 November 2026  
-**Application Code State:** No Study Buddy application code implemented in Phase 0; application build, lint, type-check, and runtime test suites are `NOT RUN` (deferred to Phase 1).
+**Application Code State:** Phase 1 `P1-01`–`P1-05` automated checks complete (`2026-11-28`); ESLint, strict TypeScript check, 58 Vitest unit & Appendix A audit tests (7 test files), production Next.js standalone build (`/theme` 6.99 kB, `/ui-preview` 12.8 kB static; protected routes isolated at 152 B), zero-hex scan (`0` matches across `src/app` and `src/components`), and relative Markdown link check (`39` files, `0` broken links) all executed and passed.
+
+## `P1-05` Core Data Model, Appendix A Acceptance Audit & Phase 2 Plan Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings across `ThemeEditorWorkbench.tsx`, `phase1-foundation-audit.test.ts`, and full repository |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & Appendix A foundation audit tests | `npm test` (`vitest run`) | PASS | 7 test files, 58/58 tests passed (`phase1-foundation-audit.test.ts` 7 tests verifying zoom preservation, `(public)` isolation, fail-closed guards across all 4 protected layouts, route-group `loading.tsx`/`error.tsx`/`global-error.tsx` coverage, semantic CSS tokens, zero inline `#hex` literals, and `DATA_MODEL.md`/`IDENTITY_AND_AUTHORIZATION.md`/`REQUIREMENTS_REGISTER.md`/`ADR-0002`–`ADR-0006` `ACCEPTED` status; plus `ui-primitives.test.ts` 10, `loading-and-feedback.test.ts` 15, `theme.test.ts` 16, `env.test.ts` 4, `session-guard.test.ts` 5, `health-route.test.ts` 1) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/` (`1.87 kB`), `/loading-preview` (`2.22 kB`), `/theme` (`6.99 kB`), `/ui-preview` (`12.8 kB`) static; `/app`, `/institution`, `/creator`, `/admin`, `/api/health` dynamic (`ƒ`, `152 B`, `103 kB`) |
+| Zero inline `#hex` color check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components --exclude='globals.css'` | PASS | `0` matches across all `.ts`/`.tsx` files in `src/app` and `src/components` after deriving `ThemeEditorWorkbench.tsx` example HEX strings from `getPresetById(...)` |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 39 Markdown files (`DATA_MODEL.md`, `PHASE_01_ACCEPTANCE_AUDIT.md`, `PHASE_02_IDENTITY_AND_SECURITY.md`, `INDEX.md`, etc.): 0 broken relative links |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets and 0 AI Studio sandbox artifacts staged |
+| Interactive browser visual spot-check | Manual preview review across phone/tablet/desktop/zoom & reduced motion | PENDING MANUAL PREVIEW SPOT-CHECK | Deferred to owner's 3-minute AI Studio Preview walkthrough documented in [`PHASE_01_ACCEPTANCE_AUDIT.md`](PHASE_01_ACCEPTANCE_AUDIT.md) (no Playwright installed in container) |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/01-foundation` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/01-foundation` for owner to click **Push Changes** in AI Studio GitHub sync UI |
+
+## `P1-04` Responsive App Shell, Accessible Custom Overlays/Controls & Scroll Surfaces Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & React 19 / ADR boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings across `src/components/ui/*`, `AppShell`, `/ui-preview`, `RootLayout`, `PublicLayout`, and `tests/unit/ui-primitives.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & component markup tests | `npm test` (`vitest run`) | PASS | 6 test files, 51/51 tests passed (`ui-primitives.test.ts` 10 tests covering `getNextRovingIndex`, `getFocusTrapTarget`, `Button`, `Input`/`Textarea`/`Select`, `Checkbox`/`RadioGroup`/`Switch`, `Tabs`, `Collapsible`, `Modal`, `Drawer` bottom sheet, `ScrollArea`, `StickyBar`, and `AppShell`; plus `loading-and-feedback.test.ts` 15, `theme.test.ts` 16, `env.test.ts` 4, `session-guard.test.ts` 5, `health-route.test.ts` 1) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/` (`1.87 kB`), `/ui-preview` (`12.8 kB`, `128 kB` First Load JS), `/loading-preview` (`2.22 kB`), `/theme` (`7.01 kB`) static; `/app`, `/institution`, `/creator`, `/admin`, `/api/health` dynamic (`ƒ`, `152 B`, `103 kB`) |
+| Zero inline `#hex` color check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components --exclude='globals.css'` | PASS | Verified zero inline `#hex` color values across all `P1-04` UI controls, overlays, `AppShell`, and `/ui-preview` (only pre-existing HEX input placeholder/hint text in `ThemeEditorWorkbench.tsx`) |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 36 Markdown files (`COMPONENT_PATTERNS.md`, `RESPONSIVE_RULES.md`, `ACCESSIBILITY.md`, `INDEX.md`, etc.): 0 broken relative links |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets and 0 AI Studio sandbox artifacts staged |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/01-foundation` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/01-foundation` for owner to click **Push Changes** in AI Studio GitHub sync UI |
+
+## `P1-03` Branded SVG Logo, 3-Level Loading Hierarchy & Feedback Boundaries Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings; enforces `ADR-0002`/`ADR-0006` boundaries across all new `loading.tsx`, `error.tsx`, `global-error.tsx`, and `/loading-preview` files |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` (including `vitest.config.mts` Vite 8 Oxc JSX config) |
+| Unit & component markup tests | `npm test` (`vitest run`) | PASS | 5 test files, 41/41 tests passed (`loading-and-feedback.test.ts` 15 tests covering `StudyBuddyLogo` static/animated/ARIA/zero-hex, `AppBootstrapLoader`, 4 `RouteLoadingShell` variants, all 8 Level 3 skeletons, 5 `StateSurface` variants, `RouteErrorBoundary` stack omission, and `NetworkStatusBanner` online/offline helpers; plus `theme.test.ts` 16, `env.test.ts` 4, `session-guard.test.ts` 5, `health-route.test.ts` 1) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/` (`1.95 kB`), `/loading-preview` (`2.19 kB`), `/theme` (`7.05 kB`) static; `/app`, `/institution`, `/creator`, `/admin`, `/api/health` dynamic (`ƒ`, `152 B`, `103 kB`) |
+| Zero inline `#hex` color check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components --exclude='globals.css'` | PASS | Verified zero inline `#hex` color values across JSX components, `StudyBuddyLogo`, `loading.tsx`, `error.tsx`, and `global-error.tsx` (only pre-existing HEX input placeholder/hint text in `ThemeEditorWorkbench.tsx`) |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 35 Markdown files: 0 broken relative links |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets and 0 AI Studio sandbox artifacts staged |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/01-foundation` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/01-foundation` for owner to click **Push Changes** in AI Studio GitHub sync UI |
+
+## `P1-02` Three-Primary-Colour Design System, WCAG Presets & Theme Editor Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & React 19 / ADR boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings after refactoring `ThemeProvider` (`useSyncExternalStore`) and `ThemeEditorWorkbench` (derived draft state); preserves `ADR-0002`/`ADR-0006` import boundaries |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Theme & foundation unit tests | `npm test` (`vitest run`) | PASS | 4 test files, 26/26 tests passed (`theme.test.ts` 16 tests covering HEX/RGB/HSL math, all 6 presets WCAG 2.2 AA in light & dark modes, suggestion solver, `ADR-0005` JSON schema export/import & injection rejection, and safe pre-hydration script; plus `env.test.ts`, `session-guard.test.ts`, `health-route.test.ts`) |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/` static (`1.61 kB`, `146 kB` First Load JS), `/theme` static (`6.71 kB`, `152 kB` First Load JS), `/app`, `/institution`, `/creator`, `/admin`, `/api/health` isolated dynamic (`ƒ`, `138 B`, `103 kB`) |
+| Zero hard-coded brand hex check | `grep -rnE '#[0-9a-fA-F]{3,8}' src/app src/components` | PASS | Verified zero inline hex color values in JSX component styles (`src/app/globals.css` defines CSS variables; `ThemeEditorWorkbench.tsx` contains only placeholder/validation hint text) |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 0 broken relative Markdown links across all root & `docs/` files |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets, 0 internal AI Studio artifacts (`metadata.json`, `bun.lock`, `public/assets/aistudio/` ignored via `.gitignore`) |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/01-foundation` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/01-foundation` for owner to click **Push Changes** in AI Studio GitHub sync UI |
+
+## `P1-01` Modular Monolith Scaffold, Guards, Tests & CI Verification Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Runtime toolchain check | `node -v && npm -v` | PASS | `v22.23.5` / `10.9.9`; verified installed package versions (`next 15.5.29`, `react 19.3.1`, `typescript 5.9.3`, `tailwindcss 4.1.11`, `eslint 9.39.1`, `vitest 5.1.2`, `zod 4.6.7`, `server-only 0.0.1`) |
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) & `lint_applet` | PASS | 0 errors, 0 warnings; enforces `ADR-0002`/`ADR-0006` `no-restricted-imports` rules blocking `@/server/*` and protected workspace imports in public/shared code |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | 0 errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit tests | `npm test` (`vitest run`) | PASS | 3 test files, 10/10 tests passed (`env.test.ts`, `session-guard.test.ts`, `health-route.test.ts`), 0 warnings |
+| Production Next.js build | `NODE_ENV=production npm run build` & `compile_applet` | PASS | Compiled standalone build cleanly; `/` static (`176 B`, `106 kB` First Load JS), `/app`, `/institution`, `/creator`, `/admin`, `/api/health` dynamic server-rendered (`ƒ`). Note: bare `npm run build` in AI Studio shell fails if container env exports `NODE_ENV=development` (see `KNOWN_ISSUES.md`) |
+| CI YAML syntax check | `node -e 'require("js-yaml").load(fs.readFileSync(".github/workflows/ci.yml","utf8"))'` | PASS | Valid GitHub Actions workflow (`CI`, job `verify` running install, lint, typecheck, test, build) |
+| Relative Markdown link check | Python link verifier across root docs and all `docs/**/*.md` | PASS | Verified 0 broken relative Markdown links across all root & `docs/` files |
+| Staged diff, sandbox ignore & secret scan | `git status --short && git diff --cached --stat` + secret regex scan on staged diff | PASS | Verified 0 secrets, 0 internal AI Studio artifacts (`metadata.json`, `bun.lock`, `public/assets/aistudio/` ignored via `.gitignore`) |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/01-foundation` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly on `phase/01-foundation` for owner to click **Push Changes** in AI Studio GitHub sync UI |
+
+## `P0-05` Owner Sign-Off, ADR Acceptance, Zip Cleanup & Phase 0 Closeout Log (2026-11-28)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Handover zip removal check | `test ! -e study_buddy_handover_pack.zip && test -z "$(git ls-files study_buddy_handover_pack.zip)"` | PASS | Confirmed `study_buddy_handover_pack.zip` removed via `git rm`, absent from working tree, and absent from tracked index |
+| `ADR-0002`–`ADR-0006` acceptance check | Python verifier across `docs/architecture/adr/ADR-000{2..6}-*.md` | PASS | Verified all 5 ADRs contain `ACCEPTED`, `2026-11-28`, `Project Owner`, 0 unchecked owner checkboxes (`- [ ]`), and 0 literal `PROPOSED` markers |
+| Phase transition consistency check | Python verifier across `README.md`, `docs/INDEX.md`, `docs/architecture/TECHNICAL_ARCHITECTURE.md`, `docs/plans/MASTER_ROADMAP.md`, `docs/plans/CURRENT_PHASE.md`, `docs/plans/PHASES/PHASE_00_GOVERNANCE.md`, `docs/plans/PHASES/PHASE_01_FOUNDATION.md`, `docs/progress/STATUS.md` | PASS | Verified Phase 0 marked `COMPLETE`, Phase 1 marked `ACTIVE` (`P1-01` next), `ADR-0002`–`ADR-0006` marked `ACCEPTED`, and 13 Appendix B ADRs preserved as `STAGED` |
+| Relative Markdown link check | Python link verifier across root docs (`README.md`, `GEMINI.md`, `AGENTS.md`, `PROJECT_HANDOVER.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`) and all `docs/**/*.md` | PASS | Verified 0 broken relative Markdown links across all root & `docs/` files |
+| Staged diff, starter-file & secret scan | `git diff --cached --stat` + secret regex scan on staged diff + `git status --short` | PASS | Verified zero secrets, zero application code, and zero untracked AI Studio starter files / `metadata.json` staged or deleted |
+| Shell remote push check | `GIT_TERMINAL_PROMPT=0 git push -u origin phase/00-governance-bootstrap` | FAIL (Expected Shell Auth Blocker) | AI Studio shell lacks GitHub credentials (`terminal prompts disabled`); local commit retained cleanly for owner to click **Push Changes** in AI Studio GitHub sync UI |
+| Application build / lint / type-check | `npm run lint`, `tsc --noEmit`, `npm run build` | NOT RUN | Out of scope for Phase 0 (`P0-05` performs governance closeout only; deferred to `P1-01`) |
 
 ## `P0-04` Identity Permission Matrix & Requirements Register Verification Log (2026-11-28)
 

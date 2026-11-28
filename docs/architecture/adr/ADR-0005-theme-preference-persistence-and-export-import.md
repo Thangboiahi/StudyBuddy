@@ -1,7 +1,9 @@
 # ADR-0005 — Theme Preference Persistence and Custom Theme Export/Import
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 0 / `P0-03` (blocks Phase 1 `P1-03`, `P1-04`)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§5, Appendix A, Appendix B #14); `docs/design/DESIGN_SYSTEM.md`
@@ -78,10 +80,10 @@ Adopt **Option A — Hybrid Local Pre-Hydration + Personal Account Sync + Versio
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option A** (Hybrid local pre-hydration + personal account sync + versioned JSON export/import).
-- [ ] Approve strict 6-digit HEX-only validation and draft-before-apply WCAG contrast gating on all custom/imported themes.
-- [ ] Confirm personal theme preferences remain strictly under `users/{uid}` and cannot be silently overwritten by institutions.
-- **Owner approval:** _Pending (`Thangboiahi`)_
+- [x] Approve **Option A** (Hybrid local pre-hydration + personal account sync + versioned JSON export/import).
+- [x] Approve strict 6-digit HEX-only validation and draft-before-apply WCAG contrast gating on all custom/imported themes.
+- [x] Confirm personal theme preferences remain strictly under `users/{uid}` and cannot be silently overwritten by institutions.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P0-05`)
 - **Implementation milestone:** `P1-03`, `P1-04` (local + export/import), Phase 2/3 (account sync)
 - **Verification/evidence:** Unit tests for WCAG contrast, HEX/JSON validation, and preset coverage in `docs/progress/TEST_EVIDENCE.md`
 
@@ -89,4 +91,5 @@ Adopt **Option A — Hybrid Local Pre-Hydration + Personal Account Sync + Versio
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial `PROPOSED` ADR drafted in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Initial draft authored in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P0-05` | Project Owner / Coding Agent (`P0-05`) |

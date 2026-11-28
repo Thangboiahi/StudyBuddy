@@ -1,17 +1,17 @@
 # AI Study Buddy — Master Roadmap
 
 **Version:** 1.0.0  
-**Status:** Phase 0 active (`P0-01` bootstrap completed; Phase 1+ not yet implemented)  
+**Status:** Phase 0 COMPLETE (`2026-11-28`); Phase 1 CODE & AUTOMATED CHECKS COMPLETE — AWAITING EXIT SIGN-OFF (`P1-01`–`P1-05`); Phase 2 PLANNED — NEXT AFTER PHASE 1 SIGN-OFF  
 **Baseline:** 28 November 2026  
 **Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part IX)
 
 This file is the dependency-aware navigational summary of Phases 0–19. Detailed bounded task plans are created in `docs/plans/PHASES/` ahead of each phase. Update this document only through documented change control when phases, dependencies, or exit criteria change.
 
-| Phase | Scope | Dependencies | Detailed Plan | Exit Condition |
+| Phase | Scope | Dependencies | Detailed Plan | Status / Exit Condition |
 |---|---|---|---|---|
-| **0** | Product and repository governance, handover placement, architecture/design outlines, GitHub workflow, open ADR register | None | [`PHASES/PHASE_00_GOVERNANCE.md`](PHASES/PHASE_00_GOVERNANCE.md) | Authoritative repo records, phase plans, ADR backlog, and initial governance milestone verified |
-| **1** | Technical architecture & design system foundation (modular monolith skeleton, route isolation, 3-colour theme engine, responsive/loading/accessible primitives, CI) | Phase 0 + Owner sign-off on Phase 1 blocking ADRs | [`PHASES/PHASE_01_FOUNDATION.md`](PHASES/PHASE_01_FOUNDATION.md) | Stable, accessible, responsive application foundation with verified checks and approved architecture baseline |
-| **2** | Core identity, accounts, concurrent roles, memberships, tenant scoping, parent/guardian consent design, entitlements foundation | Phase 1 | Planned | Server-enforced identity, concurrent roles, and tenant/workspace access model tested |
+| **0** | Product and repository governance, handover placement, architecture/design outlines, GitHub workflow, foundational ADRs (`ADR-0002`–`ADR-0006`) | None | [`PHASES/PHASE_00_GOVERNANCE.md`](PHASES/PHASE_00_GOVERNANCE.md) | **COMPLETE (`2026-11-28`, `P0-01`–`P0-05`)** — Authoritative repo records, phase plans, identity matrix, requirements register, and approved Phase 1 ADRs established |
+| **1** | Technical architecture & design system foundation (modular monolith skeleton, route isolation, 3-colour theme engine, responsive/loading/accessible primitives, core data model, CI) | Phase 0 (`COMPLETE`) + `ADR-0002`–`ADR-0006` (`ACCEPTED`) | [`PHASES/PHASE_01_FOUNDATION.md`](PHASES/PHASE_01_FOUNDATION.md) | **CODE & AUTOMATED CHECKS COMPLETE — AWAITING EXIT SIGN-OFF (`P1-01`–`P1-05`)** — Automated lint, strict TS, unit/audit tests & build pass; awaiting owner GitHub push + 3-minute preview spot-check |
+| **2** | Core identity, accounts, concurrent roles, memberships, tenant scoping, parent/guardian consent design, entitlements foundation | Phase 1 | [`PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](PHASES/PHASE_02_IDENTITY_AND_SECURITY.md) | **PLANNED — NEXT AFTER PHASE 1 SIGN-OFF (`P2-01`–`P2-06`)** — Server-enforced identity, concurrent roles, and tenant/workspace access model |
 | **3** | Universal learner shell and personal workspace | Phase 2 | Planned | Responsive public/protected route shells, learner dashboard, preferences, and personal data foundation working without institution requirement |
 | **4** | Syllabus hierarchy and Resource Library foundations | Phases 2–3 | Planned | Versioned syllabi and reusable resources with provenance, authority, and access controls |
 | **5** | Prompt Studio and JSON Import Centre (zero-credit external AI workflow) | Phase 4 | Planned | External-AI prompt generation, versioned JSON schemas, syntax/schema/business validation, preview, and safe draft import |

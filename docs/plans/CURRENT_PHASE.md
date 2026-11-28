@@ -2,42 +2,41 @@
 
 **Project:** AI Study Buddy — Greenfield V1.0  
 **Baseline:** 28 November 2026  
-**Active Phase:** Phase 0 — Product and Repository Governance  
-**Phase Plan:** [`PHASES/PHASE_00_GOVERNANCE.md`](PHASES/PHASE_00_GOVERNANCE.md)  
-**Status:** READY FOR OWNER SIGN-OFF (`P0-05`) — `P0-01` & `P0-02` COMPLETE on remote `main @ b7240f0`; `P0-03` (`b20f67e`) & `P0-04` COMPLETE locally (pending AI Studio GitHub UI Push Changes & owner exit approvals)
+**Active Phase:** Phase 1 — Technical Architecture and Design System Foundation  
+**Phase Plan:** [`PHASES/PHASE_01_FOUNDATION.md`](PHASES/PHASE_01_FOUNDATION.md)  
+**Previous Phase:** Phase 0 — Product and Repository Governance ([`PHASES/PHASE_00_GOVERNANCE.md`](PHASES/PHASE_00_GOVERNANCE.md)) — **COMPLETE (`2026-11-28`, `P0-01`–`P0-05`)**  
+**Status:** PHASE 1 CODE & AUTOMATED CHECKS COMPLETE (`P1-01`–`P1-05` locally on `phase/01-foundation` — Awaiting Owner GitHub Push & 3-Minute Visual Spot-Check to Unlock Phase 2)
 
 ## Active Phase Objective
 
-Establish `Thangboiahi/StudyBuddy` as a governed Greenfield V1.0 repository with authoritative product documentation, persistent coding-agent rules, GitHub issue/PR templates, tracking registers, initial architecture/design outlines, owner-reviewed Phase 1-blocking ADRs, identity/authorization matrix, and requirements traceability before writing any application code.
+Deliver the smallest runnable, strictly typed, accessible, responsive Next.js App Router modular monolith foundation aligned with accepted `ADR-0002`–`ADR-0006` and Master Blueprint Part II / Appendix A: modular domain/service/repository boundaries, core data model conventions (`DATA_MODEL.md`), public/protected route-group isolation with fail-closed server guard stubs, three-primary-colour semantic token & theme editor engine, branded animated SVG logo + 3-level loading/skeleton hierarchy, responsive shell primitives, accessible custom overlays/scrolling, and CI verification.
 
-## Task Progress Snapshot
+## Owner Exit Steps to Unlock Phase 2 (`P2-01`)
+
+1. **Sync to GitHub:** Click **Push Changes** in the AI Studio GitHub UI panel to publish `phase/01-foundation` (covering `P0-03`–`P1-05`) and verify CI green run on GitHub Actions.
+2. **Complete 3-Minute Preview Visual Spot-Check:** Follow the 5-URL checklist in [`../progress/PHASE_01_ACCEPTANCE_AUDIT.md`](../progress/PHASE_01_ACCEPTANCE_AUDIT.md) (`/`, `/theme`, `/loading-preview`, `/ui-preview`, `/app`).
+3. **Unlock Phase 2:** Once pushed and visually verified, proceed to [`PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](PHASES/PHASE_02_IDENTITY_AND_SECURITY.md) starting with `P2-01` (`ADR-0007`–`ADR-0010` drafts).
+
+## Phase 1 Task Snapshot
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P0-01` | Repository inspection, canonical handover placement, governance scaffolding, architecture/design outlines, and Phase 0/1 task breakdown | **COMPLETE (verified remote `main @ b7240f0`)** |
-| `P0-02` | GitHub issue templates (`.github/ISSUE_TEMPLATE/`), branch protection checklist, owner decision checkpoints, and remote sync verification | **COMPLETE (verified remote `main @ b7240f0`)** |
-| `P0-03` | Reconcile remote `main @ b7240f0` and draft Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`, `PROPOSED`) | **COMPLETE locally (`b20f67e`; pending AI Studio GitHub UI Push Changes)** |
-| `P0-04` | Author [`IDENTITY_AND_AUTHORIZATION.md`](../architecture/IDENTITY_AND_AUTHORIZATION.md), [`REQUIREMENTS_REGISTER.md`](../product/REQUIREMENTS_REGISTER.md), and consolidated Phase 0 Exit & Owner Sign-Off Checklist | **COMPLETE locally (pending AI Studio GitHub UI Push Changes)** |
-| `P0-05` | Phase 0 exit review, record owner approvals from checklist below, and transition active phase to Phase 1 (`P1-01`) | **NEXT / AWAITING OWNER SIGN-OFF** |
+| `P1-01` | Modular monolith scaffold (`src/` + `tests/`), starter-file cleanup, strict TypeScript, route-group guard stubs, `GET /api/health`, Vitest & GitHub Actions CI | **COMPLETE LOCALLY (`phase/01-foundation` @ `bb92f63`)** |
+| `P1-02` | Three-primary-colour semantic design tokens, light/dark/system pre-hydration engine, 6 WCAG 2.2 AA curated presets, `ADR-0005` JSON export/import, and accessible Custom Theme Editor (`/theme`) | **COMPLETE LOCALLY (`phase/01-foundation` @ `e9abcc7`)** |
+| `P1-03` | Branded animated SVG logo (`prefers-reduced-motion` fallback), 3-level loading/skeleton hierarchy, `StateSurface` + `NetworkStatusBanner`, route `loading.tsx`/`error.tsx`/`global-error.tsx`, and `/loading-preview` | **COMPLETE LOCALLY (`phase/01-foundation` @ `f2d12f7`)** |
+| `P1-04` | Responsive app shell, compact navigation, accessible custom overlays/controls & CSS-styled native scroll/sticky surfaces (Appendix A matrix) | **COMPLETE LOCALLY (`phase/01-foundation` @ `fb369c0`)** |
+| `P1-05` | Core data model (`DATA_MODEL.md`), automated Appendix A audit tests (`phase1-foundation-audit.test.ts`), truthful audit log (`PHASE_01_ACCEPTANCE_AUDIT.md`), and Phase 2 plan (`PHASE_02_IDENTITY_AND_SECURITY.md`) | **AUTOMATED WORK COMPLETE (`phase/01-foundation`) — AWAITING OWNER SPOT-CHECK & GITHUB PUSH** |
 
-## Phase 0 Exit & Owner Sign-Off Checklist (Required Before `P1-01`)
+## Recorded Phase 0 Owner Approvals (`2026-11-28`, `P0-05`)
 
-Complete the following owner decisions to close Phase 0 cleanly in `P0-05` and unlock Phase 1 implementation (`P1-01`). All ADRs remain `PROPOSED` until explicit owner approval is recorded.
+1. **Accepted ADRs (`ADR-0002`–`ADR-0006`):** All five Phase 1-blocking ADRs approved and marked `ACCEPTED` on `2026-11-28`:
+   - [`ADR-0002`](../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md) (Unified Cloud Run modular monolith & `server-only` boundaries)
+   - [`ADR-0003`](../architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md) (HTTP-only server-verified Firebase session cookies & fail-closed guards)
+   - [`ADR-0004`](../architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md) (`users/{uid}` vs `tenants/{tenantId}` Firestore roots, server repositories & default-deny rules)
+   - [`ADR-0005`](../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md) (Hybrid local pre-hydration + personal sync + contrast-gated JSON export/import)
+   - [`ADR-0006`](../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md) (Workspace route groups + on-demand `next/dynamic` loading paired with server layouts)
+2. **Handover Archive Cleanup:** `study_buddy_handover_pack.zip` removed from Git tracking in `P0-05` after verbatim verification of all canonical handover documents.
+3. **Untracked AI Studio Starter Files:** Discarded cleanly at the start of `P1-01`.
+4. **`main` Branch Protection Policy:** PR-gated / no-force-push policy approved for `main`, with required CI status checks to be enabled once Phase 1 CI (`P1-05`) exit completes (owner to toggle in GitHub Settings UI).
 
-### 1. Remote Sync Gate
-- [ ] Click **Push Changes** in AI Studio's GitHub sync UI (or push via authenticated Git) to publish `P0-03` and `P0-04` to `Thangboiahi/StudyBuddy` and verify remote commit SHA.
-
-### 2. Phase 1-Blocking Architecture Decisions (`ADR-0002`–`ADR-0006`)
-- [ ] **Approve [`ADR-0002`](../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)** (App B #1): Unified Next.js App Router modular monolith on Cloud Run + strict `server-only` boundaries + separate dev/staging/prod projects.
-- [ ] **Approve [`ADR-0003`](../architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md)** (App B #2): Server-verified HTTP-only Firebase session cookies (`__session`) + fail-closed server guard layer + open-redirect/CSRF protections.
-- [ ] **Approve [`ADR-0004`](../architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md)** (App B #5): Scope-partitioned Firestore roots (`users/{uid}` vs `tenants/{tenantId}`), server-only repository interfaces, and default-deny client `firestore.rules`.
-- [ ] **Approve [`ADR-0005`](../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)** (App B #14): Hybrid local pre-hydration + personal account theme sync (`users/{uid}`) + HEX-only WCAG 2.2 AA contrast-gated JSON export/import.
-- [ ] **Approve [`ADR-0006`](../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md)** (App B #15): App Router workspace route groups (`(public)` + `(app)` in Phase 1) + on-demand `next/dynamic` feature loading paired with server-guarded layouts.
-- [ ] **Confirm Baseline Specs:** Review [`IDENTITY_AND_AUTHORIZATION.md`](../architecture/IDENTITY_AND_AUTHORIZATION.md) and [`REQUIREMENTS_REGISTER.md`](../product/REQUIREMENTS_REGISTER.md) (noting that Phase 2 legal/child-safety review for guardian supervision remains a mandatory pre-release gate).
-
-### 3. Repository Hygiene & Workspace Disposition
-- [ ] **`study_buddy_handover_pack.zip` disposition:** Choose **(a) Keep archived** at repo root OR **(b) Remove** in `P0-05` now that all canonical files are unpacked and verified.
-- [ ] **Untracked AI Studio Next.js starter files (`app/`, `hooks/`, `lib/`, `package.json`, `next.config.ts`, `tsconfig.json`, `metadata.json`, `bun.lock`, `public/assets/aistudio/...`):** Choose **(a) Discard/replace cleanly** in `P1-01` OR **(b) Align and adopt** as the `P1-01` starter baseline after checking live framework/SDK versions.
-- [ ] **`main` branch protection on GitHub:** Confirm policy compatible with your push workflow — require PR/review for Phase 1+ feature work, disallow force pushes & branch deletion on `main`, require conversation resolution, and enable CI status checks once `P1-08` is active.
-
-Full Appendix B backlog (13 remaining staged ADRs for Phases 2–18) is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).
+Full staged Appendix B ADR backlog (13 remaining ADRs for Phases 2–18) is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

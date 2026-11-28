@@ -1,7 +1,9 @@
 # ADR-0003 — Firebase Auth Session Verification and Protected Route Implementation
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 0 / `P0-03` (blocks Phase 1 `P1-02`, Phase 2 identity foundation)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§2–§3, §11, §24, §28, Appendix B #2); `docs/architecture/TECHNICAL_ARCHITECTURE.md`
@@ -78,10 +80,10 @@ Adopt **Option A — Server-Verified HTTP-Only Firebase Session Cookies + Centra
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option A** (HTTP-only server-verified Firebase session cookies + fail-closed server guard layer).
-- [ ] Approve fail-closed Phase 1 guard stub in `P1-02` ahead of Phase 2 Firebase Auth wiring.
-- [ ] Confirm session lifetime policy (e.g., standard sliding/bounded window with revocation checks on privileged actions) prior to Phase 2.
-- **Owner approval:** _Pending (`Thangboiahi`)_
+- [x] Approve **Option A** (HTTP-only server-verified Firebase session cookies + fail-closed server guard layer).
+- [x] Approve fail-closed Phase 1 guard stub in `P1-02` ahead of Phase 2 Firebase Auth wiring.
+- [x] Confirm session lifetime policy (e.g., standard sliding/bounded window with revocation checks on privileged actions) prior to Phase 2.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P0-05`)
 - **Implementation milestone:** `P1-02` (guard interface & fail-closed boundaries), Phase 2 (live Firebase Auth wiring)
 - **Verification/evidence:** `P1-02` unit tests for open-redirect sanitization and fail-closed route guard in `docs/progress/TEST_EVIDENCE.md`
 
@@ -89,4 +91,5 @@ Adopt **Option A — Server-Verified HTTP-Only Firebase Session Cookies + Centra
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial `PROPOSED` ADR drafted in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Initial draft authored in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P0-05` | Project Owner / Coding Agent (`P0-05`) |

@@ -1,7 +1,9 @@
 # ADR-0004 — Firestore Collection Strategy, Indexes, Transactions, and Data-Access Abstraction
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 0 / `P0-03` (blocks Phase 1 `P1-01`, Phase 2+ persistence)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§3, §13–§15, §24–§26, §28, Appendix B #5); `docs/architecture/TECHNICAL_ARCHITECTURE.md`
@@ -83,10 +85,10 @@ Adopt **Option A — Scope-Partitioned Firestore Collections Behind Server-Only 
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option A** (Scope-partitioned Firestore roots + server-only repository interfaces + default-deny client rules).
-- [ ] Approve deferring Cloud SQL / BigQuery unless verified transactional/analytical workloads in Phases 10–19 justify them.
-- [ ] Confirm `users/{userId}` vs `tenants/{tenantId}` structural separation as mandatory baseline for all future module specs.
-- **Owner approval:** _Pending (`Thangboiahi`)_
+- [x] Approve **Option A** (Scope-partitioned Firestore roots + server-only repository interfaces + default-deny client rules).
+- [x] Approve deferring Cloud SQL / BigQuery unless verified transactional/analytical workloads in Phases 10–19 justify them.
+- [x] Confirm `users/{userId}` vs `tenants/{tenantId}` structural separation as mandatory baseline for all future module specs.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P0-05`)
 - **Implementation milestone:** `P1-01` (repository interface conventions), Phase 2 (Firestore rules/indexes & first repositories)
 - **Verification/evidence:** Repository unit tests & boundary isolation tests recorded in `docs/progress/TEST_EVIDENCE.md`
 
@@ -94,4 +96,5 @@ Adopt **Option A — Scope-Partitioned Firestore Collections Behind Server-Only 
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial `PROPOSED` ADR drafted in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Initial draft authored in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P0-05` | Project Owner / Coding Agent (`P0-05`) |

@@ -1,7 +1,9 @@
 # ADR-0002 — Next.js Deployment Topology and Server/Client Boundary Strategy
 
-- **Status:** PROPOSED — Awaiting Project Owner Approval
+- **Status:** ACCEPTED
 - **Date:** 2026-11-28
+- **Approval Date:** 2026-11-28
+- **Approver:** Project Owner (`Thangboiahi`)
 - **Decision owner:** Project Owner (`Thangboiahi`)
 - **Related phase/task:** Phase 0 / `P0-03` (blocks Phase 1 `P1-01`, `P1-02`)
 - **Related requirements:** `docs/product/MASTER_BLUEPRINT.md` (§3, §11, §24–§25, §28–§29, Appendix B #1); `docs/architecture/TECHNICAL_ARCHITECTURE.md`
@@ -76,10 +78,10 @@ Adopt **Option A — Unified Next.js App Router Modular Monolith on Google Cloud
 
 ## Owner Sign-Off Checklist
 
-- [ ] Approve **Option A** (Unified Next.js App Router Modular Monolith on Cloud Run) as Phase 1 topology.
-- [ ] Approve strict `server-only` enforcement on all domain services, repositories, and secret-bearing adapters.
-- [ ] Confirm separate dev/staging/prod GCP & Firebase projects will be provisioned prior to real user data.
-- **Owner approval:** _Pending (`Thangboiahi`)_
+- [x] Approve **Option A** (Unified Next.js App Router Modular Monolith on Cloud Run) as Phase 1 topology.
+- [x] Approve strict `server-only` enforcement on all domain services, repositories, and secret-bearing adapters.
+- [x] Confirm separate dev/staging/prod GCP & Firebase projects will be provisioned prior to real user data.
+- **Owner approval:** Approved by Project Owner (`Thangboiahi`) on `2026-11-28` (`P0-05`)
 - **Implementation milestone:** `P1-01`, `P1-02`
 - **Verification/evidence:** `P1-01` build/lint/boundary test evidence in `docs/progress/TEST_EVIDENCE.md`
 
@@ -87,4 +89,5 @@ Adopt **Option A — Unified Next.js App Router Modular Monolith on Google Cloud
 
 | Date | Change | Author |
 |---|---|---|
-| 2026-11-28 | Initial `PROPOSED` ADR drafted in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Initial draft authored in `P0-03` | Coding Agent (`P0-03`) |
+| 2026-11-28 | Approved and transitioned to `ACCEPTED` by Project Owner in `P0-05` | Project Owner / Coding Agent (`P0-05`) |

@@ -28,3 +28,12 @@ Thumbs.db
 # Local test / browser artifacts
 playwright-report/
 test-results/
+
+# Next.js / TypeScript generated artifacts
+next-env.d.ts
+*.tsbuildinfo
+
+# AI Studio Build runtime artifacts (local sandbox only)
+metadata.json
+bun.lock
+public/assets/aistudio/

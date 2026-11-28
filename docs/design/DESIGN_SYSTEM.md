@@ -1,9 +1,9 @@
-# Design System — Initial Specification Outline
+# Design System — Specification & Token Reference
 
-**Version:** 0.2.0  
-**Status:** Draft outline (Phase 0) — Tokens and component primitives implemented in Phase 1 (`P1-03`–`P1-07`)  
+**Version:** 1.0.0 (`P1-02` Foundation)  
+**Status:** Implemented for Three-Primary-Colour Tokens, Light/Dark/System Theme Engine, 6 WCAG 2.2 AA Presets, and Custom Theme Editor (`/theme`) — Animated SVG Logo & 3-Level Skeletons (`P1-03`) and Custom Overlays/Shell (`P1-04`) follow in Phase 1  
 **Baseline:** 28 November 2026  
-**Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part II §4–§11, Appendix A)  
+**Authority:** [`../product/MASTER_BLUEPRINT.md`](../product/MASTER_BLUEPRINT.md) (Part II §4–§11, Appendix A) & [`../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md`](../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md)  
 **Companion Outlines:** [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md), [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md), [`ACCESSIBILITY.md`](ACCESSIBILITY.md)
 
 ## 1. Visual & Brand Identity Architecture
@@ -13,69 +13,59 @@ The design system exposes **exactly three configurable brand-colour channels**, 
 
 1. **Primary / Brand (`--color-brand-primary`):** main identity colour for primary actions, active navigation, key focus emphasis, and logo accents.
 2. **Secondary / Support (`--color-brand-secondary`):** complementary identity colour for supporting actions, secondary navigation, and selected visualisations.
-3. **Accent / Highlight (`--color-brand-accent`):** restrained highlight colour for active indicators, badges, and key contextual emphasis.
+3. **Accent / Highlight (`--color-brand-accent`):** restrained highlight colour for active indicators, priority callouts, and key contextual emphasis.
 
-Components **must** consume semantic design tokens rather than scattered hard-coded hex values.
+Each channel automatically derives three accessible companion tokens in [`../../src/lib/theme/presets.ts`](../../src/lib/theme/presets.ts):
+- `--color-brand-{primary|secondary|accent}-fg`: highest-contrast on-brand foreground (`#FFFFFF` or `#020617`, `>= 4.5:1` for all presets).
+- `--color-brand-{primary|secondary|accent}-ink`: hue-matched ink derived per surface lightness so inline brand text/links always achieve `>= 4.5:1` in both light and dark modes.
+- `--color-brand-{primary|secondary|accent}-subtle`: surface-blended subtle tint for active/selected containers.
 
-### 1.2 Theme Modes, Curated Presets & Custom Editor
-- **Modes:** Light, Dark, and System preference (persisted per ADR-0005 without unstyled flash or naive colour inversion).
-- **Curated Presets (initial directions):**
-  - `Study Classic` — calm, focused, balanced.
-  - `Deep Focus` — dark, low-glare, restrained accent.
-  - `Ocean` — cool and analytical.
-  - `Forest` — calm and grounded.
-  - `Sunrise` — warm, energetic highlight.
-  - `Monochrome Accent` — restrained neutrals with a strong primary brand channel.
-- **Custom Theme Editor Requirements:**
-  - Exposes all three primary brand pickers (visual colour picker + validated HEX input; optional RGB/HSL readouts).
-  - Live preview across buttons, text, cards, navigation, focus rings, statuses, and sample charts in both light and dark modes.
-  - Real-time **WCAG 2.2 AA** contrast validation, explicit contrast warnings, and automatic accessible foreground colour suggestions.
-  - Draft preview before applying, one-click restore to preset/default, and validated theme export/import.
+Components **must** consume semantic CSS variables rather than hard-coded brand hex values.
 
-### 1.3 Semantic Token Categories (To Finalise in `P1-03`)
-- **Brand:** `--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent` (plus accessible foreground pairs).
+### 1.2 Theme Modes & Six WCAG 2.2 AA Curated Presets
+- **Modes:** `light`, `dark`, and `system` (default `system`, `Study Classic`). Pre-hydration bootstrap script (`buildThemePreHydrationScript()`) sets `.dark`, `data-theme`, `colorScheme`, and `--color-brand-*` before first paint to prevent FOUC/flash.
+- **Curated Presets** (verified via automated unit tests in both light and dark modes):
+
+| Preset ID | Name | Primary | Secondary | Accent | Recommended Mode |
+|---|---|---|---|---|---|
+| `study-classic` | Study Classic | `#3461C2` | `#0F7B71` | `#AF5409` | `light` |
+| `deep-focus` | Deep Focus | `#3E6DD4` | `#3B6F8C` | `#AA560C` | `dark` |
+| `ocean` | Ocean | `#1174A8` | `#0F7B71` | `#5D54E6` | `light` |
+| `forest` | Forest | `#1E7D44` | `#367A59` | `#A8570A` | `light` |
+| `sunrise` | Sunrise | `#C44816` | `#BF2869` | `#AF5409` | `light` |
+| `monochrome-accent` | Monochrome Accent | `#5D697A` | `#677385` | `#3461C2` | `light` |
+
+### 1.3 Custom Theme Editor & ADR-0005 JSON Export/Import (`/theme`)
+- Implemented in [`../../src/components/theme/ThemeEditorWorkbench.tsx`](../../src/components/theme/ThemeEditorWorkbench.tsx) and [`../../src/components/theme/ThemePreviewCanvas.tsx`](../../src/components/theme/ThemePreviewCanvas.tsx).
+- Exposes all three primary brand pickers (native colour input + validated 6-digit `#RRGGBB` HEX input + live RGB/HSL readouts).
+- Live Light/Dark preview stage covering navigation, primary/secondary/accent/focused/disabled buttons, card typography/links, non-hue-only status indicators (icon + text), and a token-driven SVG bar chart.
+- Real-time **WCAG 2.2 AA** contrast audit against active light/dark surfaces with explicit contrast warnings and one-click accessible lightness suggestions (`suggestAccessibleChannelColor()`).
+- Draft-before-apply workflow (`Apply Theme`, `Discard Draft`, `Reset Default`) and strict Zod-validated `ADR-0005` `schemaVersion: 1` JSON export (`studybuddy-theme.json`) and import (stored locally under `asb.theme.v1`; backend account sync wires in Phase 2/3).
+
+### 1.4 Finalised Semantic CSS Token Categories (`src/app/globals.css`)
+- **Brand:** `--color-brand-{primary|secondary|accent}`, `-fg`, `-ink`, `-subtle`.
 - **Surfaces & Text:** `--color-bg`, `--color-surface`, `--color-surface-raised`, `--color-overlay`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-divider`.
-- **Semantic Status:** `--color-success`, `--color-warning`, `--color-danger`, `--color-info` (always paired with non-colour cues such as icons/labels).
-- **Interaction States:** `--color-focus`, `--color-selection`, `--color-disabled`.
-- **Typography, Spacing, Radius, Elevation & Z-Index:** compact, legible sans-serif scale (heading/body/label/caption), fluid density spacing, subtle elevation, and documented overlay z-index tiers.
+- **Semantic Status:** `--color-{success|warning|danger|info}` plus `-fg`, `-subtle`, `-ink` pairs (always paired with non-colour icons/labels).
+- **Interaction States:** `--color-focus`, `--color-selection`, `--color-disabled`, `--color-disabled-text`.
+- **Typography, Radius, Elevation, Touch & Z-Index:** `--font-sans`, `--font-mono`, `--radius-{sm|md|lg}`, `--shadow-{sm|md|overlay}`, `--touch-target-min` (`2.75rem` / `44px`), `--z-{base|sticky|dropdown|overlay|toast}`, and global `@media (prefers-reduced-motion: reduce)` handling.
 
 ## 2. Responsive Matrix & Fluid Layout Standards
 
-Full rules in [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md). Every layout is mobile-first, content-driven, and validated across:
+Full rules in [`RESPONSIVE_RULES.md`](RESPONSIVE_RULES.md). Every layout is mobile-first, content-driven, and validated across narrow phones (~320–360px), standard/large phones (portrait & landscape), tablets (portrait & landscape), compact laptops, wide desktops, and up to 200% browser zoom with zero accidental horizontal overflow and >=44px touch targets.
 
-| Target Class | Orientation / Scenario | Key Requirements |
-|---|---|---|
-| **Small Phones** | Narrow portrait (~320–360 CSS px) | Zero accidental horizontal overflow; compact spacing; overflow menus/bottom sheets preserve all key actions |
-| **Standard & Large Phones** | Portrait & Landscape | Landscape must remain usable (do not assume tall narrow viewports); safe-area insets for notches/home bars |
-| **Small & Large Tablets** | Portrait & Landscape | Adaptive multi-column / side-drawer transitions based on available container width |
-| **Compact Laptop & Wide Desktop** | Standard & wide viewports | High useful information density without cramped text or excessive nested cards/borders |
-| **Zoom & Text Scaling** | Browser zoom (up to 200%) & larger text | Pinch/browser zoom never disabled; controls never clipped; primary touch targets ~44–48 CSS px |
+## 3. Animated SVG Logo & 3-Level Loading / State Hierarchy (`P1-03`)
 
-## 3. Animated SVG Logo & 3-Level Loading / State Hierarchy
-
-Full rules in [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md).
-
-- **Branded SVG Logo:** Reusable vector mark with (a) static fallback, (b) lightweight CSS-animated loading variant using semantic theme tokens across light/dark modes, and (c) `prefers-reduced-motion` static/non-motion mode. Never animate continuously in routine study views where it distracts learners.
-- **Three-Level Loading System:**
-  1. **Whole-Application Bootstrap:** Branded full-viewport loading composition with animated SVG logo and calm progress treatment.
-  2. **Route / Workspace Loading:** Compact branded transition or workspace skeleton while authorised route chunks and data resolve.
-  3. **Component / Data Loading:** Content-shaped skeletons (cards, lists, calendars, forms, tables, question blocks) minimising layout shift.
-- **Mandatory State Coverage:** Every route/panel defines initial loading, background refresh, empty, error with retry, permission-denied, and offline/poor-network states, paired with accessible status announcements and duplicate-submission protection.
+Full rules in [`MOTION_AND_LOADING.md`](MOTION_AND_LOADING.md). Branded animated SVG mark (`prefers-reduced-motion` static fallback), 3-level loading hierarchy (app bootstrap, route/workspace loading, content-shaped skeletons), and mandatory empty/error/denied/offline state surfaces are scheduled for `P1-03`.
 
 ## 4. Route-Level Isolation vs Server-Side Security
 
-- Public routes and protected workspace route groups are strictly separated and code-split so public visitors do not download institutional, creator, parent, admin, or developer workspace bundles.
-- Direct URL loads and page refreshes on protected routes return a safe loading, redirect, or permission-denied state without leaking protected data; post-sign-in return paths undergo open-redirect validation.
-- **Critical Security Boundary:** Code splitting and hidden navigation are **UX and performance optimizations only — never security controls**. Every API route, Server Component data loader, Server Action, storage URL, and real-time subscription enforces authentication, authorization, workspace/tenant scope, and entitlements on the server.
+- Public routes `(public)` (`/` and `/theme`) and protected workspace route groups (`(app)`, `(institution)`, `(creator)`, `(admin)`) remain strictly code-split and boundary-enforced per `ADR-0002` and `ADR-0006`.
+- Code splitting and hidden navigation are **UX and performance optimizations only — never security controls**. Every server boundary verifies authentication, role, and tenant scope on the server.
 
-## 5. Accessible Custom Controls & Native Scrolling Policy
+## 5. Accessible Custom Controls & Native Scrolling Policy (`P1-04`)
 
-Full rules in [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
-
-- **Custom-Styled Semantic Primitives:** Form controls (inputs, selects, date/time pickers, switches, checkboxes, radios, ranges), overlays (drawers on desktop reflowing to bottom sheets on phones, modals, popovers, dropdowns, command menus, collapsible sections, toasts) are visually cohesive and built on semantic HTML / accessible primitives—never unstyled browser defaults and never div-soup that strips keyboard/ARIA semantics.
-- **Overlay Quality:** Explicit close/cancel paths, Escape key dismissal, modal focus trapping and focus restoration to invoking trigger, background scroll lock without breaking browser history, and confirmation/undo safeguards on destructive actions.
-- **Scrolling & Sticky Policy:** Use native browser scrolling styled with CSS (never fragile JS scroll hijacking). Support touch, wheel, trackpad, and keyboard scrolling; avoid unnecessary nested scroll regions; ensure sticky headers/bars apply appropriate scroll offsets and safe-area padding so focused fields and anchor targets are never obscured.
+Full rules in [`ACCESSIBILITY.md`](ACCESSIBILITY.md). Custom-styled accessible overlays, form controls, keyboard focus trapping/restoration, and CSS-styled native scroll containers are scheduled for `P1-04`.
 
 ## 6. Phase 1 Acceptance Gate
 
-All design-system deliverables in `P1-03`–`P1-07` must pass the applicable sections of **Master Blueprint Appendix A** (Responsive & Layout, Design System, Loading & Motion, Protected Route Isolation, Custom Controls & Scroll) with documented evidence in `docs/progress/TEST_EVIDENCE.md`.
+All design-system deliverables in `P1-01`–`P1-05` are verified against **Master Blueprint Appendix A** with recorded evidence in [`../progress/TEST_EVIDENCE.md`](../progress/TEST_EVIDENCE.md).

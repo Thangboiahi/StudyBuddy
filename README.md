@@ -1,12 +1,12 @@
 # AI Study Buddy
 
-**Status:** Greenfield V1.0 — Phase 0 (Product and Repository Governance)  
+**Status:** Greenfield V1.0 — Phase 0 COMPLETE; Phase 1 ACTIVE (`P1-01` COMPLETE — Modular Monolith Scaffold, Guards, Tests & CI)  
 **Baseline:** 28 November 2026  
 **Canonical Product Authority:** [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md)
 
 AI Study Buddy is a greenfield, universal learner platform designed to support independent learners, educators, content creators, parents/guardians, institutions, and third-party developers through one universal account with concurrent roles, strict personal vs institutional data isolation, modular adoption, and first-class zero-credit external AI workflows.
 
-> **Important:** This repository is a **Greenfield V1.0** build (baseline 28 November 2026). It is not a migration, refactor, renovation, or V2.0 upgrade. No application code or production infrastructure is implemented during Phase 0.
+> **Important:** This repository is a **Greenfield V1.0** build (baseline 28 November 2026). It is not a migration, refactor, renovation, or V2.0 upgrade. Phase 0 governance and Phase 1-blocking ADRs (`ADR-0002`–`ADR-0006`) are accepted, and `P1-01` established the Next.js App Router + TypeScript + Tailwind CSS modular monolith scaffold, server-side route-group boundaries, unit tests, and CI workflow.
 
 ## Non-Negotiable Product Invariants
 
@@ -18,21 +18,57 @@ AI Study Buddy is a greenfield, universal learner platform designed to support i
 6. **External AI is first-class:** Prompt Studio and JSON Import Centre enable zero-credit external AI authoring, schema validation, preview, and draft import.
 7. **Server-side authorization:** Route splitting and UI visibility are UX optimizations, never security boundaries. All permissions, tenant boundaries, and entitlements are enforced server-side.
 
+## Local Development & Verification
+
+### Prerequisites
+- **Node.js:** `v22+` (verified on `v22.23.5`, `npm 10.9.9`)
+- **Environment file:** Copy [`.env.example`](.env.example) to `.env.local` if customising local URLs; optional Phase 2–7 cloud credentials may remain empty placeholders for local Phase 1 development, tests, and builds.
+
+### Commands
+```bash
+# Install dependencies
+npm install
+
+# Run local development server (port 3000)
+npm run dev
+
+# Run ESLint (includes ADR-0002 / ADR-0006 import-boundary rules)
+npm run lint
+
+# Run strict TypeScript check (strict + noUncheckedIndexedAccess)
+npm run typecheck
+
+# Run Vitest unit test suite
+npm test
+
+# Run production Next.js standalone build
+# (If your shell exports NODE_ENV=development, prefix with NODE_ENV=production)
+NODE_ENV=production npm run build
+```
+
+### Modular Monolith Layout (`ADR-0002`, `ADR-0004`, `ADR-0006`)
+- `src/app/` — Next.js App Router root (`(public)` landing, server-guarded `(app)`, `(institution)`, `(creator)`, `(admin)` route groups, and `GET /api/health`).
+- `src/components/` — Shared presentation UI components (`WorkspaceAccessBoundary` and Phase 1 UI primitives).
+- `src/features/` — Future domain modules (`domain/`, `application/`, `infrastructure/`, `ui/`).
+- `src/lib/` — Safe shared utilities, `NEXT_PUBLIC_*` env parsing, and pure security helpers (open-redirect sanitizer).
+- `src/server/` — `server-only` configuration, fail-closed auth/workspace guards, and persistence repository ports.
+- `tests/` — Unit tests (`env.test.ts`, `session-guard.test.ts`, `health-route.test.ts`).
+
 ## Read in This Order
 
 1. [`PROJECT_HANDOVER.md`](PROJECT_HANDOVER.md) — project vision, operating model, roles, and delivery workflow.
 2. [`GEMINI.md`](GEMINI.md) (and companion [`AGENTS.md`](AGENTS.md)) — persistent coding-agent rules and Definition of Done.
 3. [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md) — canonical product, design, architecture direction, and roadmap specification.
 4. [`docs/INDEX.md`](docs/INDEX.md) — complete documentation map.
-5. [`docs/plans/CURRENT_PHASE.md`](docs/plans/CURRENT_PHASE.md) — active phase, bounded tasks, and open owner decisions.
+5. [`docs/plans/CURRENT_PHASE.md`](docs/plans/CURRENT_PHASE.md) — active phase, bounded tasks, and recorded owner decisions.
 
 ## Documentation Map
 
 | Area | Primary Documents |
 |---|---|
-| **Governance & Workflow** | [`GEMINI.md`](GEMINI.md), [`AGENTS.md`](AGENTS.md), [`PROJECT_HANDOVER.md`](PROJECT_HANDOVER.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) |
-| **Product Specification** | [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md), [`docs/product/PRODUCT_GLOSSARY.md`](docs/product/PRODUCT_GLOSSARY.md) |
-| **Architecture** | [`docs/architecture/TECHNICAL_ARCHITECTURE.md`](docs/architecture/TECHNICAL_ARCHITECTURE.md), [`docs/architecture/adr/ADR-0001-template.md`](docs/architecture/adr/ADR-0001-template.md) |
+| **Governance & Workflow** | [`GEMINI.md`](GEMINI.md), [`AGENTS.md`](AGENTS.md), [`PROJECT_HANDOVER.md`](PROJECT_HANDOVER.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| **Product Specification** | [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md), [`docs/product/PRODUCT_GLOSSARY.md`](docs/product/PRODUCT_GLOSSARY.md), [`docs/product/REQUIREMENTS_REGISTER.md`](docs/product/REQUIREMENTS_REGISTER.md) |
+| **Architecture** | [`docs/architecture/TECHNICAL_ARCHITECTURE.md`](docs/architecture/TECHNICAL_ARCHITECTURE.md), [`docs/architecture/IDENTITY_AND_AUTHORIZATION.md`](docs/architecture/IDENTITY_AND_AUTHORIZATION.md), [`docs/architecture/adr/ADR-0001-template.md`](docs/architecture/adr/ADR-0001-template.md) |
 | **Design System** | [`docs/design/DESIGN_SYSTEM.md`](docs/design/DESIGN_SYSTEM.md), [`docs/design/RESPONSIVE_RULES.md`](docs/design/RESPONSIVE_RULES.md), [`docs/design/MOTION_AND_LOADING.md`](docs/design/MOTION_AND_LOADING.md), [`docs/design/ACCESSIBILITY.md`](docs/design/ACCESSIBILITY.md) |
 | **Roadmap & Phase Plans** | [`docs/plans/MASTER_ROADMAP.md`](docs/plans/MASTER_ROADMAP.md), [`docs/plans/CURRENT_PHASE.md`](docs/plans/CURRENT_PHASE.md), [`docs/plans/PHASES/PHASE_00_GOVERNANCE.md`](docs/plans/PHASES/PHASE_00_GOVERNANCE.md), [`docs/plans/PHASES/PHASE_01_FOUNDATION.md`](docs/plans/PHASES/PHASE_01_FOUNDATION.md) |
 | **Progress & Evidence** | [`docs/progress/STATUS.md`](docs/progress/STATUS.md), [`docs/progress/MILESTONE_LOG.md`](docs/progress/MILESTONE_LOG.md), [`docs/progress/TEST_EVIDENCE.md`](docs/progress/TEST_EVIDENCE.md), [`docs/progress/KNOWN_ISSUES.md`](docs/progress/KNOWN_ISSUES.md) |
@@ -41,6 +77,6 @@ AI Study Buddy is a greenfield, universal learner platform designed to support i
 
 ## Repository Conventions
 
-- **Single source of truth:** GitHub holds canonical specifications, ADRs, roadmap, progress, and verification evidence.
-- **Environment variables:** Copy [`.env.example`](.env.example) for local setup when application work begins in Phase 1. Never commit `.env` files, keys, or service-account JSON credentials.
+- **Single source of truth:** GitHub holds canonical specifications, ADRs, roadmap, code, progress, and verification evidence.
+- **Environment variables:** Copy [`.env.example`](.env.example) to `.env.local` for local overrides. Never commit `.env` files, keys, or service-account JSON credentials.
 - **Change discipline:** Implement only bounded, approved tasks for the active phase; update progress records, test evidence, and changelog before committing and pushing.

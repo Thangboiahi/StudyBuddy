@@ -1,0 +1,339 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radius & Elevation */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-md: 0 6px 18px -4px rgb(15 23 42 / 0.08);
+  --shadow-overlay: 0 16px 40px -8px rgb(15 23 42 / 0.16);
+
+  /* Layout & Z-index tiers */
+  --header-height: 3.5rem;
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* Touch & density */
+  --touch-target-min: 2.75rem;
+
+  /* Three configurable brand channels (Study Classic defaults) */
+  --color-brand-primary: #3461C2;
+  --color-brand-secondary: #0F7B71;
+  --color-brand-accent: #AF5409;
+
+  /* Derived accessible brand foreground, ink & subtle surface tokens */
+  --color-brand-primary-fg: #FFFFFF;
+  --color-brand-secondary-fg: #FFFFFF;
+  --color-brand-accent-fg: #FFFFFF;
+  --color-brand-primary-ink: #3461C2;
+  --color-brand-secondary-ink: #0F7B71;
+  --color-brand-accent-ink: #AF5409;
+  --color-brand-primary-subtle: #E8EFFA;
+  --color-brand-secondary-subtle: #E4F2F0;
+  --color-brand-accent-subtle: #F7ECE4;
+
+  /* Semantic neutral surfaces, text & borders (Light mode) */
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #F1F5F9;
+  --color-overlay: #FFFFFF;
+  --color-text: #0F172A;
+  --color-text-muted: #475569;
+  --color-border: #CBD5E1;
+  --color-divider: #E2E8F0;
+
+  /* Semantic status tokens (always paired with icons/labels) */
+  --color-success: #15803D;
+  --color-success-fg: #FFFFFF;
+  --color-success-subtle: #DCFCE7;
+  --color-success-ink: #166534;
+
+  --color-warning: #B45309;
+  --color-warning-fg: #FFFFFF;
+  --color-warning-subtle: #FEF3C7;
+  --color-warning-ink: #92400E;
+
+  --color-danger: #B91C1C;
+  --color-danger-fg: #FFFFFF;
+  --color-danger-subtle: #FEE2E2;
+  --color-danger-ink: #991B1B;
+
+  --color-info: #0369A1;
+  --color-info-fg: #FFFFFF;
+  --color-info-subtle: #E0F2FE;
+  --color-info-ink: #075985;
+
+  /* Interaction tokens */
+  --color-focus: #3461C2;
+  --color-selection: #DCE6F7;
+  --color-disabled: #E2E8F0;
+  --color-disabled-text: #64748B;
+}
+
+:root.dark,
+[data-theme="dark"] {
+  --shadow-sm: 0 1px 2px 0 rgb(2 6 23 / 0.45);
+  --shadow-md: 0 8px 22px -6px rgb(2 6 23 / 0.55);
+  --shadow-overlay: 0 18px 44px -8px rgb(2 6 23 / 0.72);
+
+  /* Derived dark-mode ink & subtle surfaces */
+  --color-brand-primary-ink: #8CB0FA;
+  --color-brand-secondary-ink: #5ED4C6;
+  --color-brand-accent-ink: #F4A564;
+  --color-brand-primary-subtle: #1A2844;
+  --color-brand-secondary-subtle: #112B30;
+  --color-brand-accent-subtle: #332018;
+
+  /* Semantic neutral surfaces, text & borders (Dark mode) */
+  --color-bg: #0B1120;
+  --color-surface: #111827;
+  --color-surface-raised: #1E293B;
+  --color-overlay: #162032;
+  --color-text: #F8FAFC;
+  --color-text-muted: #CBD5E1;
+  --color-border: #334155;
+  --color-divider: #1E293B;
+
+  /* Semantic status tokens (Dark mode) */
+  --color-success: #22C55E;
+  --color-success-fg: #022C22;
+  --color-success-subtle: #0D2D1E;
+  --color-success-ink: #86EFAC;
+
+  --color-warning: #F59E0B;
+  --color-warning-fg: #1F1300;
+  --color-warning-subtle: #33240B;
+  --color-warning-ink: #FDE68A;
+
+  --color-danger: #F87171;
+  --color-danger-fg: #2B0909;
+  --color-danger-subtle: #35161B;
+  --color-danger-ink: #FECACA;
+
+  --color-info: #38BDF8;
+  --color-info-fg: #082F49;
+  --color-info-subtle: #102A3C;
+  --color-info-ink: #BAE6FD;
+
+  /* Interaction tokens */
+  --color-focus: #8CB0FA;
+  --color-selection: #1F3256;
+  --color-disabled: #1E293B;
+  --color-disabled-text: #94A3B8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    scroll-padding-top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 1rem);
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background-color: var(--color-selection);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes sb-logo-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes sb-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes sb-skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.sb-logo-animated .sb-logo-seg-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sb-logo-pulse 1.5s ease-in-out infinite;
+}
+
+.sb-logo-animated .sb-logo-seg-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sb-logo-pulse 1.5s ease-in-out 0.2s infinite;
+}
+
+.sb-logo-animated .sb-logo-seg-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sb-logo-pulse 1.5s ease-in-out 0.4s infinite;
+}
+
+.sb-progress-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.sb-progress-bar-fill {
+  width: 35%;
+  animation: sb-progress-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.sb-skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.sb-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-surface) 45%, transparent),
+    transparent
+  );
+  animation: sb-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sb-logo-animated *,
+  .sb-progress-bar-fill,
+  .sb-skeleton::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .sb-skeleton::after {
+    display: none;
+  }
+
+  .sb-progress-bar-fill {
+    width: 100%;
+    opacity: 0.7;
+    transform: none;
+  }
+
+  .sb-overlay-backdrop,
+  .sb-overlay-panel {
+    transition: none !important;
+  }
+}
+
+/* Safe-area spacing helpers */
+.sb-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.sb-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Accessible skip link */
+.sb-skip-link {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: 0.75rem;
+  z-index: var(--z-toast);
+  transform: translateY(-200%);
+  border-radius: var(--radius-md);
+  background-color: var(--color-brand-primary);
+  color: var(--color-brand-primary-fg);
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-overlay);
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sb-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* CSS-styled native scroll surface (never hijacks wheel/trackpad/touch/keyboard scroll) */
+.sb-scroll-surface {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+  overscroll-behavior: contain;
+}
+
+.sb-scroll-surface::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.sb-scroll-surface::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sb-scroll-surface::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.sb-scroll-surface::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-muted);
+}
+
+/* Overlay backdrop & panel transitions */
+.sb-overlay-backdrop {
+  transition: opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sb-overlay-panel {
+  transition:
+    opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+

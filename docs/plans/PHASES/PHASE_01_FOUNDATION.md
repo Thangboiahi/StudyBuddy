@@ -4,128 +4,72 @@
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (Part II, Part V, Part VI, Part IX §42, Appendices A–B)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** PLANNED — Blocked on Phase 0 completion (`P0-05`) and owner approval of `ADR-0002`–`ADR-0006`
+**Status:** CODE & AUTOMATED CHECKS COMPLETE — AWAITING OWNER VISUAL SPOT-CHECK & GITHUB PUSH (`P1-01`–`P1-05` complete locally on `phase/01-foundation`)
 
 ## Phase Objective
 
 Deliver the smallest runnable, strictly typed, accessible, responsive Next.js App Router modular monolith foundation with verified design tokens, three-primary-colour theme engine, animated SVG logo + 3-level loading/skeleton hierarchy, route-group isolation boundaries, accessible custom controls/scrolling, and automated lint/type-check/unit-test/CI verification—without building downstream domain modules prematurely.
 
-## Entry Gate (Prerequisites)
+## Entry Gate (Prerequisites — All Satisfied `2026-11-28`)
 
-- Phase 0 exit review (`P0-05`) completed and merged.
-- Owner sign-off recorded on `ADR-0002` (deployment topology), `ADR-0003` (auth session verification), `ADR-0004` (Firestore & repository abstraction), `ADR-0005` (theme persistence), and `ADR-0006` (route bundle boundaries).
-- Current official documentation verified for target Next.js, TypeScript, Tailwind CSS, and testing toolchain versions.
+- [x] Phase 0 exit review (`P0-05`) completed (`2026-11-28`).
+- [x] Owner sign-off recorded (`ACCEPTED`, `2026-11-28`) on [`ADR-0002`](../../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md), [`ADR-0003`](../../architecture/adr/ADR-0003-firebase-auth-session-verification-and-protected-routes.md), [`ADR-0004`](../../architecture/adr/ADR-0004-firestore-collection-strategy-and-data-access-abstraction.md), [`ADR-0005`](../../architecture/adr/ADR-0005-theme-preference-persistence-and-export-import.md), and [`ADR-0006`](../../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md).
+- [x] Owner disposition recorded (`2026-11-28`) and executed in `P1-01`: untracked default AI Studio starter files removed/replaced cleanly; sandbox runtime files (`metadata.json`, `bun.lock`, `public/assets/aistudio/`) ignored via `.gitignore`.
+- [x] Active toolchain versions verified in `P1-01` (`Node 22.23.5`, `Next.js 15.5.29`, `React 19.3.1`, `TypeScript 5.9.3`, `Tailwind CSS 4.1.11`, `ESLint 9.39.1`, `Vitest 5.1.2`, `Zod 4.6.7`, `server-only 0.0.1`).
 
 ## Bounded Sequential Tasks
 
+> Note on sequence: `P1-01` pre-scaffolded `(public)` / `(app)` / `(institution)` / `(creator)` / `(admin)` route groups, fail-closed server guard stubs, and open-redirect sanitization; `P1-02` delivered the three-primary-colour design system & theme editor; `P1-03` delivered the animated SVG logo, 3-level loading/skeleton hierarchy, feedback primitives & route `loading.tsx`/`error.tsx`/`global-error.tsx` boundaries; `P1-04` covers the responsive shell & accessible custom overlays/controls; `P1-05` completes Appendix A audit & Phase 1 exit.
+
 ### `P1-01` — Modular Monolith Scaffold, Strict TypeScript & Toolchain Verification
-- **Dependencies:** `P0-05` + accepted `ADR-0002`, `ADR-0004`.
-- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (with `Gemini 4 Neon` review for boundary structure).
-- **In Scope:**
-  - Verify and align Next.js App Router, TypeScript (`strict: true`), Tailwind CSS, ESLint, formatting, and unit-test runner setup.
-  - Establish modular monolith folder boundaries (`src/modules/*` or `modules/*` domain/service/repository folders, `src/shared/*`, server-only guard utilities) without implementing domain business logic.
-  - Create typed environment validation helper reading from `.env.example` contract (never exposing server secrets to client bundles).
-- **Out of Scope:** Firebase Auth flows, database writes, product domain features, or UI theme components.
-- **Acceptance Criteria:**
-  1. `typecheck`, `lint`, `build`, and smoke unit test pass cleanly.
-  2. Server-only boundary check prevents accidental client imports of server secrets/modules.
-  3. Zero hardcoded secrets or unverified version claims.
-- **Verification:** `npm run lint`, `npx tsc --noEmit`, `npm run build`, unit test command.
+- **Status:** **COMPLETE** (`2026-11-28`, local `phase/01-foundation` @ `bb92f63`).
+- **Dependencies:** `P0-05` (`COMPLETE`) + accepted `ADR-0002`, `ADR-0003`, `ADR-0004`, `ADR-0006`.
+- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (executed on `Gemini 4 Neon` 0.50 / Medium equivalent in AI Studio Build).
+- **Delivered Scope:**
+  - Replaced untracked AI Studio starter files with clean `src/` + `tests/` modular monolith layout (`src/app/`, `src/components/`, `src/features/`, `src/lib/`, `src/server/`, `tests/`).
+  - Configured strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint 9 flat config with `ADR-0002`/`ADR-0006` import-boundary rules, Tailwind CSS v4, Vitest (`vitest.config.mts`), and `.github/workflows/ci.yml`.
+  - Implemented `server-only` typed env parser (`src/server/config/env.ts`), public env parser (`src/lib/env/public.ts`), open-redirect sanitizer (`src/lib/security/redirect.ts`), fail-closed `AuthSessionPort` & workspace guard (`src/server/auth/`), `ADR-0004` repository port types (`src/server/persistence/types.ts`), isolated `(public)`, `(app)`, `(institution)`, `(creator)`, `(admin)` route groups, and `GET /api/health`.
+- **Verification:** Recorded in [`../../progress/TEST_EVIDENCE.md`](../../progress/TEST_EVIDENCE.md).
 
-### `P1-02` — Route Groups, Public/Protected Boundaries & Safe Guard Stubs
-- **Dependencies:** `P1-01` + accepted `ADR-0003`, `ADR-0006`.
-- **Recommended Model / Thinking:** `Gemini 4 Neon` — High (security/route boundary correctness).
-- **In Scope:**
-  - Create distinct App Router route groups for public routes `(public)` and protected workspace routes `(app)` (plus future isolated workspace placeholders lazy-loaded on demand).
-  - Implement server-side guard interface and fail-closed authorization wrapper (stubbed cleanly for Phase 2 Firebase Auth wiring) with open-redirect validation for post-sign-in return URLs.
-  - Implement route-level `loading.tsx`, `error.tsx`, `not-found.tsx`, and permission-denied views without leaking protected data on direct URL access or refresh.
-- **Out of Scope:** Full Firebase Auth login UI, role assignment UI, or institution data queries (Phase 2).
-- **Acceptance Criteria:**
-  1. Direct request/refresh to protected route returns fail-closed redirect/denied state without exposing protected markup or data.
-  2. Public shell bundle does not eagerly import protected workspace chunks.
-  3. Open-redirect unit tests pass for malicious/external `next` query parameters.
-- **Verification:** Unit tests for redirect sanitization and server guard; Next.js build bundle inspection; `tsc --noEmit`; `lint`.
-
-### `P1-03` — Three-Primary-Colour Design Tokens, Light/Dark/System Modes & Curated Presets
-- **Dependencies:** `P1-01` + accepted `ADR-0005`.
-- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium/High.
-- **In Scope:**
-  - Finalise `docs/design/DESIGN_SYSTEM.md` token table and implement CSS custom properties for the three brand channels (`--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent`), neutral surface/text/border scale, semantic status tokens, and focus/selection/disabled tokens across light and dark modes.
-  - Implement Light / Dark / System theme engine with no-flash hydration script and 6 curated presets (`Study Classic`, `Deep Focus`, `Ocean`, `Forest`, `Sunrise`, `Monochrome Accent`).
-  - Implement WCAG 2.2 AA contrast calculation utility and accessible foreground suggestion helper.
-- **Out of Scope:** Account-synced backend persistence (wired in Phase 2/3 once auth exists; local persistence + schema-validated import/export implemented here).
-- **Acceptance Criteria:**
-  1. All 6 curated presets pass automated WCAG 2.2 AA contrast unit tests in both light and dark modes.
-  2. Switching light/dark/system or presets updates semantic tokens across all surfaces without layout shift or unstyled flash.
-  3. Zero hard-coded brand hex values in component styles.
-- **Verification:** Automated WCAG contrast unit tests across all presets; `tsc --noEmit`; `lint`; `build`.
-
-### `P1-04` — Custom 3-Channel Theme Editor Foundation
-- **Dependencies:** `P1-03`.
+### `P1-02` — Three-Primary-Colour Design System, WCAG Presets & Custom Theme Editor
+- **Status:** **COMPLETE** (`2026-11-28`, local `phase/01-foundation` @ `e9abcc7`).
+- **Dependencies:** `P1-01` (`COMPLETE`) + accepted `ADR-0005`.
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium.
-- **In Scope:**
-  - Build custom theme editor surface exposing all 3 primary colour pickers (visual picker + validated HEX input + optional RGB/HSL readouts).
-  - Live preview panel showing buttons, text, cards, navigation, focus rings, statuses, and sample data indicators in light and dark modes.
-  - Real-time WCAG contrast warnings, accessible foreground auto-suggestions, draft-before-apply workflow, preset reset, and validated JSON export/import.
-- **Out of Scope:** Server-side profile sync (Phase 2/3).
-- **Acceptance Criteria:**
-  1. Invalid HEX inputs are safely rejected with inline feedback.
-  2. Low-contrast combinations display explicit warnings and one-click accessible foreground suggestions.
-  3. Draft changes can be previewed, discarded, applied, or reset cleanly.
-- **Verification:** Unit tests for HEX validation & contrast warnings; keyboard/screen-reader accessibility check; responsive viewport QA.
+- **Delivered Scope:**
+  - Finalised `docs/design/DESIGN_SYSTEM.md` semantic token categories and implemented `src/app/globals.css` tokens (`--color-brand-{primary|secondary|accent}` + derived `-fg`/`-ink`/`-subtle`, surfaces/text/border/divider, status tokens, focus/selection/disabled tokens, typography/radius/elevation/z-index, and reduced-motion CSS).
+  - Implemented pure-TypeScript theme engine (`src/lib/theme/{types,color,presets,storage,index}.ts`) with WCAG 2.2 AA contrast math, automatic on-brand foreground & surface-ink derivation, lightness suggestion helper, 6 curated AA-validated presets (`Study Classic`, `Deep Focus`, `Ocean`, `Forest`, `Sunrise`, `Monochrome Accent`), `ADR-0005` `schemaVersion: 1` Zod-validated JSON export/import, and deterministic pre-hydration bootstrap script (`buildThemePreHydrationScript()`).
+  - Implemented `ThemeProvider` (`useSyncExternalStore` + `localStorage['asb.theme.v1']` + `prefers-color-scheme`), `ThemeQuickSwitcher` on `/`, `ThemeEditorWorkbench` + `ThemePreviewCanvas` on public `/theme` (with draft-before-apply, reset, JSON import/export, live Light/Dark preview, non-hue-only status cards, and token-driven SVG mini-chart).
+  - Refactored `RootLayout`, `PublicLayout`, `PublicLandingPage`, `WorkspaceAccessBoundary`, and `NotFoundPage` to semantic CSS tokens with zero hard-coded brand hex values in components while keeping protected route groups untouched and isolated per `ADR-0006`.
+- **Verification:** Automated WCAG 2.2 AA unit tests across all 6 presets in both light/dark modes (`tests/unit/theme.test.ts`), `npm run lint`, `npm run typecheck`, `npm test`, and `NODE_ENV=production npm run build` recorded in [`../../progress/TEST_EVIDENCE.md`](../../progress/TEST_EVIDENCE.md).
 
-### `P1-05` — Responsive App Shell, Navigation & Layout Primitives
-- **Dependencies:** `P1-02`, `P1-03`.
-- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium/High.
-- **In Scope:**
-  - Finalise `docs/design/RESPONSIVE_RULES.md` with fluid layout tokens, safe-area utilities, and container-aware primitives.
-  - Build compact global public/protected shell primitives: collapsible sidebar (reflows to drawer on small screens), mobile bottom action/navigation surface where appropriate, compact grouped toolbars with overflow menus, and responsive data-card/table wrappers.
-  - Enforce ~44–48 CSS px primary touch targets and safe-area insets.
-- **Out of Scope:** Role-specific learner/institution/creator dashboard widgets (Phase 3+).
-- **Acceptance Criteria:**
-  1. Tested across narrow phone portrait (~320–360px), phone landscape, tablet portrait/landscape, compact laptop, wide desktop, and 200% browser zoom with zero accidental horizontal overflow or clipped primary actions.
-  2. Pinch zoom and browser zoom remain enabled.
-- **Verification:** Responsive viewport checks across Appendix A matrix; `tsc --noEmit`; `lint`; `build`.
-
-### `P1-06` — Branded Animated SVG Logo & 3-Level Loading / State Hierarchy
-- **Dependencies:** `P1-03`, `P1-05`.
+### `P1-03` — Branded Animated SVG Logo, 3-Level Loading Hierarchy & Route Error/Loading Boundaries
+- **Status:** **COMPLETE** (`2026-11-28`, local `phase/01-foundation` @ `f2d12f7`).
+- **Dependencies:** `P1-01`, `P1-02` (`COMPLETE`).
 - **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium.
-- **In Scope:**
-  - Finalise `docs/design/MOTION_AND_LOADING.md`.
-  - Build reusable Study Buddy SVG brand mark with static fallback, CSS-animated loading variant (token-driven light/dark support), and `prefers-reduced-motion` static/non-motion mode.
-  - Implement 3-level loading primitives: (1) whole-app bootstrap loader, (2) compact route/workspace transition loader, (3) content-shaped component skeletons (cards, lists, forms, panels).
-  - Implement standard reusable state surfaces: empty, error with retry, permission-denied, and offline/poor-network banners.
-- **Out of Scope:** Domain-specific data fetching.
-- **Acceptance Criteria:**
-  1. Logo remains legible at small sizes and respects `prefers-reduced-motion`.
-  2. Accessible status text / live regions accompany loading and async error states.
-  3. Skeletons match target layout geometry to minimise layout shift.
-- **Verification:** Component tests for reduced-motion & ARIA status attributes; `tsc --noEmit`; `lint`; `build`.
+- **Delivered Scope:**
+  - Finalised `docs/design/MOTION_AND_LOADING.md` and added GPU-only `sb-logo-pulse`, `sb-progress-slide`, and `sb-skeleton-shimmer` keyframes/utilities plus `@media (prefers-reduced-motion: reduce)` fallbacks in `src/app/globals.css`.
+  - Built `StudyBuddyLogo` (`src/components/brand/StudyBuddyLogo.tsx`) using solely `--color-brand-{primary,secondary,accent}` with static/animated/decorative/wordmark/ARIA modes.
+  - Built 3-level loading system: Level 1 `AppBootstrapLoader` (with timeout hint + retry), Level 2 `RouteLoadingShell` (`public`, `workspace`, `list`, `detail`), and Level 3 fluid content-shaped skeletons (`Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonList`, `SkeletonTable`, `SkeletonChart`, `SkeletonQuestionBlock`, `SkeletonCalendar`, `SkeletonForm`).
+  - Built `StateSurface` (`empty`, `error`, `denied`, `offline`, `timeout`), `RouteErrorBoundary`, and `NetworkStatusBanner` (mounted in `RootLayout`), wired route-level `loading.tsx`/`error.tsx` across all route groups + `src/app/global-error.tsx`, and added `/loading-preview` public QA route.
+- **Verification:** 15 unit tests (`tests/unit/loading-and-feedback.test.ts`), `npm run lint`, `npm run typecheck`, `npm test`, and `NODE_ENV=production npm run build` recorded in [`../../progress/TEST_EVIDENCE.md`](../../progress/TEST_EVIDENCE.md).
 
-### `P1-07` — Accessible Custom Controls, Overlays & Scroll / Sticky Surfaces
-- **Dependencies:** `P1-03`, `P1-05`.
-- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium/High.
-- **In Scope:**
-  - Finalise `docs/design/ACCESSIBILITY.md`.
-  - Build semantic, custom-styled UI primitives: inputs, selects, switches, checkboxes, radio groups, tabs, collapsible/expandable sections, drawers/bottom sheets (responsive presentation), modal dialogs (with focus trap, Escape dismiss, focus restoration, background scroll lock), popovers, dropdowns, and toasts.
-  - Document z-index scale and implement CSS-styled native scroll containers and sticky headers with scroll-padding offsets so sticky bars never obscure focused inputs or anchor targets.
-- **Out of Scope:** Complex rich-text/math editors or assessment runner controls (Phase 8–10).
-- **Acceptance Criteria:**
-  1. Full keyboard operability (`Tab`, `Shift+Tab`, `Escape`, arrow keys, `Enter`/`Space`) and visible focus indicators across all primitives.
-  2. Native touch/wheel/trackpad/keyboard scrolling preserved without JS scroll hijacking.
-  3. Zero automated axe/a11y violations on primitive showcase/test harness.
-- **Verification:** Automated accessibility tests + manual keyboard/focus-restoration verification; `tsc --noEmit`; `lint`; `build`.
+### `P1-04` — Responsive App Shell, Accessible Custom Controls & Native Scroll / Sticky Surfaces
+- **Status:** **COMPLETE** (`2026-11-28`, local `phase/01-foundation` @ `fb369c0`).
+- **Dependencies:** `P1-02`, `P1-03` (`COMPLETE`).
+- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Default / Medium.
+- **Delivered Scope:**
+  - Finalised [`../../design/RESPONSIVE_RULES.md`](../../design/RESPONSIVE_RULES.md), [`../../design/ACCESSIBILITY.md`](../../design/ACCESSIBILITY.md), and authored [`../../design/COMPONENT_PATTERNS.md`](../../design/COMPONENT_PATTERNS.md).
+  - Updated `src/app/globals.css` with `--header-height: 3.5rem`, aligned `--z-drawer`/`--z-modal`/`--z-toast` tiers, `scroll-padding-top`, `.sb-safe-top`/`.sb-safe-bottom`, `.sb-skip-link`, `.sb-scroll-surface`, and reduced-motion-safe overlay transitions.
+  - Built accessible UI primitives under `src/components/ui/` (`a11y.ts`, `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`, `Tabs`, `Collapsible`, `Modal`, `Drawer` with mobile bottom sheet, `Popover`, `DropdownMenu`, `ToastProvider`/`useToast`/`ToastViewport`, `ScrollArea`, `StickyBar`, and barrel export) plus responsive `AppShell` (`src/components/layout/AppShell.tsx`) with zero new npm dependencies.
+  - Wired `ToastProvider` into `RootLayout`, added `/ui-preview` navigation in `PublicLayout`, created the interactive `/ui-preview` QA page (`UiPreviewShowcase`), and added unit tests in `tests/unit/ui-primitives.test.ts`.
+- **Verification:** Recorded in [`../../progress/TEST_EVIDENCE.md`](../../progress/TEST_EVIDENCE.md).
 
-### `P1-08` — CI Pipeline, Preview Readiness & Phase 1 Acceptance Gate
-- **Dependencies:** `P1-01` through `P1-07`.
-- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Medium (with `Gemini 4 Neon` or independent review for Appendix A audit).
-- **In Scope:**
-  - Configure GitHub Actions CI workflow running lint, strict TypeScript check, unit/component tests, and production build on PRs and milestone branches.
-  - Execute full Appendix A Foundational Acceptance Checklist across all required viewports, themes, loading/error states, and accessibility checks.
-  - Record complete test evidence in `docs/progress/TEST_EVIDENCE.md`, update `STATUS.md`, `MILESTONE_LOG.md`, `CHANGELOG.md`, and transition `CURRENT_PHASE.md` to Phase 2.
-- **Out of Scope:** Starting Phase 2 identity/auth implementation.
-- **Acceptance Criteria:**
-  1. CI passes green on milestone branch.
-  2. Every applicable Appendix A item verified with recorded evidence.
-  3. Milestone commit pushed and verified on GitHub.
-- **Verification:** CI workflow run, full lint/typecheck/test/build suite, Appendix A QA matrix log.
+### `P1-05` — Core Data Model, Appendix A Acceptance Audit & Phase 1 Exit Preparation
+- **Status:** **AUTOMATED WORK COMPLETE — AWAITING OWNER VISUAL SPOT-CHECK & GITHUB PUSH** (`2026-11-28`, local `phase/01-foundation`).
+- **Dependencies:** `P1-01` through `P1-04`.
+- **Recommended Model / Thinking:** `Gemini 4 Hydrogen` — Default / Medium.
+- **Delivered Scope:**
+  - Authored [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md) defining entity envelope, personal (`ownerUserId`) vs institutional (`tenantId`) separation, Phase 1–15 collection map, idempotency/immutability rules, and schema versioning aligned with `ADR-0004` and `src/server/persistence/types.ts`.
+  - Resolved two literal `#hex` example/placeholder strings in `src/components/theme/ThemeEditorWorkbench.tsx` by deriving them from `getPresetById(...)` so `src/app` and `src/components` contain zero inline `#hex` literals.
+  - Added automated Appendix A & ADR boundary audit test suite (`tests/unit/phase1-foundation-audit.test.ts`), recorded truthful automated vs manual spot-check status in [`../../progress/PHASE_01_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_01_ACCEPTANCE_AUDIT.md), and scaffolded [`PHASE_02_IDENTITY_AND_SECURITY.md`](PHASE_02_IDENTITY_AND_SECURITY.md) (`P2-01`–`P2-06`).
+- **Remaining Exit Gate:** Owner AI Studio GitHub UI **Push Changes**, CI green verification, and 3-minute interactive preview spot-check before starting `P2-01`.
