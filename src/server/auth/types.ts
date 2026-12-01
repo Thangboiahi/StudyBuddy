@@ -1,19 +1,19 @@
 import 'server-only';
+import type {
+  AccessDecision,
+  AccessReasonCode,
+  InstitutionMembership,
+  InstitutionSummary,
+  RoleAssignment,
+  RoleKind,
+  WorkspaceKey,
+} from '@/server/access/types';
 
 /**
  * Canonical concurrent roles held on a single Universal Learner Account.
- * Aligned with docs/architecture/IDENTITY_AND_AUTHORIZATION.md.
+ * Aligned with docs/architecture/IDENTITY_AND_AUTHORIZATION.md and ADR-0007.
  */
-export type AccountRole =
-  | 'independent_learner'
-  | 'student'
-  | 'parent_guardian'
-  | 'creator'
-  | 'teacher'
-  | 'institution_admin'
-  | 'institution_staff'
-  | 'developer'
-  | 'platform_admin';
+export type AccountRole = RoleKind | 'institution_staff';
 
 /**
  * Isolated App Router workspace boundaries per ADR-0006.
@@ -37,9 +37,25 @@ export interface ActorContext {
   readonly displayName?: string | null;
   readonly emailVerified?: boolean;
   readonly roles: readonly AccountRole[];
-  readonly activeTenantId?: string;
+  readonly activeTenantId?: string | null;
+  readonly memberships?: readonly InstitutionMembership[];
+  readonly assignments?: readonly RoleAssignment[];
+  readonly institutions?: readonly InstitutionSummary[];
+  readonly allowedWorkspaces?: readonly WorkspaceKey[];
   readonly sessionIssuedAt: string;
   readonly expiresAt?: string;
+}
+
+/**
+ * Authoritative workspace session carrying server-resolved roles, memberships, and scoped grants (ADR-0007).
+ */
+export interface WorkspaceSession extends ActorContext {
+  readonly roles: readonly RoleKind[];
+  readonly activeTenantId: string | null;
+  readonly memberships: readonly InstitutionMembership[];
+  readonly assignments: readonly RoleAssignment[];
+  readonly institutions: readonly InstitutionSummary[];
+  readonly allowedWorkspaces: readonly WorkspaceKey[];
 }
 
 /**
@@ -63,13 +79,19 @@ export type AuthGuardResult =
 export type WorkspaceAccessResult =
   | {
       readonly allowed: true;
+      readonly ok: true;
       readonly actor: ActorContext;
+      readonly session: WorkspaceSession;
       readonly workspace: WorkspaceKind;
+      readonly decision: AccessDecision;
     }
   | {
       readonly allowed: false;
+      readonly ok: false;
       readonly status: 401 | 403;
       readonly reason: 'unauthenticated' | 'forbidden' | 'missing_tenant_scope';
+      readonly reasonCode: AccessReasonCode;
       readonly workspace: WorkspaceKind;
       readonly signInUrl?: string;
+      readonly decision: AccessDecision;
     };

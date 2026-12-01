@@ -6,6 +6,7 @@ interface WorkspaceAccessBoundaryProps {
   readonly workspaceLabel: string;
   readonly status: 401 | 403;
   readonly reason: 'unauthenticated' | 'forbidden' | 'missing_tenant_scope';
+  readonly reasonCode?: string;
   readonly signInUrl?: string;
 }
 
@@ -13,6 +14,7 @@ export function WorkspaceAccessBoundary({
   workspaceLabel,
   status,
   reason,
+  reasonCode,
   signInUrl,
 }: WorkspaceAccessBoundaryProps) {
   const isUnauthenticated = status === 401 || reason === 'unauthenticated';
@@ -60,6 +62,15 @@ export function WorkspaceAccessBoundary({
             ? 'This protected workspace enforces server-verified HTTP-only session cookies and fails closed when no active verified session is present.'
             : 'Your verified universal account does not currently hold the required role or tenant scope for this workspace. Personal learner data remains isolated from institutional scopes.'}
         </p>
+
+        {!isUnauthenticated && reasonCode ? (
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono text-xs text-[var(--color-text-muted)]">
+            <span>Policy code:</span>
+            <span className="font-semibold text-[var(--color-text)]">
+              {reasonCode}
+            </span>
+          </p>
+        ) : null}
 
         <div className="mt-6 flex flex-wrap gap-3">
           {isUnauthenticated ? (

@@ -1,10 +1,10 @@
 # Phase 2 — Core Identity, Roles, Permissions and Account Foundation
 
-**Project:** AI Study Buddy — Greenfield V1.0  
+**Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
 **Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (§2–§3, §11, §17, §21, §25, §28, §36, §42 Phase 2, Appendix B), [`../../architecture/IDENTITY_AND_AUTHORIZATION.md`](../../architecture/IDENTITY_AND_AUTHORIZATION.md), [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md)  
 **Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
-**Status:** `ACTIVE` — `P2-01` (`ADR-0007`–`ADR-0010` `ACCEPTED` on `2026-11-28`) & `P2-02` **COMPLETE LOCALLY** on `phase/02-identity-and-security`; `P2-03` next
+**Status:** `COMPLETE LOCALLY` (`phase/02-identity-and-security`) — `P2-01` (`ADR-0007`–`ADR-0010` `ACCEPTED`), `P2-01B` (`036800d`), `P2-02` (`3ce8fed`), `P2-03` (`f8c8ee6`), `P2-04` (`0109b06`), `P2-05` (`01f2923`), and `P2-06` complete locally; see [`../../progress/PHASE_02_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_02_ACCEPTANCE_AUDIT.md); Phase 3 (`P3-01`) ready next
 
 ## Phase Objective
 
@@ -39,6 +39,7 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 - **Model / Thinking Policy:** `Gemini 4 Hydrogen` — Medium (`Gemini 4 Neon` review if security-boundary changes arise).
 
 ### `P2-03` — Universal Account Profile Repository & Personal Preferences Sync
+- **Status:** **COMPLETE (`phase/02-identity-and-security` @ `f8c8ee6`)** — Implemented default-deny `firestore.rules` + baseline `firestore.indexes.json`, `AccountProfile` & `PersonalThemePreference` repositories (`MemoryAccountRepository` + fail-closed `FirestoreAccountRepository`), `/api/account/profile` + `/api/account/preferences/theme` endpoints, `/app/account` UI (`AccountPreferencesPanel`), and unit/API tests.
 - **Objective:** Implement the universal `UserAccount` and personal preferences repositories (`ADR-0004` interface + in-memory test adapter + Firestore server adapter under `users/{userId}`), including server-backed theme preference sync (`ADR-0005`), default-deny `firestore.rules`, and baseline `firestore.indexes.json`.
 - **Dependencies:** `P2-02` + accepted `ADR-0004` / `ADR-0005`.
 - **Acceptance Criteria:**
@@ -49,6 +50,7 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 - **Model / Thinking Policy:** `Gemini 4 Hydrogen` — Medium.
 
 ### `P2-04` — Concurrent Role Assignments, Workspace Context Switcher & Tenant Scoping Engine
+- **Status:** **COMPLETE (`phase/02-identity-and-security` @ `0109b06`)** — Implemented `src/server/access/*` (`RoleAssignment`, `InstitutionSummary`, `InstitutionMembership`, `MemoryAccessRepository`, fail-closed `FirestoreAccessRepository`, `evaluateWorkspaceAccess`, `assertPersonalRecordAccess`, `buildAuthorizedWorkspaceNav`), updated `firestore.indexes.json`, hydrated `CookieSessionProvider` + `requireWorkspaceAccess`, added `GET /api/access/snapshot` (`no-store`), updated `WorkspaceAccessBoundary`, `/app`, `/app/account`, `/institution` (`?tenantId=` context switcher + `membership != admin` + personal-isolation boundary), `/creator`, `/admin`, and added `tests/unit/access-and-roles.test.ts`.
 - **Objective:** Implement scoped `roleAssignments` (`global`, `institution`, `course`, `group`, `resource`), `institutions/{institutionId}/memberships/{membershipId}`, strict `membership != admin` enforcement, and the server-verified workspace context switcher across personal and institutional scopes (`IDENTITY_AND_AUTHORIZATION.md`).
 - **Dependencies:** `P2-01` (`ADR-0007` accepted), `P2-03`.
 - **Acceptance Criteria:**
@@ -59,6 +61,7 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 - **Model / Thinking Policy:** `Gemini 4 Hydrogen` — Medium/High.
 
 ### `P2-05` — Central Entitlement Evaluation Service & Redacted Immutable Audit Logger
+- **Status:** **COMPLETE (`phase/02-identity-and-security` @ `01f2923`)** — Implemented `src/server/entitlements/*` (`EntitlementService.evaluateAccess()`, idempotent `grantEntitlementIdempotent` & `revokeEntitlementById`, `MemoryEntitlementRepository`, fail-closed `FirestoreEntitlementRepository`, strict non-transitivity across resources) and `src/server/audit/*` (`AuditEventLogger`, `redactAuditMetadata()`, strictly append-only `MemoryAuditRepository` & fail-closed `FirestoreAuditRepository` with zero update/delete methods), wired best-effort audit emission into `/api/auth/session`, `/api/auth/logout`, `/api/account/profile`, and `/api/account/preferences/theme`, and added `tests/unit/entitlements-and-audit.test.ts`.
 - **Objective:** Implement the shared server-side `EntitlementEvaluationService` (`ADR-0009`) used across UI routes, API handlers, and future storage/job guards, plus the append-only, PII-redacted `AuditEventLogger` (`ADR-0010`) recording role changes, session revocations, denied access attempts, and entitlement grants.
 - **Dependencies:** `P2-01` (`ADR-0009` & `ADR-0010` accepted), `P2-04`.
 - **Acceptance Criteria:**
@@ -69,6 +72,7 @@ Enable users to authenticate via server-verified Firebase Auth session cookies, 
 - **Model / Thinking Policy:** `Gemini 4 Hydrogen` — Medium/High.
 
 ### `P2-06` — Parent/Guardian Consent Model (Feature-Flagged), Role-Aware Shell & Phase 2 Exit Audit
+- **Status:** **COMPLETE LOCALLY (`phase/02-identity-and-security`)** — Implemented `isGuardianSupervisionEnabled()` (`ENABLE_GUARDIAN_SUPERVISION=false` default), `src/server/guardian/*` (`MemoryGuardianRepository`, fail-closed `FirestoreGuardianRepository`, `evaluateGuardianAccess`, `assertGuardianExcludedFromPrivateData`, `revokeGuardianLinkWithAudit`), role-aware `AppShell` navigation (`WorkspaceSessionNavProvider`, `buildRoleAwareWorkspaceNav`) wired across `(app)`, `(institution)`, `(creator)`, and `(admin)` layouts & pages, `/app/account` supervision legal-gate notice, `tests/unit/guardian-and-phase2-audit.test.ts`, and `docs/progress/PHASE_02_ACCEPTANCE_AUDIT.md`.
 - **Objective:** Implement the `guardianLinks` & consent data model strictly behind a disabled-by-default feature flag until jurisdiction legal review (`ADR-0008`), wire role-aware workspace navigation across `(app)`, `(institution)`, `(creator)`, and `(admin)` shells (`AppShell`), and execute the Phase 2 security & exit audit.
 - **Dependencies:** `P2-01` (`ADR-0008` accepted), `P2-05`.
 - **Acceptance Criteria:**

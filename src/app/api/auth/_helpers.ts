@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { AuditEventLogger } from '@/server/audit/audit-service';
 import { AuthServiceError } from '@/server/auth/provider';
 import {
   SESSION_COOKIE_NAME,
@@ -156,7 +157,30 @@ export async function handleLogoutRequest(
 
   const sessionCookie = await readSessionCookieFromRequest(request);
   const service = getActiveSessionService();
+  let actorUserId = 'anonymous';
+  if (sessionCookie && service.isConfigured()) {
+    const verification = await service.verifySession(sessionCookie, false);
+    if (verification.ok) {
+      actorUserId = verification.identity.uid;
+    }
+  }
   await service.revokeSession(sessionCookie, revokeAll);
+
+  const requestId =
+    request.headers.get('x-request-id')?.trim() || crypto.randomUUID();
+  await AuditEventLogger.logEventBestEffort({
+    eventType: 'auth.session.logout',
+    actorUserId,
+    actorRoleContext:
+      actorUserId === 'anonymous' ? 'unauthenticated' : 'independent_learner',
+    tenantId: null,
+    targetResourceType: 'auth_session',
+    targetResourceId: actorUserId,
+    outcome: 'success',
+    reasonCode: revokeAll ? 'SESSION_REVOKED_ALL' : 'SESSION_LOGOUT',
+    requestId,
+    metadata: { revokeAll },
+  });
 
   const response = NextResponse.json(
     { authenticated: false },

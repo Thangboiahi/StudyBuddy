@@ -1,8 +1,13 @@
-import { ShieldCheck, UserCheck } from 'lucide-react';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { AppShell } from '@/components/layout/AppShell';
 import { WorkspaceAccessBoundary } from '@/components/layout/WorkspaceAccessBoundary';
+import { LearnerDashboardView } from '@/components/workspace/LearnerDashboardView';
 import { requireWorkspaceAccess } from '@/server/auth/session-guard';
+import { loadLearnerDashboard } from '@/server/learner-workspace/learner-workspace-service';
+import {
+  LearnerWorkspaceError,
+  type LearnerDashboardData,
+} from '@/server/learner-workspace/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,118 +20,68 @@ export default async function LearnerWorkspacePage() {
         workspaceLabel="Learner Workspace"
         status={access.status}
         reason={access.reason}
+        reasonCode={access.reasonCode}
         signInUrl={access.signInUrl}
       />
     );
   }
 
-  const { actor } = access;
-  const accountLabel = actor.displayName ?? actor.email ?? actor.userId;
+  const { session } = access;
+  const accountLabel = session.displayName ?? session.email ?? session.userId;
+  const activeMemberships = session.memberships.filter(
+    (item) => item.membershipStatus === 'active',
+  );
+  const institutionsById = new Map(
+    session.institutions.map((item) => [item.id, item]),
+  );
+
+  let initialDashboard: LearnerDashboardData | null = null;
+  let persistenceConfigured = true;
+  let initialError: string | null = null;
+
+  try {
+    initialDashboard = await loadLearnerDashboard(session.userId, {
+      displayName: accountLabel,
+      roles: [...session.roles],
+      activeTenantId: session.activeTenantId,
+      activeMembershipCount: activeMemberships.length,
+    });
+  } catch (error) {
+    if (
+      error instanceof LearnerWorkspaceError &&
+      error.code === 'PERSISTENCE_NOT_CONFIGURED'
+    ) {
+      persistenceConfigured = false;
+    } else {
+      initialError = 'Unable to load your personal learner dashboard right now.';
+    }
+  }
 
   return (
     <AppShell
       contextLabel="Personal Learner"
       navLabel="Learner workspace navigation"
-      navItems={[
-        {
-          href: '/app',
-          label: 'Account Overview',
-          shortLabel: 'OV',
-          active: true,
-        },
-        {
-          href: '/theme',
-          label: 'Theme Studio',
-          shortLabel: 'TH',
-        },
-      ]}
+      sessionNav={{ roles: session.roles, memberships: session.memberships }}
+      activePath="/app"
       headerActions={<SignOutButton />}
     >
-      <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-        <section
-          aria-labelledby="learner-workspace-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-                <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Verified Universal Account</span>
-              </p>
-              <h1
-                id="learner-workspace-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-              >
-                Welcome, {accountLabel}
-              </h1>
-              <p className="text-sm text-[var(--color-text-muted)]">
-                Your server-verified session is active for the personal learner
-                workspace.
-              </p>
-            </div>
-            <SignOutButton revokeAllDevices label="Sign out everywhere" variant="ghost" />
-          </div>
-
-          <dl className="mt-6 grid gap-4 border-t border-[var(--color-border)] pt-5 sm:grid-cols-2">
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-              <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Universal Account ID
-              </dt>
-              <dd className="mt-1 truncate font-mono text-sm text-[var(--color-text)]">
-                {actor.userId}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-              <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Verified Email
-              </dt>
-              <dd className="mt-1 truncate text-sm text-[var(--color-text)]">
-                {actor.email ?? 'Not provided'}{' '}
-                {actor.emailVerified ? '(Verified)' : '(Unverified)'}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-              <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Baseline Server Role
-              </dt>
-              <dd className="mt-1 font-mono text-sm text-[var(--color-text)]">
-                {actor.roles.join(', ')}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-              <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Session Issued (UTC)
-              </dt>
-              <dd className="mt-1 truncate font-mono text-sm text-[var(--color-text)]">
-                {actor.sessionIssuedAt}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section
-          aria-labelledby="data-isolation-heading"
-          className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1">
-            <h2
-              id="data-isolation-heading"
-              className="text-sm font-semibold text-[var(--color-text)]"
-            >
-              Personal Workspace Isolation
-            </h2>
-            <p className="text-sm leading-6 text-[var(--color-text-muted)]">
-              Personal goals, study plans, notes, bookmarks, and preferences belong
-              strictly to your Universal Account and remain separate from any
-              institutional records.
-            </p>
-          </div>
-        </section>
-      </div>
+      <LearnerDashboardView
+        initialDashboard={initialDashboard}
+        persistenceConfigured={persistenceConfigured}
+        initialError={initialError}
+        accountMeta={{
+          userId: session.userId,
+          email: session.email ?? null,
+          emailVerified: Boolean(session.emailVerified),
+          allowedWorkspaces: session.allowedWorkspaces,
+          activeInstitutions: activeMemberships.map((membership) => ({
+            institutionId: membership.institutionId,
+            institutionName:
+              institutionsById.get(membership.institutionId)?.name ??
+              membership.institutionId,
+          })),
+        }}
+      />
     </AppShell>
   );
 }

@@ -1,11 +1,11 @@
 # Known Issues and Open Items
 
-**Project:** AI Study Buddy — Greenfield V1.0  
+**Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 28 November 2026
 
 ## Environment & Git Sync Notes
 
-1. **AI Studio GitHub UI Sync vs Container Shell Git (`P0-01`–`P2-02`):** `P0-01` and `P0-02` were verified pushed to remote `main @ b7240f0` (`a8f54d0` → `1d106dd` → `b7240f0`) via AI Studio's **Push Changes** UI workflow. However, the container shell itself has no Git credential helper, SSH key, or `GITHUB_TOKEN`, so shell `git push` / `git fetch` fail (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Click **Push Changes** in the AI Studio GitHub sync UI to publish `P0-03`–`P2-02` on `phase/02-identity-and-security` to GitHub.
+1. **AI Studio GitHub UI Sync vs Container Shell Git (`P0-01`–`P3-02`):** `P0-01` and `P0-02` were verified pushed to remote `main @ b7240f0` (`a8f54d0` → `1d106dd` → `b7240f0`) via AI Studio's **Push Changes** UI workflow. However, the container shell itself has no Git credential helper, SSH key, or `GITHUB_TOKEN`, so shell `git push` / `git fetch` fail (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Click **Push Changes** in the AI Studio GitHub sync UI to publish `P0-03`–`P3-02` on `phase/03-learner-workspace` to GitHub.
 2. **Container Shell `NODE_ENV=development` During Manual `npm run build`:** The AI Studio container shell exports `NODE_ENV=development` by default. Running bare `npm run build` inside that shell causes Next.js 15 to warn about non-standard `NODE_ENV` and fail prerendering `/_error`. Prefixing `NODE_ENV=production npm run build` (as well as AI Studio's `compile_applet` tool and GitHub Actions CI where `NODE_ENV` is unset) passes cleanly.
 
 ## Owner Action Pending in GitHub Settings UI
@@ -28,5 +28,5 @@
 
 ## Application Defects
 
-- None recorded; `P2-02` lint, strict type-check, unit & API integration tests, zero-hex scan, and production standalone build all pass. Note: headless browser visual rendering (Playwright) is not installed in the container.
+- None recorded; `P3-02` lint, strict type-check, unit & API integration tests, zero-hex scan, and production standalone build all pass. Note: headless browser visual rendering (Playwright) is not installed in the container.
 

@@ -2,39 +2,35 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Active Phase:** Phase 2 — Core Identity, Roles, Permissions and Account Foundation  
-**Phase Plan:** [`PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](PHASES/PHASE_02_IDENTITY_AND_SECURITY.md)  
-**Previous Phase:** Phase 1 — Technical Architecture and Design System Foundation ([`PHASES/PHASE_01_FOUNDATION.md`](PHASES/PHASE_01_FOUNDATION.md)) — **COMPLETE (`2026-11-28`, `P1-01`–`P1-05`, Owner Exit Approved)**  
-**Status:** PHASE 2 ACTIVE (`P2-01`, `P2-01B`, and `P2-02` complete locally on `phase/02-identity-and-security`; `ADR-0007`–`ADR-0010` `ACCEPTED` on `2026-11-28`; **`P2-03` Next**)
+**Active Phase:** Phase 3 — Universal Learner Shell and Personal Workspace ([`PHASES/PHASE_03_LEARNER_WORKSPACE.md`](PHASES/PHASE_03_LEARNER_WORKSPACE.md))  
+**Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
+**Previous Phase:** Phase 2 — Core Identity, Roles, Permissions and Account Foundation ([`PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](PHASES/PHASE_02_IDENTITY_AND_SECURITY.md)) — **COMPLETE LOCALLY (`2026-11-28`, `P2-01`–`P2-06` @ `01da51c`; see [`../progress/PHASE_02_ACCEPTANCE_AUDIT.md`](../progress/PHASE_02_ACCEPTANCE_AUDIT.md))**  
+**Status:** PHASE 3 IN PROGRESS (`phase/03-learner-workspace`) — **`P3-01` (`660724d`) & `P3-02` Complete Locally (`P3-03` Next)**
 
 ## Active Phase Objective
 
-Enable users to authenticate via server-verified Firebase Auth HttpOnly session cookies, manage one universal personal account supporting concurrent roles (`independent_learner`, `student`, `teacher`, `institution_member`, `institution_admin`, `creator`, `parent_guardian`, `developer`, `platform_admin`), enforce tenant/membership isolation (`membership != admin`), evaluate access through a central Entitlement Service with redacted immutable audit logging, and establish the Parent/Guardian consent schema behind a legal-review feature gate (`ADR-0008`).
+Build the responsive universal learner dashboard, personal learning workspace foundations (`/app`, `/app/goals`, `/app/bookmarks`, `/app/history`), personal preferences/notification settings, and personal data workflows operating completely independently of institutional membership while preserving Phase 2 security, role isolation, entitlement, and redacted audit guarantees.
 
-## Phase 2 Task Snapshot
+## Phase 3 Task Tracker
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P2-01` | Draft Phase 2 Architecture Decision Records (`ADR-0007`–`ADR-0010`) and cross-link across repository docs | **COMPLETE (`phase/02-identity-and-security` @ `8e3093a`) — `ADR-0007`–`ADR-0010` `ACCEPTED` (`2026-11-28`)** |
-| `P2-01B` | Brand Amendment `CHG-001`: rebrand webapp to **Study Buddy** (by **DD oodle**) and upgrade `StudyBuddyLogo` to 7-state status-reactive SVG (`idle`, `loading`, `syncing`, `success`, `warning`, `error`, `offline`) | **COMPLETE LOCALLY (`phase/02-identity-and-security`)** |
-| `P2-02` | Record Phase 1 exit & `ADR-0007`–`ADR-0010` approvals; implement server-side Firebase Auth `__session` cookie verification, CSRF/origin validation, `/api/auth/session` + `/api/auth/logout`, `/auth/sign-in`, and fail-closed `CookieSessionProvider` | **COMPLETE (`phase/02-identity-and-security` @ `3ce8fed`)** |
-| `P2-03` | Universal `UserAccount` & personal theme preference repositories (`users/{userId}`), default-deny `firestore.rules`, and baseline `firestore.indexes.json` | **NEXT** |
-| `P2-04` | Concurrent role assignments, workspace context switcher & strict tenant isolation (`membership != admin`) | **NOT STARTED** |
-| `P2-05` | Central `EntitlementEvaluationService` (`ADR-0009`) & redacted immutable `AuditEventLogger` (`ADR-0010`) | **NOT STARTED** |
-| `P2-06` | Feature-flagged `GuardianLink` consent model (`ADR-0008`), role-aware `AppShell` navigation & Phase 2 security exit audit | **NOT STARTED** |
+| `P3-01` | Universal learner dashboard (`/app`), personal learner workspace domain & in-memory/Firestore repositories (`src/server/learner-workspace/*`), `/api/workspace/learner/{dashboard,focus,goals}`, and `LearnerDashboardView` state resilience | **COMPLETE LOCALLY (`660724d` on `phase/03-learner-workspace`)** |
+| `P3-02` | Personal goals CRUD/progress (`/app/goals`), personal bookmarks (`/app/bookmarks`), personal practice history (`/app/history`), `/api/workspace/learner/{goals,bookmarks,history}`, and learner `AppShell` sub-view navigation | **COMPLETE LOCALLY (`phase/03-learner-workspace`)** |
+| `P3-03` | Personal preferences/notification controls, Phase 3 responsive/accessibility QA (`PHASE_03_ACCEPTANCE_AUDIT.md`), and Phase 4 readiness | **PLANNED (NEXT)** |
 
 ## Recorded Owner Approvals (`2026-11-28`)
 
 1. **Brand Amendment `CHG-001` (`2026-11-28`):** Product name amended to **Study Buddy** under parent brand **DD oodle** (`by DD oodle` / `A DD oodle product`), with status-reactive 7-state `StudyBuddyLogo` (`MASTER_BLUEPRINT.md`).
 2. **Phase 1 Exit Approved (`2026-11-28`):** Owner spot-check completed (`P1-01`–`P1-05`) and Phase 1 formally closed.
-2. **Accepted Phase 2 ADRs (`ADR-0007`–`ADR-0010`, `2026-11-28`):**
+3. **Accepted Phase 2 ADRs (`ADR-0007`–`ADR-0010`, `2026-11-28`):**
    - [`ADR-0007`](../architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md) — Tenant/organisation model and scoped role inheritance (`ACCEPTED`)
    - [`ADR-0008`](../architecture/adr/ADR-0008-parent-guardian-relationship-consent-and-age-access.md) — Parent/guardian relationship, consent, and age-appropriate data access (`ACCEPTED`)
    - [`ADR-0009`](../architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md) — Central entitlement evaluation contract across UI, APIs, storage, and jobs (`ACCEPTED`)
    - [`ADR-0010`](../architecture/adr/ADR-0010-audit-log-retention-and-pii-redaction.md) — Audit log retention and sensitive-data redaction (`ACCEPTED`)
-3. **Accepted Phase 1 ADRs (`ADR-0002`–`ADR-0006`, `2026-11-28`, `P0-05`):** [`ADR-0002`](../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)–[`ADR-0006`](../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md) (`ACCEPTED`).
+4. **Accepted Phase 1 ADRs (`ADR-0002`–`ADR-0006`, `2026-11-28`, `P0-05`):** [`ADR-0002`](../architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)–[`ADR-0006`](../architecture/adr/ADR-0006-route-bundle-boundaries-and-lazy-loading-strategy.md) (`ACCEPTED`).
 
 ## Pending GitHub Sync & Next Step
 
-- Click **Push Changes** in the AI Studio GitHub UI panel to sync `phase/02-identity-and-security` (`P2-01`–`P2-02`) to GitHub when ready, then proceed to **`P2-03`**.
+- Click **Push Changes** in the AI Studio GitHub UI panel to sync `phase/03-learner-workspace` (`P2-01`–`P3-02`) to GitHub when ready, then continue Phase 3 with **`P3-03`** (Personal preferences/notification controls, Phase 3 responsive/accessibility QA & exit audit).
 - Full staged Appendix B ADR backlog (9 remaining `STAGED` ADRs `ADR-0011`–`ADR-0019` for Phases 4–18) is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

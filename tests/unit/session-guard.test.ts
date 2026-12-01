@@ -30,10 +30,12 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
     });
 
     const workspaceResult = await requireWorkspaceAccess('learner');
-    expect(workspaceResult).toEqual({
+    expect(workspaceResult).toMatchObject({
       allowed: false,
+      ok: false,
       status: 401,
       reason: 'unauthenticated',
+      reasonCode: 'DENIED_UNAUTHENTICATED',
       workspace: 'learner',
       signInUrl: '/auth/sign-in?returnTo=%2Fapp',
     });
@@ -41,10 +43,12 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
     const externalRedirectAttempt = await requireWorkspaceAccess('app', {
       returnTo: 'https://evil.example/steal',
     });
-    expect(externalRedirectAttempt).toEqual({
+    expect(externalRedirectAttempt).toMatchObject({
       allowed: false,
+      ok: false,
       status: 401,
       reason: 'unauthenticated',
+      reasonCode: 'DENIED_UNAUTHENTICATED',
       workspace: 'app',
       signInUrl: '/auth/sign-in?returnTo=%2Fapp',
     });
@@ -92,34 +96,42 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
     });
     expect(appAccess.allowed).toBe(true);
     if (appAccess.allowed) {
+      expect(appAccess.ok).toBe(true);
       expect(appAccess.actor.userId).toBe('uid_universal_42');
-      expect(appAccess.actor.roles).toEqual(['independent_learner']);
+      expect(appAccess.session.roles).toEqual(['independent_learner']);
+      expect(appAccess.decision.reasonCode).toBe('GRANTED_PERSONAL_ACCOUNT');
     }
 
     expect(
       await requireWorkspaceAccess('institution', { provider: validProvider }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
-      reason: 'forbidden',
+      reason: 'missing_tenant_scope',
+      reasonCode: 'DENIED_MISSING_ROLE',
       workspace: 'institution',
     });
 
     expect(
       await requireWorkspaceAccess('creator', { provider: validProvider }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
       reason: 'forbidden',
+      reasonCode: 'DENIED_MISSING_ROLE',
       workspace: 'creator',
     });
 
     expect(
       await requireWorkspaceAccess('admin', { provider: validProvider }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
       reason: 'forbidden',
+      reasonCode: 'DENIED_MISSING_ROLE',
       workspace: 'admin',
     });
 
@@ -127,10 +139,12 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
       const denied = await requireWorkspaceAccess('app', {
         provider: new CookieSessionProvider(badCookie, service),
       });
-      expect(denied).toEqual({
+      expect(denied).toMatchObject({
         allowed: false,
+        ok: false,
         status: 401,
         reason: 'unauthenticated',
+        reasonCode: 'DENIED_UNAUTHENTICATED',
         workspace: 'app',
         signInUrl: '/auth/sign-in?returnTo=%2Fapp',
       });
@@ -146,24 +160,36 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
     const provider = createMockSessionProvider(actor);
 
     const learnerAccess = await requireWorkspaceAccess('learner', { provider });
-    expect(learnerAccess).toEqual({
+    expect(learnerAccess).toMatchObject({
       allowed: true,
+      ok: true,
       actor,
       workspace: 'learner',
+      decision: {
+        allowed: true,
+        reasonCode: 'GRANTED_PERSONAL_ACCOUNT',
+      },
     });
 
     const creatorAccess = await requireWorkspaceAccess('creator', { provider });
-    expect(creatorAccess).toEqual({
+    expect(creatorAccess).toMatchObject({
       allowed: true,
+      ok: true,
       actor,
       workspace: 'creator',
+      decision: {
+        allowed: true,
+        reasonCode: 'GRANTED_SCOPED_ROLE',
+      },
     });
 
     const adminAccess = await requireWorkspaceAccess('admin', { provider });
-    expect(adminAccess).toEqual({
+    expect(adminAccess).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
       reason: 'forbidden',
+      reasonCode: 'DENIED_MISSING_ROLE',
       workspace: 'admin',
     });
   });
@@ -179,10 +205,12 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
       await requireWorkspaceAccess('institution', {
         provider: teacherWithoutTenant,
       }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
       reason: 'missing_tenant_scope',
+      reasonCode: 'DENIED_MISSING_ROLE',
       workspace: 'institution',
     });
 
@@ -199,10 +227,12 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
         provider: tenantProvider,
         requiredTenantId: 'tenant_beta',
       }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
+      ok: false,
       status: 403,
       reason: 'forbidden',
+      reasonCode: 'DENIED_TENANT_MISMATCH',
       workspace: 'institution',
     });
 
@@ -211,10 +241,16 @@ describe('Server-side session and workspace access guards (ADR-0003)', () => {
         provider: tenantProvider,
         requiredTenantId: 'tenant_alpha',
       }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: true,
+      ok: true,
       actor: tenantActor,
       workspace: 'institution',
+      decision: {
+        allowed: true,
+        reasonCode: 'GRANTED_SCOPED_ROLE',
+        tenantId: 'tenant_alpha',
+      },
     });
   });
 });

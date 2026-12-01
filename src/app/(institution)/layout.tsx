@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { WorkspaceSessionNavProvider } from '@/components/layout/AppShell';
 import { WorkspaceAccessBoundary } from '@/components/layout/WorkspaceAccessBoundary';
 import { requireWorkspaceAccess } from '@/server/auth/session-guard';
 
@@ -17,10 +18,18 @@ export default async function InstitutionWorkspaceLayout({
         workspaceLabel="Institution Workspace"
         status={access.status}
         reason={access.reason}
+        reasonCode={access.reasonCode}
         signInUrl={access.signInUrl}
       />
     );
   }
 
-  return <>{children}</>;
+  return (
+    <WorkspaceSessionNavProvider
+      roles={access.session.roles}
+      memberships={access.session.memberships}
+    >
+      {children}
+    </WorkspaceSessionNavProvider>
+  );
 }

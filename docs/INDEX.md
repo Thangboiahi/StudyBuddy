@@ -1,8 +1,8 @@
 # Documentation Index
 
-**Project:** AI Study Buddy — Greenfield V1.0  
+**Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** Phase 0 COMPLETE (`2026-11-28`) — Phase 1 COMPLETE (`P1-01`–`P1-05`, Owner Approved `2026-11-28`) — Phase 2 ACTIVE (`P2-01` & `P2-02` complete locally on `phase/02-identity-and-security`; `ADR-0007`–`ADR-0010` `ACCEPTED`)
+**Status:** Phase 0 COMPLETE (`2026-11-28`) — Phase 1 COMPLETE (`P1-01`–`P1-05`, Owner Approved `2026-11-28`) — Phase 2 COMPLETE LOCALLY (`P2-01`–`P2-06` on `phase/02-identity-and-security`; `ADR-0007`–`ADR-0010` `ACCEPTED`) — Phase 3 IN PROGRESS (`P3-01`–`P3-02` complete locally on `phase/03-learner-workspace`, `P3-03` next)  
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -30,6 +30,7 @@ This index is the authoritative navigation map for all repository documentation.
 
 - Technical architecture outline: [`architecture/TECHNICAL_ARCHITECTURE.md`](architecture/TECHNICAL_ARCHITECTURE.md)
 - Core data model & schema conventions: [`architecture/DATA_MODEL.md`](architecture/DATA_MODEL.md)
+- Default-deny Firestore security rules & baseline indexes: [`../firestore.rules`](../firestore.rules), [`../firestore.indexes.json`](../firestore.indexes.json)
 - Identity, roles, tenancy & authorization baseline: [`architecture/IDENTITY_AND_AUTHORIZATION.md`](architecture/IDENTITY_AND_AUTHORIZATION.md)
 - ADR template: [`architecture/adr/ADR-0001-template.md`](architecture/adr/ADR-0001-template.md)
 - `ADR-0002` (ACCEPTED — 2026-11-28): [`architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md`](architecture/adr/ADR-0002-nextjs-deployment-topology-and-server-client-boundaries.md)
@@ -57,11 +58,13 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 0 detailed task plan: [`plans/PHASES/PHASE_00_GOVERNANCE.md`](plans/PHASES/PHASE_00_GOVERNANCE.md)
 - Phase 1 detailed task plan: [`plans/PHASES/PHASE_01_FOUNDATION.md`](plans/PHASES/PHASE_01_FOUNDATION.md)
 - Phase 2 detailed task plan: [`plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](plans/PHASES/PHASE_02_IDENTITY_AND_SECURITY.md)
+- Phase 3 detailed task plan: [`plans/PHASES/PHASE_03_LEARNER_WORKSPACE.md`](plans/PHASES/PHASE_03_LEARNER_WORKSPACE.md)
 
 ## Progress, Evidence & Changelog
 
 - Actual project status: [`progress/STATUS.md`](progress/STATUS.md)
 - Phase 1 Appendix A acceptance audit: [`progress/PHASE_01_ACCEPTANCE_AUDIT.md`](progress/PHASE_01_ACCEPTANCE_AUDIT.md)
+- Phase 2 security & exit acceptance audit: [`progress/PHASE_02_ACCEPTANCE_AUDIT.md`](progress/PHASE_02_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

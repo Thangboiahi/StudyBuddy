@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import { Drawer } from '@/components/ui/Drawer';
@@ -15,8 +16,173 @@ export interface AppShellNavItem {
   readonly shortLabel?: string;
 }
 
+export interface RoleAwareNavMembership {
+  readonly institutionId: string;
+  readonly membershipStatus: string;
+}
+
+export type AppShellWorkspaceMode = 'default' | 'learner';
+
+export interface RoleAwareNavSession {
+  readonly roles: readonly string[];
+  readonly memberships?: readonly RoleAwareNavMembership[];
+  readonly workspaceMode?: AppShellWorkspaceMode;
+}
+
+const WorkspaceSessionNavContext = createContext<RoleAwareNavSession | null>(
+  null,
+);
+
+export function WorkspaceSessionNavProvider({
+  roles,
+  memberships,
+  workspaceMode = 'default',
+  children,
+}: {
+  readonly roles: readonly string[];
+  readonly memberships?: readonly RoleAwareNavMembership[];
+  readonly workspaceMode?: AppShellWorkspaceMode;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <WorkspaceSessionNavContext.Provider
+      value={{ roles, memberships, workspaceMode }}
+    >
+      {children}
+    </WorkspaceSessionNavContext.Provider>
+  );
+}
+
+const INSTITUTION_NAV_ROLES = new Set([
+  'teacher',
+  'student',
+  'institution_member',
+  'institution_admin',
+  'institution_staff',
+]);
+
+/**
+ * Builds role-aware workspace navigation from server-verified session roles & memberships.
+ * Server route/API guards remain the sole authorization security authority.
+ */
+export function buildRoleAwareWorkspaceNav(
+  session: RoleAwareNavSession,
+  activePath?: string,
+): AppShellNavItem[] {
+  const items: AppShellNavItem[] = [
+    {
+      href: '/app',
+      label: 'Personal Learner',
+      shortLabel: 'LN',
+      active: activePath === '/app',
+    },
+    {
+      href: '/app/account',
+      label: 'Account & Preferences',
+      shortLabel: 'AC',
+      active: activePath === '/app/account',
+    },
+  ];
+
+  const hasInstitutionRole = session.roles.some((role) =>
+    INSTITUTION_NAV_ROLES.has(role),
+  );
+  const hasActiveMembership =
+    session.memberships === undefined
+      ? true
+      : session.memberships.some(
+          (membership) => membership.membershipStatus === 'active',
+        );
+
+  if (hasInstitutionRole && hasActiveMembership) {
+    items.push({
+      href: '/institution',
+      label: 'Institution Workspace',
+      shortLabel: 'IN',
+      active: activePath === '/institution',
+    });
+  }
+
+  if (session.roles.includes('creator')) {
+    items.push({
+      href: '/creator',
+      label: 'Creator Studio',
+      shortLabel: 'CR',
+      active: activePath === '/creator',
+    });
+  }
+
+  if (session.roles.includes('platform_admin')) {
+    items.push({
+      href: '/admin',
+      label: 'Platform Admin',
+      shortLabel: 'AD',
+      active: activePath === '/admin',
+    });
+  }
+
+  items.push({
+    href: '/theme',
+    label: 'Theme Studio',
+    shortLabel: 'TH',
+    active: activePath === '/theme',
+  });
+
+  return items;
+}
+
+/**
+ * Builds learner workspace navigation including personal sub-views (/app/goals,
+ * /app/bookmarks, /app/history) while preserving role-aware cross-workspace links.
+ */
+export function buildLearnerWorkspaceNav(
+  session: RoleAwareNavSession,
+  activePath?: string,
+): AppShellNavItem[] {
+  const baseItems = buildRoleAwareWorkspaceNav(session, activePath).filter(
+    (item) => item.href !== '/app' && item.href !== '/app/account',
+  );
+
+  return [
+    {
+      href: '/app',
+      label: 'Learner Overview',
+      shortLabel: 'OV',
+      active: activePath === '/app',
+    },
+    {
+      href: '/app/goals',
+      label: 'Personal Goals',
+      shortLabel: 'GL',
+      active: activePath === '/app/goals',
+    },
+    {
+      href: '/app/bookmarks',
+      label: 'Bookmarks',
+      shortLabel: 'BM',
+      active: activePath === '/app/bookmarks',
+    },
+    {
+      href: '/app/history',
+      label: 'Practice History',
+      shortLabel: 'HI',
+      active: activePath === '/app/history',
+    },
+    {
+      href: '/app/account',
+      label: 'Account & Preferences',
+      shortLabel: 'AC',
+      active: activePath === '/app/account',
+    },
+    ...baseItems,
+  ];
+}
+
 export interface AppShellProps {
-  readonly navItems: readonly AppShellNavItem[];
+  readonly navItems?: readonly AppShellNavItem[];
+  readonly sessionNav?: RoleAwareNavSession;
+  readonly workspaceMode?: AppShellWorkspaceMode;
+  readonly activePath?: string;
   readonly headerActions?: ReactNode;
   readonly contextLabel?: string;
   readonly navLabel?: string;
@@ -29,6 +195,9 @@ export interface AppShellProps {
 
 export function AppShell({
   navItems,
+  sessionNav,
+  workspaceMode,
+  activePath,
   headerActions,
   contextLabel,
   navLabel = 'Primary navigation',
@@ -40,6 +209,23 @@ export function AppShell({
 }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const contextSession = useContext(WorkspaceSessionNavContext);
+  const pathname = usePathname();
+
+  const effectiveSession = sessionNav ?? contextSession;
+  const effectiveWorkspaceMode =
+    workspaceMode ??
+    sessionNav?.workspaceMode ??
+    contextSession?.workspaceMode ??
+    'default';
+  const resolvedActivePath = activePath ?? pathname ?? undefined;
+  const resolvedNavItems: readonly AppShellNavItem[] =
+    navItems ??
+    (effectiveSession
+      ? effectiveWorkspaceMode === 'learner'
+        ? buildLearnerWorkspaceNav(effectiveSession, resolvedActivePath)
+        : buildRoleAwareWorkspaceNav(effectiveSession, resolvedActivePath)
+      : []);
 
   const shouldShowSkipLink = showSkipLink ?? mainTag === 'main';
   const MainContainer = mainTag;
@@ -110,7 +296,7 @@ export function AppShell({
           )}
         >
           <nav aria-label={navLabel} className="flex flex-1 flex-col gap-1 p-3">
-            {navItems.map((item) => {
+            {resolvedNavItems.map((item) => {
               const shortText =
                 item.shortLabel ?? item.label.slice(0, 2).toUpperCase();
               return (
@@ -164,7 +350,7 @@ export function AppShell({
         description={contextLabel ?? 'Choose a destination'}
       >
         <nav aria-label={`${navLabel} mobile`} className="flex flex-col gap-1">
-          {navItems.map((item) => (
+          {resolvedNavItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}

@@ -48,6 +48,7 @@ const serverOnlyEnvSchema = z.object({
   GOOGLE_CALENDAR_CLIENT_ID: optionalSecretString,
   GOOGLE_CALENDAR_CLIENT_SECRET: optionalSecretString,
   GOOGLE_CALENDAR_REDIRECT_URI: optionalHttpUrl,
+  ENABLE_GUARDIAN_SUPERVISION: optionalSecretString,
 });
 
 export const serverEnvSchema = publicEnvSchema.merge(serverOnlyEnvSchema);
@@ -99,6 +100,7 @@ export function parseServerEnv(
     GOOGLE_CALENDAR_CLIENT_ID: raw.GOOGLE_CALENDAR_CLIENT_ID,
     GOOGLE_CALENDAR_CLIENT_SECRET: raw.GOOGLE_CALENDAR_CLIENT_SECRET,
     GOOGLE_CALENDAR_REDIRECT_URI: raw.GOOGLE_CALENDAR_REDIRECT_URI,
+    ENABLE_GUARDIAN_SUPERVISION: raw.ENABLE_GUARDIAN_SUPERVISION,
   });
 }
 
@@ -130,4 +132,18 @@ export function getFirebaseAdminConfig(
     clientEmail,
     privateKey: rawPrivateKey.replaceAll('\\n', '\n'),
   };
+}
+
+/**
+ * Mandatory ADR-0008 pre-release legal gate feature flag.
+ * Defaults to `false` in every environment unless explicitly set to `"true"` or `"1"`.
+ */
+export function isGuardianSupervisionEnabled(
+  rawValue: string | undefined = process.env.ENABLE_GUARDIAN_SUPERVISION,
+): boolean {
+  if (!rawValue) {
+    return false;
+  }
+  const normalized = rawValue.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
 }

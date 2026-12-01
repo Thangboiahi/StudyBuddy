@@ -34,6 +34,8 @@ export interface ThemePreferenceV1 {
   readonly updatedAt: string;
 }
 
+export type ThemePreferenceDocument = ThemePreferenceV1;
+
 export interface RgbColor {
   readonly r: number;
   readonly g: number;
