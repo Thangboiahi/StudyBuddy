@@ -9,8 +9,10 @@ import type {
   PersonalBookmark,
   PersonalFocusItem,
   PersonalGoal,
+  PersonalNote,
   PersonalPracticeSession,
   UpdatePersonalGoalPatch,
+  UpsertPersonalNoteInput,
 } from './types';
 
 export const defaultLearnerWorkspaceRepository: LearnerWorkspaceRepository =
@@ -105,3 +107,27 @@ export async function loadLearnerPracticeHistory(
 ): Promise<PersonalPracticeSession[]> {
   return repository.listPracticeHistory(userId);
 }
+
+export async function loadLearnerNotes(
+  userId: string,
+  repository: LearnerWorkspaceRepository = getActiveLearnerWorkspaceRepository(),
+): Promise<PersonalNote[]> {
+  return repository.listNotes(userId);
+}
+
+export async function saveLearnerNote(
+  userId: string,
+  input: UpsertPersonalNoteInput,
+  repository: LearnerWorkspaceRepository = getActiveLearnerWorkspaceRepository(),
+): Promise<PersonalNote> {
+  return repository.upsertNote(userId, input);
+}
+
+export async function deleteLearnerNote(
+  userId: string,
+  noteId: string,
+  repository: LearnerWorkspaceRepository = getActiveLearnerWorkspaceRepository(),
+): Promise<boolean> {
+  return repository.deleteNote(userId, noteId);
+}
+

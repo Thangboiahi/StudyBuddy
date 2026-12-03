@@ -3,6 +3,7 @@ import {
   assertValidBookmarkInput,
   assertValidGoalInput,
   assertValidGoalPatch,
+  assertValidNoteInput,
   assertValidWorkspaceId,
   type AddPersonalBookmarkInput,
   type AddPersonalGoalInput,
@@ -14,8 +15,10 @@ import {
   type PersonalDeadlineItem,
   type PersonalFocusItem,
   type PersonalGoal,
+  type PersonalNote,
   type PersonalPracticeSession,
   type UpdatePersonalGoalPatch,
+  type UpsertPersonalNoteInput,
 } from './types';
 
 interface UserWorkspaceBucket {
@@ -25,6 +28,7 @@ interface UserWorkspaceBucket {
   recentActivity: PersonalActivityEntry[];
   bookmarks: PersonalBookmark[];
   practiceHistory: PersonalPracticeSession[];
+  notes: PersonalNote[];
   isStarterTemplate: boolean;
 }
 
@@ -52,6 +56,10 @@ function clonePracticeSession(
   session: PersonalPracticeSession,
 ): PersonalPracticeSession {
   return { ...session };
+}
+
+function cloneNote(note: PersonalNote): PersonalNote {
+  return { ...note };
 }
 
 export function buildStarterWorkspaceSeed(
@@ -229,6 +237,28 @@ export function buildStarterWorkspaceSeed(
         durationMinutes: 18,
       },
     ],
+    notes: [
+      {
+        id: 'starter-note-retrieval',
+        schemaVersion: 1,
+        workspaceScope: 'personal',
+        ownerUserId: userId,
+        title: 'Active recall vs passive re-reading',
+        topicTag: 'Study Methods',
+        body: 'Retrieval practice produces far stronger retention than highlighting or re-reading. Test yourself before checking the notes.',
+        updatedAt: oneDayAgoIso,
+      },
+      {
+        id: 'starter-note-calculus',
+        schemaVersion: 1,
+        workspaceScope: 'personal',
+        ownerUserId: userId,
+        title: 'Fundamental Theorem of Calculus cheat sheet',
+        topicTag: 'Mathematics',
+        body: 'Part 1: If f is continuous, F(x) = int_a^x f(t)dt is continuous and differentiable with F\'(x) = f(x). Part 2: int_a^b f(x)dx = F(b) - F(a).',
+        updatedAt: twoDaysAgoIso,
+      },
+    ],
   };
 }
 
@@ -244,6 +274,7 @@ export class MemoryLearnerWorkspaceRepository
   private goalCounter = 0;
   private activityCounter = 0;
   private bookmarkCounter = 0;
+  private noteCounter = 0;
 
   isConfigured(): boolean {
     return true;
@@ -254,6 +285,7 @@ export class MemoryLearnerWorkspaceRepository
     this.goalCounter = 0;
     this.activityCounter = 0;
     this.bookmarkCounter = 0;
+    this.noteCounter = 0;
   }
 
   seedUserWorkspace(
@@ -293,6 +325,12 @@ export class MemoryLearnerWorkspaceRepository
         ownerUserId: safeUserId,
       })),
       practiceHistory: (partial.practiceHistory ?? []).map((item) => ({
+        ...item,
+        schemaVersion: 1,
+        workspaceScope: 'personal',
+        ownerUserId: safeUserId,
+      })),
+      notes: (partial.notes ?? []).map((item) => ({
         ...item,
         schemaVersion: 1,
         workspaceScope: 'personal',
@@ -653,4 +691,125 @@ export class MemoryLearnerWorkspaceRepository
       .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
       .map(clonePracticeSession);
   }
+
+  async listNotes(userId: string): Promise<PersonalNote[]> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const bucket = this.getOrSeedBucket(safeUserId);
+
+    return bucket.notes
+      .filter(
+        (note) =>
+          note.ownerUserId === safeUserId &&
+          note.workspaceScope === 'personal',
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map(cloneNote);
+  }
+
+  async upsertNote(
+    userId: string,
+    input: UpsertPersonalNoteInput,
+  ): Promise<PersonalNote> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const validInput = assertValidNoteInput(input);
+    const bucket = this.getOrSeedBucket(safeUserId);
+    const now = new Date().toISOString();
+
+    if (validInput.id) {
+      const index = bucket.notes.findIndex(
+        (note) =>
+          note.id === validInput.id &&
+          note.ownerUserId === safeUserId &&
+          note.workspaceScope === 'personal',
+      );
+
+      if (index !== -1) {
+        const existing = bucket.notes[index];
+        if (existing) {
+          const updated: PersonalNote = {
+            ...existing,
+            title: validInput.title,
+            topicTag: validInput.topicTag,
+            body: validInput.body,
+            updatedAt: now,
+          };
+
+          bucket.notes[index] = updated;
+          bucket.isStarterTemplate = false;
+
+          this.recordActivity(
+            bucket,
+            safeUserId,
+            `Updated personal note: ${updated.title}`,
+            'plan',
+            now,
+          );
+
+          return cloneNote(updated);
+        }
+      }
+    }
+
+    this.noteCounter += 1;
+    const noteId = `note-${this.noteCounter}`;
+
+    const newNote: PersonalNote = {
+      id: noteId,
+      schemaVersion: 1,
+      workspaceScope: 'personal',
+      ownerUserId: safeUserId,
+      title: validInput.title,
+      topicTag: validInput.topicTag,
+      body: validInput.body,
+      updatedAt: now,
+    };
+
+    bucket.notes.unshift(newNote);
+    bucket.isStarterTemplate = false;
+
+    this.recordActivity(
+      bucket,
+      safeUserId,
+      `Saved personal note: ${newNote.title}`,
+      'plan',
+      now,
+    );
+
+    return cloneNote(newNote);
+  }
+
+  async deleteNote(userId: string, noteId: string): Promise<boolean> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const safeNoteId = assertValidWorkspaceId(noteId, 'noteId');
+    const bucket = this.buckets.get(safeUserId);
+    if (!bucket) {
+      return false;
+    }
+
+    const index = bucket.notes.findIndex(
+      (note) =>
+        note.id === safeNoteId &&
+        note.ownerUserId === safeUserId &&
+        note.workspaceScope === 'personal',
+    );
+    if (index === -1) {
+      return false;
+    }
+
+    const [removed] = bucket.notes.splice(index, 1);
+    bucket.isStarterTemplate = false;
+
+    if (removed) {
+      this.recordActivity(
+        bucket,
+        safeUserId,
+        `Removed personal note: ${removed.title}`,
+        'plan',
+        new Date().toISOString(),
+      );
+    }
+
+    return true;
+  }
 }
+

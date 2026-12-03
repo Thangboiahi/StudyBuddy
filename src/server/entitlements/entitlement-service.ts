@@ -64,6 +64,18 @@ export async function evaluateAccess(
     };
   }
 
+  // 2b. Authenticated public_free attempt/adopt access (no paid grant required for public_free resources)
+  if (
+    input.resourceVisibility === 'public_free' &&
+    (input.action === 'attempt' || input.action === 'adopt') &&
+    !input.tenantId
+  ) {
+    return {
+      allowed: true,
+      reasonCode: 'GRANTED_PUBLIC_FREE',
+    };
+  }
+
   // 3. Direct personal owner access (when not scoped to an institutional tenant)
   if (
     input.resourceOwnerUserId &&

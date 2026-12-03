@@ -1,0 +1,259 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Study Buddy Developer Platform & Public REST API",
+    "version": "1.0.0",
+    "summary": "Versioned /api/v1/* REST API for OAuth 2.0 token exchange, syllabuses, study plans, tests, test attempts, results, analytics, and HMAC-SHA256 signed webhooks.",
+    "description": "Machine-readable OpenAPI 3.1.0 contract for Study Buddy v1 Public REST APIs. Enforces restricted non-admin OAuth 2.0 scopes, PKCE S256, per-app fixed-window rate limiting, Idempotency-Key replay protection, and zero pre-release exam answer-key leakage."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Versioned Public REST API v1 base path"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sb_{test|live}_at_<hex>",
+        "description": "Short-lived OAuth 2.0 Bearer access token minted via POST /api/v1/oauth/token (TTL <= 3600s)."
+      },
+      "oauth2ClientCredentials": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "/api/v1/oauth/token",
+            "scopes": {
+              "syllabuses:read": "Read public and entitled syllabuses and curriculum trees.",
+              "study-plans:read": "Read personal study plan instances and source study plans.",
+              "study-plans:create": "Create or adopt personal study plan instances.",
+              "study-plans:update": "Update personal study plan schedules without mutating source plans.",
+              "tests:read": "Read published tests and candidate-safe test previews.",
+              "tests:create": "Create assessment test drafts.",
+              "tests:publish": "Publish immutable point-in-time test snapshots.",
+              "attempts:read": "Read test attempt status, server timers, and saved responses.",
+              "attempts:create": "Enter waiting lobby, start attempts, save answers, and submit idempotently.",
+              "results:read": "Read candidate-safe evaluation results (zero pre-release leakage).",
+              "analytics:read": "Read personal Planner-Assessment learning loop and mastery analytics.",
+              "assignments:read": "Read targeted institutional assignments within authorized tenant scope.",
+              "webhooks:manage": "Register HTTPS webhook endpoints and inspect signed event deliveries."
+            }
+          }
+        }
+      },
+      "oauth2AuthCodePkce": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/app/developers",
+            "tokenUrl": "/api/v1/oauth/token",
+            "scopes": {
+              "syllabuses:read": "Read public and entitled syllabuses and curriculum trees.",
+              "study-plans:read": "Read personal study plan instances and source study plans.",
+              "study-plans:create": "Create or adopt personal study plan instances.",
+              "study-plans:update": "Update personal study plan schedules without mutating source plans.",
+              "tests:read": "Read published tests and candidate-safe test previews.",
+              "tests:create": "Create assessment test drafts.",
+              "tests:publish": "Publish immutable point-in-time test snapshots.",
+              "attempts:read": "Read test attempt status, server timers, and saved responses.",
+              "attempts:create": "Enter waiting lobby, start attempts, save answers, and submit idempotently.",
+              "results:read": "Read candidate-safe evaluation results (zero pre-release leakage).",
+              "analytics:read": "Read personal Planner-Assessment learning loop and mastery analytics.",
+              "assignments:read": "Read targeted institutional assignments within authorized tenant scope.",
+              "webhooks:manage": "Register HTTPS webhook endpoints and inspect signed event deliveries."
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "IdempotencyKeyHeader": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Idempotency key (1-256 chars) for safe mutation retries. Replays with identical canonical JSON payload return the cached response; mismatched payloads return 409 IDEMPOTENCY_CONFLICT.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "headers": {
+      "XRateLimitRemaining": {
+        "description": "Remaining requests allowed in the current 1-minute fixed window for this developer application.",
+        "schema": { "type": "integer", "minimum": 0 }
+      },
+      "XRateLimitReset": {
+        "description": "ISO-8601 UTC timestamp when the current 1-minute rate-limit window resets.",
+        "schema": { "type": "string", "format": "date-time" }
+      },
+      "RetryAfter": {
+        "description": "Seconds until the current rate-limit window resets (returned on 429 responses).",
+        "schema": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "schemas": {
+      "ApiErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_JSON",
+                  "VALIDATION_ERROR",
+                  "INVALID_SCOPE",
+                  "INSUFFICIENT_SCOPE",
+                  "UNAUTHORIZED",
+                  "FORBIDDEN",
+                  "NOT_FOUND",
+                  "CONFLICT",
+                  "TOKEN_EXPIRED",
+                  "TOKEN_REVOKED",
+                  "APP_SUSPENDED",
+                  "CODE_EXPIRED",
+                  "CODE_ALREADY_USED",
+                  "INVALID_PKCE",
+                  "RATE_LIMIT_EXCEEDED",
+                  "QUOTA_EXCEEDED",
+                  "IDEMPOTENCY_CONFLICT",
+                  "WEBHOOK_SIGNATURE_INVALID",
+                  "PERSISTENCE_NOT_CONFIGURED",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": { "type": "string" },
+              "details": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "DeveloperScope": {
+        "type": "string",
+        "enum": [
+          "syllabuses:read",
+          "study-plans:read",
+          "study-plans:create",
+          "study-plans:update",
+          "tests:read",
+          "tests:create",
+          "tests:publish",
+          "attempts:read",
+          "attempts:create",
+          "results:read",
+          "analytics:read",
+          "assignments:read",
+          "webhooks:manage"
+        ]
+      },
+      "DeveloperPlanTier": {
+        "type": "string",
+        "enum": [
+          "developer_free",
+          "developer_pro",
+          "institution",
+          "enterprise",
+          "pay_as_you_go"
+        ]
+      },
+      "DeveloperEnvironment": {
+        "type": "string",
+        "enum": ["sandbox", "production"]
+      },
+      "WebhookEventName": {
+        "type": "string",
+        "enum": [
+          "test_attempt.submitted",
+          "evaluation.result.released",
+          "study_plan.milestone.completed",
+          "institution.assignment.published",
+          "institution.assignment.completed"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/openapi": {
+      "get": {
+        "operationId": "getOpenApiV1Spec",
+        "summary": "Retrieve OpenAPI 3.1.0 machine-readable specification"
+      }
+    },
+    "/api/v1/oauth/token": {
+      "post": {
+        "operationId": "exchangeOAuthToken",
+        "summary": "Exchange client_credentials or authorization_code + PKCE (S256) for a short-lived Bearer access token"
+      }
+    },
+    "/api/v1/syllabuses": {
+      "get": {
+        "operationId": "listSyllabuses",
+        "summary": "List or inspect syllabuses within caller scope"
+      }
+    },
+    "/api/v1/study-plans": {
+      "get": {
+        "operationId": "listStudyPlans",
+        "summary": "List personal study plan instances and accessible source study plans"
+      },
+      "post": {
+        "operationId": "createOrAdoptStudyPlan",
+        "summary": "Create a personal study plan instance or adopt a source study plan"
+      }
+    },
+    "/api/v1/tests": {
+      "get": {
+        "operationId": "listOrGetTests",
+        "summary": "List accessible tests or get a candidate-safe published test snapshot preview"
+      },
+      "post": {
+        "operationId": "createOrPublishTest",
+        "summary": "Create an assessment test draft or publish an immutable point-in-time test snapshot"
+      }
+    },
+    "/api/v1/test-attempts": {
+      "get": {
+        "operationId": "listOrGetTestAttempts",
+        "summary": "List caller test attempts or retrieve a candidate-safe attempt view"
+      },
+      "post": {
+        "operationId": "mutateTestAttempt",
+        "summary": "Start a test attempt, save an answer, or submit an attempt idempotently"
+      }
+    },
+    "/api/v1/results": {
+      "get": {
+        "operationId": "getCandidateResult",
+        "summary": "Retrieve candidate-safe evaluation result for an attempt (zero pre-release leakage)"
+      }
+    },
+    "/api/v1/analytics": {
+      "get": {
+        "operationId": "getLearnerAnalyticsSummary",
+        "summary": "Retrieve personal Planner-Assessment learning loop summary"
+      }
+    },
+    "/api/v1/webhooks": {
+      "get": {
+        "operationId": "listWebhooksAndDeliveries",
+        "summary": "List registered webhook endpoints and recent deliveries"
+      },
+      "post": {
+        "operationId": "registerOrTestWebhook",
+        "summary": "Register an HTTPS webhook endpoint or enqueue a signed sandbox test event"
+      }
+    }
+  }
+}

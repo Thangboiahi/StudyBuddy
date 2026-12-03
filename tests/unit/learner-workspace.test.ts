@@ -24,12 +24,18 @@ import {
   POST as goalsPost,
 } from '@/app/api/workspace/learner/goals/route';
 import { GET as historyGet } from '@/app/api/workspace/learner/history/route';
+import {
+  DELETE as notesDelete,
+  GET as notesGet,
+  POST as notesPost,
+} from '@/app/api/workspace/learner/notes/route';
 import { buildLearnerWorkspaceNav } from '@/components/layout/AppShell';
 import { ToastProvider } from '@/components/ui/Toast';
 import { LearnerBookmarksView } from '@/components/workspace/LearnerBookmarksView';
 import { LearnerDashboardView } from '@/components/workspace/LearnerDashboardView';
 import { LearnerGoalsView } from '@/components/workspace/LearnerGoalsView';
 import { LearnerHistoryView } from '@/components/workspace/LearnerHistoryView';
+import { LearnerNotesView } from '@/components/workspace/LearnerNotesView';
 import {
   buildUserAccessSnapshot,
   setAccessRepositoryForTesting,
@@ -47,10 +53,13 @@ import {
   createLearnerGoal,
   deleteLearnerBookmark,
   deleteLearnerGoal,
+  deleteLearnerNote,
   loadLearnerBookmarks,
   loadLearnerDashboard,
   loadLearnerGoals,
+  loadLearnerNotes,
   loadLearnerPracticeHistory,
+  saveLearnerNote,
   setLearnerWorkspaceRepositoryForTesting,
   toggleLearnerFocusItem,
   updateLearnerGoal,
@@ -59,6 +68,7 @@ import { MemoryLearnerWorkspaceRepository } from '@/server/learner-workspace/mem
 import {
   LearnerWorkspaceError,
   LearnerWorkspaceRepositoryError,
+  type PersonalNote,
 } from '@/server/learner-workspace/types';
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '@/server/security/csrf';
 
@@ -284,6 +294,19 @@ describe('Personal learner workspace repository & service (src/server/learner-wo
         title: 'Test Goal',
         targetLabel: 'Weekly',
       }),
+    ).rejects.toMatchObject({ code: 'PERSISTENCE_NOT_CONFIGURED' });
+    await expect(firestoreRepo.listNotes('user-1')).rejects.toMatchObject({
+      code: 'PERSISTENCE_NOT_CONFIGURED',
+    });
+    await expect(
+      firestoreRepo.upsertNote('user-1', {
+        title: 'Test Note',
+        topicTag: 'General',
+        body: 'Body text',
+      }),
+    ).rejects.toMatchObject({ code: 'PERSISTENCE_NOT_CONFIGURED' });
+    await expect(
+      firestoreRepo.deleteNote('user-1', 'note-1'),
     ).rejects.toMatchObject({ code: 'PERSISTENCE_NOT_CONFIGURED' });
   });
 });
@@ -1051,8 +1074,29 @@ describe('P3-02 Personal goals CRUD, bookmarks & practice history isolation', ()
     expect(navItems.map((item) => item.href)).toEqual([
       '/app',
       '/app/goals',
+      '/app/planner',
+      '/app/syllabus',
+      '/app/resources',
+      '/app/prompt-studio',
+      '/app/imports',
+      '/app/question-bank',
+      '/app/tests',
+      '/app/exams',
+      '/app/results',
+      '/app/progress',
+      '/app/discover',
+      '/app/creator',
+      '/app/checkout',
+      '/app/creator/payouts',
+      '/app/institutions',
+      '/app/assignments',
+      '/app/developers',
+      '/app/integrations',
+      '/app/live',
+      '/app/platform-ops',
       '/app/bookmarks',
       '/app/history',
+      '/app/notes',
       '/app/account',
       '/creator',
       '/theme',
@@ -1168,4 +1212,377 @@ describe('P3-02 Personal goals CRUD, bookmarks & practice history isolation', ()
       'No personal practice history recorded yet',
     );
   });
+
+  it('buildLearnerWorkspaceNav includes /app/notes with Study Notes label', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/notes',
+    );
+    const notesItem = nav.find((item) => item.href === '/app/notes');
+    expect(notesItem).toBeDefined();
+    expect(notesItem?.label).toBe('Study Notes');
+    expect(notesItem?.shortLabel).toBe('NT');
+    expect(notesItem?.active).toBe(true);
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/checkout and /app/creator/payouts', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/checkout',
+    );
+    const checkoutItem = nav.find((item) => item.href === '/app/checkout');
+    expect(checkoutItem).toBeDefined();
+    expect(checkoutItem?.label).toBe('Checkout & Plans');
+    expect(checkoutItem?.shortLabel).toBe('CO');
+    expect(checkoutItem?.active).toBe(true);
+
+    const payoutsItem = nav.find((item) => item.href === '/app/creator/payouts');
+    expect(payoutsItem).toBeDefined();
+    expect(payoutsItem?.label).toBe('Creator Payouts');
+    expect(payoutsItem?.shortLabel).toBe('PY');
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/institutions and /app/assignments', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/institutions',
+    );
+    const instItem = nav.find((item) => item.href === '/app/institutions');
+    expect(instItem).toBeDefined();
+    expect(instItem?.label).toBe('Institutions');
+    expect(instItem?.shortLabel).toBe('IN');
+    expect(instItem?.active).toBe(true);
+
+    const assignmentsItem = nav.find((item) => item.href === '/app/assignments');
+    expect(assignmentsItem).toBeDefined();
+    expect(assignmentsItem?.label).toBe('Assignments');
+    expect(assignmentsItem?.shortLabel).toBe('AS');
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/developers Developer Portal entry', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/developers',
+    );
+    const devItem = nav.find((item) => item.href === '/app/developers');
+    expect(devItem).toBeDefined();
+    expect(devItem?.label).toBe('Developer Portal');
+    expect(devItem?.shortLabel).toBe('DV');
+    expect(devItem?.active).toBe(true);
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/integrations Partner Integrations entry', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/integrations',
+    );
+    const igItem = nav.find((item) => item.href === '/app/integrations');
+    expect(igItem).toBeDefined();
+    expect(igItem?.label).toBe('Partner Integrations');
+    expect(igItem?.shortLabel).toBe('IG');
+    expect(igItem?.active).toBe(true);
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/live Live Learning entry', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/live',
+    );
+    const liveItem = nav.find((item) => item.href === '/app/live');
+    expect(liveItem).toBeDefined();
+    expect(liveItem?.label).toBe('Live Learning');
+    expect(liveItem?.shortLabel).toBe('LV');
+    expect(liveItem?.active).toBe(true);
+  });
+
+  it('buildLearnerWorkspaceNav includes /app/platform-ops Platform Ops entry', () => {
+    const nav = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'] },
+      '/app/platform-ops',
+    );
+    const opsItem = nav.find((item) => item.href === '/app/platform-ops');
+    expect(opsItem).toBeDefined();
+    expect(opsItem?.label).toBe('Platform Ops');
+    expect(opsItem?.shortLabel).toBe('PO');
+    expect(opsItem?.active).toBe(true);
+  });
 });
+
+describe('Personal study notes domain and repository isolation', () => {
+  it('manages personal notes CRUD and guarantees strict cross-user isolation', async () => {
+    const repo = new MemoryLearnerWorkspaceRepository();
+
+    // Starter seed contains 2 default notes
+    const starterNotes = await loadLearnerNotes('user-1', repo);
+    expect(starterNotes.length).toBe(2);
+    expect(starterNotes.every((n) => n.ownerUserId === 'user-1')).toBe(true);
+    expect(starterNotes.every((n) => n.workspaceScope === 'personal')).toBe(true);
+
+    // Create a new note
+    const created = await saveLearnerNote(
+      'user-1',
+      {
+        title: 'Fourier Transform Intuition',
+        topicTag: 'Signal Processing',
+        body: 'Decomposing arbitrary waveforms into orthogonal sinusoidal bases.',
+      },
+      repo,
+    );
+    expect(created.id).toBeDefined();
+    expect(created.ownerUserId).toBe('user-1');
+    expect(created.workspaceScope).toBe('personal');
+    expect(created.title).toBe('Fourier Transform Intuition');
+
+    // Update note
+    const updated = await saveLearnerNote(
+      'user-1',
+      {
+        id: created.id,
+        title: 'Fourier Transform & Fast FFT',
+        topicTag: 'Signal Processing',
+        body: 'O(N log N) divide-and-conquer implementation notes.',
+      },
+      repo,
+    );
+    expect(updated.id).toBe(created.id);
+    expect(updated.title).toBe('Fourier Transform & Fast FFT');
+    expect(updated.body).toContain('O(N log N)');
+
+    // Cross-user isolation: user-2 cannot see or modify user-1's note
+    const user2Notes = await loadLearnerNotes('user-2', repo);
+    expect(user2Notes.some((n) => n.id === created.id)).toBe(false);
+
+    // user-2 trying to update user-1's note does not overwrite it
+    const user2Attempt = await saveLearnerNote(
+      'user-2',
+      {
+        id: created.id,
+        title: 'Malicious Overwrite Attempt',
+        topicTag: 'Hacking',
+        body: 'Should not overwrite user-1 note.',
+      },
+      repo,
+    );
+    // user-2 gets their own note or separate id, user-1 note is unchanged
+    expect(user2Attempt.ownerUserId).toBe('user-2');
+    const user1NotesAfter = await loadLearnerNotes('user-1', repo);
+    const user1Note = user1NotesAfter.find((n) => n.id === created.id);
+    expect(user1Note?.title).toBe('Fourier Transform & Fast FFT');
+
+    // user-2 cannot delete user-1's note
+    const user2Deleted = await deleteLearnerNote('user-2', created.id, repo);
+    expect(user2Deleted).toBe(false);
+
+    // user-1 can delete their own note
+    const user1Deleted = await deleteLearnerNote('user-1', created.id, repo);
+    expect(user1Deleted).toBe(true);
+
+    const user1FinalNotes = await loadLearnerNotes('user-1', repo);
+    expect(user1FinalNotes.some((n) => n.id === created.id)).toBe(false);
+  });
+});
+
+describe('Personal study notes API routes (/api/workspace/learner/notes)', () => {
+  it('enforces authentication, CSRF, validation, and no-store on notes endpoints', async () => {
+    setSessionServiceForTesting(createSessionService(createSessionAdapter()));
+    const repo = new MemoryLearnerWorkspaceRepository();
+    setLearnerWorkspaceRepositoryForTesting(repo);
+
+    // 1. GET unauthenticated -> 401
+    const unauthGet = await notesGet(
+      new Request('http://localhost:3000/api/workspace/learner/notes'),
+    );
+    expect(unauthGet.status).toBe(401);
+    expect(unauthGet.headers.get('cache-control')).toBe('no-store');
+
+    // 2. GET authenticated -> 200
+    const authGet = await notesGet(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        headers: {
+          cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+        },
+      }),
+    );
+    expect(authGet.status).toBe(200);
+    expect(authGet.headers.get('cache-control')).toBe('no-store');
+    const getBody = (await authGet.json()) as { notes: PersonalNote[] };
+    expect(getBody.notes.length).toBeGreaterThan(0);
+
+    // 3. POST unauthenticated -> 401
+    const unauthPost = await notesPost(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost:3000',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: 'Unauth Note',
+          topicTag: 'Test',
+          body: 'Content',
+        }),
+      }),
+    );
+    expect(unauthPost.status).toBe(401);
+
+    // 4. POST missing CSRF -> 403
+    const noCsrfPost = await notesPost(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        method: 'POST',
+        headers: {
+          cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: 'No CSRF Note',
+          topicTag: 'Test',
+          body: 'Content',
+        }),
+      }),
+    );
+    expect(noCsrfPost.status).toBe(403);
+
+    // 5. POST invalid payload -> 400
+    const badInputPost = await notesPost(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost:3000',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: '',
+          topicTag: 'Valid Topic',
+          body: 'Valid body',
+        }),
+      }),
+    );
+    expect(badInputPost.status).toBe(400);
+
+    // 6. POST create note -> 201
+    const createRes = await notesPost(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost:3000',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: 'Discrete Math Axioms',
+          topicTag: 'Discrete Math',
+          body: 'Proof by induction and well-ordering principle notes.',
+        }),
+      }),
+    );
+    expect(createRes.status).toBe(201);
+    expect(createRes.headers.get('cache-control')).toBe('no-store');
+    const createdData = (await createRes.json()) as { note: PersonalNote };
+    const newNoteId = createdData.note.id;
+
+    // 7. POST update note -> 200
+    const updateRes = await notesPost(
+      new Request('http://localhost:3000/api/workspace/learner/notes', {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost:3000',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: newNoteId,
+          title: 'Discrete Math Axioms (Updated)',
+          topicTag: 'Discrete Math',
+          body: 'Added strong induction proof structure.',
+        }),
+      }),
+    );
+    expect(updateRes.status).toBe(200);
+
+    // 8. DELETE cross-user or non-existent note -> 404
+    const notFoundDelete = await notesDelete(
+      new Request(
+        'http://localhost:3000/api/workspace/learner/notes?noteId=non-existent',
+        {
+          method: 'DELETE',
+          headers: {
+            Origin: 'http://localhost:3000',
+            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+            cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          },
+        },
+      ),
+    );
+    expect(notFoundDelete.status).toBe(404);
+
+    // 9. DELETE owned note -> 200
+    const successDelete = await notesDelete(
+      new Request(
+        `http://localhost:3000/api/workspace/learner/notes?noteId=${encodeURIComponent(newNoteId)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Origin: 'http://localhost:3000',
+            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+            cookie: `${SESSION_COOKIE_NAME}=cookie-user-1`,
+          },
+        },
+      ),
+    );
+    expect(successDelete.status).toBe(200);
+    expect(successDelete.headers.get('cache-control')).toBe('no-store');
+  });
+});
+
+describe('LearnerNotesView UI states (populated, empty, zero #hex)', () => {
+  it('renders notes, tags, boundary notice, and zero inline #hex literals', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        { includeViewport: false } as ComponentProps<typeof ToastProvider>,
+        createElement(LearnerNotesView, {
+          initialNotes: [
+            {
+              id: 'n-1',
+              schemaVersion: 1,
+              workspaceScope: 'personal',
+              ownerUserId: 'user-1',
+              title: 'Eigenvalues and Eigenvectors',
+              topicTag: 'Linear Algebra',
+              body: 'det(A - lambda*I) = 0 characterizes characteristic polynomial.',
+              updatedAt: '2026-11-28T01:00:00.000Z',
+            },
+          ],
+          persistenceConfigured: true,
+        }),
+      ),
+    );
+
+    expect(html).toContain('Personal Study Notes');
+    expect(html).toContain('Eigenvalues and Eigenvectors');
+    expect(html).toContain('Linear Algebra');
+    expect(html).toContain('PERSONAL WORKSPACE ONLY');
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+
+    // Empty state
+    const emptyHtml = renderToStaticMarkup(
+      createElement(
+        ToastProvider,
+        { includeViewport: false } as ComponentProps<typeof ToastProvider>,
+        createElement(LearnerNotesView, {
+          initialNotes: [],
+          persistenceConfigured: true,
+        }),
+      ),
+    );
+
+    expect(emptyHtml).toContain('No personal study notes yet');
+    expect(emptyHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+

@@ -1,23 +1,151 @@
 # Current Phase
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Baseline:** 28 November 2026  
-**Active Phase:** Phase 3 — Universal Learner Shell and Personal Workspace ([`PHASES/PHASE_03_LEARNER_WORKSPACE.md`](PHASES/PHASE_03_LEARNER_WORKSPACE.md))  
+**Baseline:** 3 December 2026  
+**Active Phase:** Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness ([`PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)) — **`COMPLETE LOCALLY (P19-01–P19-03 Complete Locally; Phases 0–19 Local Build Closed)`**  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 2 — Core Identity, Roles, Permissions and Account Foundation ([`PHASES/PHASE_02_IDENTITY_AND_SECURITY.md`](PHASES/PHASE_02_IDENTITY_AND_SECURITY.md)) — **COMPLETE LOCALLY (`2026-11-28`, `P2-01`–`P2-06` @ `01da51c`; see [`../progress/PHASE_02_ACCEPTANCE_AUDIT.md`](../progress/PHASE_02_ACCEPTANCE_AUDIT.md))**  
-**Status:** PHASE 3 IN PROGRESS (`phase/03-learner-workspace`) — **`P3-01` (`660724d`) & `P3-02` Complete Locally (`P3-03` Next)**
+**Previous Phase:** Phase 18 — Live Learning Rollout ([`PHASES/PHASE_18_LIVE_LEARNING.md`](PHASES/PHASE_18_LIVE_LEARNING.md)) — **COMPLETE LOCALLY (`2026-12-02`, `P18-01`–`P18-03`; see [`../progress/PHASE_18_ACCEPTANCE_AUDIT.md`](../progress/PHASE_18_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–19 (`P0-01`–`P19-03`) **COMPLETE LOCALLY (`2026-12-03`)** — audited in [`../progress/PHASE_19_ACCEPTANCE_AUDIT.md`](../progress/PHASE_19_ACCEPTANCE_AUDIT.md) and signed off locally in [`../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md). Next step: Owner AI Studio GitHub UI Push Changes, live browser spot-check, and Pre-Production Launch Gate provisioning (`G-01`–`G-06`; live verdict remains fail-closed `NO_GO` until external gates are satisfied).
 
 ## Active Phase Objective
 
-Build the responsive universal learner dashboard, personal learning workspace foundations (`/app`, `/app/goals`, `/app/bookmarks`, `/app/history`), personal preferences/notification settings, and personal data workflows operating completely independently of institutional membership while preserving Phase 2 security, role isolation, entitlement, and redacted audit guarantees.
+Deliver Study Buddy's **Advanced Platform, Analytics, Scale & Release Readiness** capstone phase — fail-closed platform-operator governance (`ADR-0013`), deterministic feature flags & kill switches, regional data residency & universal-account-preserving privacy lifecycle jobs, SLO error budgets, immutable incident timelines, DR backup/restore drills, zero-PII operational analytics, and fail-closed `GO | CONDITIONAL_GO | NO_GO` release readiness verification.
 
-## Phase 3 Task Tracker
+## Phase 19 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P19-01` | Advanced Platform, Analytics, Scale & Release Readiness Core Contracts (`src/server/platform-ops/*`: `platformSloDefinitions`, `platformFeatureFlags`, `dataResidencyPolicies`, `dataLifecycleJobs`, `platformIncidents`, `drDrillRecords`, `releaseReadinessEvaluations`, fail-closed `isPlatformOperator` via `PLATFORM_OPERATOR_USER_IDS`, deterministic SHA-256 feature-flag bucketing & kill switches, regional residency & self-service privacy lifecycle forcing `preserveUniversalPersonalAccount: true` on institutional archives, SLO error-budget/burn-rate calculation, append-only incident timelines, DR drill RPO/RTO validation, non-leaking health probe, zero-PII aggregate analytics, 8-gate fail-closed `evaluateReleaseReadiness`, 8 redacted `"platform.*"` audit events, lazy-env fail-closed `FirestorePlatformOpsRepository`, `ADR-0013`, and `tests/unit/platform-ops.test.ts`) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P19-02` | Platform Ops, Privacy Lifecycle & Release Readiness API Routes (`/api/workspace/platform-ops/{overview,governance,lifecycle}` sharing `_helpers.ts`) & `/app/platform-ops` Workspace UI (`PlatformOpsWorkspaceView`, `platformOpsClientTypes`, `AppShell` + `/app` wiring) + API/SSR integration tests (`tests/unit/platform-ops.test.ts` `9` tests, `tests/unit/learner-workspace.test.ts` `21` tests) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P19-03` | Phase 19 Resilience Tests (`tests/unit/platform-ops.test.ts` `13` tests; `29` test files, `366/366` passing), `PlatformOpsWorkspaceView` resilience hardening, same-ms tie-break fix in `MemoryPlatformOpsRepository`, Phase 19 Acceptance Audit ([`../progress/PHASE_19_ACCEPTANCE_AUDIT.md`](../progress/PHASE_19_ACCEPTANCE_AUDIT.md)) & Final Platform Release Readiness Sign-Off ([`../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)) | **COMPLETE LOCALLY (`2026-12-03`)** |
+
+## Phase 18 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P18-01` | Live Learning Rollout Core Contracts (`src/server/live-learning/*`: `liveSessions`, `liveSessionAttendance`, `liveSessionRecordings`, `liveSessionAttachments`, provider-neutral fail-closed `LiveProviderAdapter`, strict HTTPS/SSRF URL validation, selective institutional targeting never mutating `PersonalPlanInstance.items`, `ADR-0009` `'live_session'` entitlement gating & join-URL/recording isolation, session lifecycle & `maxParticipants` capacity guards, attendance & host-only zero-PII summaries, recording revocation, 7 redacted `"live.*"` audit events, lazy-env fail-closed `FirestoreLiveLearningRepository`, `ADR-0012`, and `tests/unit/live-learning.test.ts`) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P18-02` | Live Learning API Routes (`/api/workspace/live/{sessions,attendance,recordings}` sharing `_helpers.ts`) & `/app/live` Workspace UI (`LiveLearningWorkspaceView`, `liveLearningClientTypes`, `AppShell` + `/app` wiring) + API/SSR integration tests (`tests/unit/live-learning.test.ts` `9` tests, `tests/unit/learner-workspace.test.ts` `20` tests) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P18-03` | Phase 18 Resilience Tests & Phase 18 Acceptance Audit ([`../progress/PHASE_18_ACCEPTANCE_AUDIT.md`](../progress/PHASE_18_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 17 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P17-01` | DD-oodle & Coaching Ecosystem Integrations Core Contracts (`src/server/integrations/*`: `institutionIntegrationConnections`, `partnerSsoStates`, `partnerAccountLinks`, `integrationDistributionDispatches`, `integrationMonitoringEvents`, `institution_admin` & pilot consent guards, single-use hashed SSO handshake & universal account binding without duplicate users, takeover/replay prevention, selective non-broadcast assignment/assessment dispatch preserving `PersonalPlanInstance` schedules, candidate-safe attempt/result flow with zero pre-release leakage, consent-intersected teacher reporting scopes, signed webhook notifications & monitoring summary, cascading token/link/connection revocation preserving personal records, 5 redacted `"integration.*"` audit events, `revokeTokensForAppAndSubject`, fail-closed `FirestoreIntegrationRepository`, and `tests/unit/ddoodle-integrations.test.ts`) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P17-02` | DD-oodle Integration API Routes (`/api/workspace/integrations/{connections,sso,dispatch,reports}`) & `/app/integrations` Portal UI (`IntegrationsPortalView`, `integrationClientTypes`, `AppShell` + `/app` wiring) + API/SSR integration tests (`tests/unit/ddoodle-integrations.test.ts` `9` tests, `tests/unit/learner-workspace.test.ts` `19` tests) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P17-03` | Phase 17 Resilience Tests & Phase 17 Acceptance Audit ([`../progress/PHASE_17_ACCEPTANCE_AUDIT.md`](../progress/PHASE_17_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 16 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P16-01` | Developer Platform & Public REST API Core Contracts (`src/server/developer-platform/*`: `developerApps`, `developerCredentials`, `oauthAuthorizations`, `developerAccessTokens`, `developerWebhooks`, `webhookDeliveries`, `apiIdempotencyKeys`, `developerUsageMeters`, SHA-256 secret/token hashing with one-time plaintext return, restricted 13-scope non-admin allowlist, OAuth 2.0 PKCE `S256` & single-use authorization codes, per-app rate limiting, canonical-hash request idempotency, HMAC-SHA256 signed webhooks with retry/dead-letter lifecycle, 5-unit monthly usage metering, 9 redacted `"developer.*"` audit event types, `ADR-0011`, and `tests/unit/developer-platform.test.ts`) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P16-02` | Versioned `/api/v1/*` Public REST APIs (`/api/v1/{openapi,oauth/token,syllabuses,study-plans,tests,test-attempts,results,analytics,webhooks}`), Authenticated Portal API (`/api/workspace/developers/apps`), Canonical OpenAPI 3.1.0 Contract (`docs/api/openapi-v1.json`), Dependency-Free TypeScript & Python SDKs (`sdk/typescript/*`, `sdk/python/*`), `/app/developers` Portal UI (`DeveloperPortalView`, `developerClientTypes`, `AppShell` + `/app` wiring), and API/SDK/UI unit/integration tests | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P16-03` | Phase 16 Resilience Tests & Phase 16 Acceptance Audit ([`../progress/PHASE_16_ACCEPTANCE_AUDIT.md`](../progress/PHASE_16_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 15 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P15-01` | Institutions & Academic Assignment Engine MVP Core Contracts (`src/server/institutions/*`: `institutions`, `institutionMemberships`, `institutionCohorts`, `academicAssignments`, `assignmentSubmissions`, `institutionDistributions`, `learnerInstitutionConsents`, strict tenant isolation, `membership !== admin`, selective non-broadcast distribution preserving personal `PersonalPlanInstance`, multi-modal assignment submission/evaluation, explicit revocable consent, non-destructive leave, redacted `"institution.*"` audit events, fail-closed `FirestoreInstitutionRepository`, and `tests/unit/institutions-and-assignments.test.ts`) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P15-02` | Institution & Assignment API Routes (`/api/workspace/institutions/{workspaces,assignments,consents}`) + `/app/institutions` & `/app/assignments` UI (`InstitutionWorkspaceView`, `AssignmentsWorkspaceView`, `institutionClientTypes`, `AppShell` + `/app` wiring) + API/SSR integration tests | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P15-03` | Phase 15 Resilience Tests & Phase 15 Acceptance Audit ([`../progress/PHASE_15_ACCEPTANCE_AUDIT.md`](../progress/PHASE_15_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 14 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P14-01` | Commerce, Subscriptions & Creator Monetisation Core Contracts (`src/server/commerce/*`: purchase orders, line items, immutable ledger records, subscription plans, creator payout ledgers, coupon validation, `ADR-0009` entitlement issuance on successful purchase, redacted audit events, and unit tests) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P14-02` | Checkout, Subscription & Creator Payout API Routes (`/api/workspace/commerce/{orders,subscriptions,payouts}`) & UI Workspaces (`/app/checkout`, `/app/creator/payouts`, ledger trail, and API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-02`)** |
+| `P14-03` | Phase 14 Resilience Tests & Phase 14 Acceptance Audit ([`../progress/PHASE_14_ACCEPTANCE_AUDIT.md`](../progress/PHASE_14_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 13 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P13-01` | Community Sharing, Content Discovery & Marketplace Foundation Core Contracts (`src/server/marketplace/*`: `creatorProfiles`, `marketplaceListings`, `marketplaceReviews`, Principle 15 anti-auto-verification, 4-visibility discovery & preview isolation without leaking `unlistedShareToken`, `ADR-0009` entitlement-backed free/invite/complimentary access grant flows & non-transitivity, eligible-user-only reviews, owner-only zero-PII creator analytics, redacted audit events, and `tests/unit/marketplace-discovery.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P13-02` | Marketplace Discovery, Creator Workspace, Access Grant & Review API Routes (`/api/workspace/marketplace/{discover,creator,access,reviews}`) + `/app/discover` & `/app/creator` UI (`MarketplaceDiscoveryView`, `CreatorWorkspaceView`, `marketplaceClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/marketplace-discovery.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P13-03` | Phase 13 Resilience Tests & Phase 13 Acceptance Audit ([`../progress/PHASE_13_ACCEPTANCE_AUDIT.md`](../progress/PHASE_13_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-02`)** |
+
+## Phase 12 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P12-01` | Planner–Assessment Integration Core Contracts (`src/server/learning-loop/*`: `planActivityLinks` with `ADR-0009` entitlement non-transitivity, `topicMasteryRecords` strictly separating self-reported schedule coverage from measured assessment mastery, zero pre-release leakage on unreleased evaluations, idempotent Error Notebook capture & approval-gated `"pending"` `AdaptivePlanningProposal` staging without mutating schedules, unified `LearnerLearningLoopSummary`, redacted audit events, and `tests/unit/planner-assessment-integration.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P12-02` | Planner–Assessment Integration API Routes (`/api/workspace/learning-loop/{summary,links,sync}`) & `/app/progress` Dashboard UI (`LearningProgressView`, `learningLoopClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/planner-assessment-integration.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P12-03` | Phase 12 Resilience Tests & Phase 12 Acceptance Audit ([`../progress/PHASE_12_ACCEPTANCE_AUDIT.md`](../progress/PHASE_12_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 11 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P11-01` | Evaluation Engine, Scorecards, Rankings & Analytics Core Contracts (`src/server/evaluation/*`: deterministic grading, non-destructive AI suggestion vs. human mark separation, release-policy-gated scorecards, first-attempt official ranking computation, recalculation audit history, and `tests/unit/evaluation-and-rankings.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P11-02` | Evaluation, Scorecards, Review & Rankings API Routes (`/api/workspace/results/{evaluations,rankings}`) & `/app/results` Workspace UI (`ResultsAnalyticsView`, `evaluationClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/evaluation-and-rankings.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P11-03` | Phase 11 Resilience Tests & Phase 11 Acceptance Audit ([`../progress/PHASE_11_ACCEPTANCE_AUDIT.md`](../progress/PHASE_11_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 10 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P10-01` | Examination Delivery, Waiting Lobby, Server-Authoritative Timer & Attempt Lifecycle Core Contracts (`src/server/exam-delivery/*` binding `testAttempts/{attemptId}` to immutable `PublishedTestSnapshot`, waiting lobby countdown, server-authoritative overall/sectional timers with grace & auto-expiry without extending deadlines on disconnect/reconnect, section lock/revisit enforcement, first-attempt official ranking eligibility tracking, `examination`/`practice`/`revision` answer-visibility rules, idempotent submission, redacted audit events, and `tests/unit/exam-delivery.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P10-02` | Examination Delivery, Practice & Revision API Routes (`/api/workspace/exams/attempts`) & `/app/exams` Workspace UI (`ExamWorkspaceView`, `examDeliveryClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/exam-delivery.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P10-03` | Phase 10 Resilience Tests & Phase 10 Acceptance Audit ([`../progress/PHASE_10_ACCEPTANCE_AUDIT.md`](../progress/PHASE_10_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 9 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P9-01` | Test Builder & Assessment Configuration Core Contracts & Immutable Published Snapshots (`src/server/assessments/*`: `TestDefinitionRecord` drafts across `personal`/`institution`/`public` scopes, configurable `TestSectionConfig` & timing modes `overall`/`sectional`/`combined`, `MemoryAssessmentRepository`, fail-closed `FirestoreAssessmentRepository` targeting `tests` & `publishedTestSnapshots`, `publishTestVersion` freezing `ImmutableQuestionSnapshot` + mark overrides into write-once `PublishedTestSnapshot`, `buildCandidateSafePreview` stripping answer keys/rubrics/explanations, `checkTestAccessWithEntitlement` separating discoverability from entitlement, redacted audit events, and `tests/unit/test-builder.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P9-02` | Test Builder & Candidate-Safe Preview API Routes (`/api/workspace/assessments/tests`, `/api/workspace/assessments/preview`) & `/app/tests` Configuration, Preview & Publish UI (`TestBuilderView`, `testBuilderClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/test-builder.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P9-03` | Phase 9 Resilience Tests & Phase 9 Acceptance Audit ([`../progress/PHASE_09_ACCEPTANCE_AUDIT.md`](../progress/PHASE_09_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 8 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P8-01` | Question Bank & Extensible Question Engine Core Contracts (`src/server/question-bank/*` 15-type registry, 4-scope Question Banks, `MemoryQuestionBankRepository`, fail-closed `FirestoreQuestionBankRepository` targeting `questionBanks` & `questions`, `buildImmutableQuestionSnapshot` + `reviseQuestionEntry` version immutability, `importQuestionDraftFromPromptStudio` `imported_unverified` staging without auto-publishing tests, cross-user/tenant & `ADR-0009` entitlement isolation, redacted audit events, and `tests/unit/question-bank.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P8-02` | Question Bank API Routes (`/api/workspace/question-bank/{banks,questions}`) & `/app/question-bank` Authoring & Import UI (`QuestionBankView`, `questionBankClientTypes`, `AppShell` + `/app` wiring, and `tests/unit/question-bank.test.ts` API/SSR integration tests) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P8-03` | Phase 8 Resilience Tests & Phase 8 Acceptance Audit ([`../progress/PHASE_08_ACCEPTANCE_AUDIT.md`](../progress/PHASE_08_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 7 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P7-01` | Calendar Provider Adapter & Error Notebook / Adaptive Planning Foundations (`src/server/calendar-sync/*` Google Calendar adapter contract, duplicate/mismatch/deleted conflict detection preserving internal schedule as source of truth, `src/server/adaptive-planning/*` 7-category Error Notebook & approval-gated proposals, redacted audit events, and `tests/unit/calendar-and-adaptive-planning.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P7-02` | Calendar Sync, Error Notebook & Adaptive Planning Proposals API Routes (`/api/workspace/planner/{calendar-sync,error-notebook,proposals}`) & `/app/planner` Interactive UI | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P7-03` | Phase 7 Resilience Tests & Phase 7 Acceptance Audit ([`../progress/PHASE_07_ACCEPTANCE_AUDIT.md`](../progress/PHASE_07_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 6 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P6-01` | Core `server-only` Learning Planner contracts (`StudyPlanSource`, `ScheduleActivityItem`, `PersonalPlanInstance`), in-memory & fail-closed Firestore repositories (`studyPlans`, `personalPlanInstances`), source adoption & non-destructive version review (`accept_merge`/`reject`), `computeProgressCoveragePercent` separate from `masteryPercent`, and unit tests (`tests/unit/learning-planner.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P6-02` | Learning Planner API routes (`/api/workspace/planner/{plans,instances,schedule}`), `/app/planner` calendar/schedule management UI & internal reminders (`LearningPlannerView` + `AppShell`/`/app` wiring), and API/SSR tests (`tests/unit/learning-planner.test.ts`) | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P6-03` | Planner resilience, recurrence/reminder tests (`10` tests in `tests/unit/learning-planner.test.ts`) & Phase 6 acceptance audit ([`../progress/PHASE_06_ACCEPTANCE_AUDIT.md`](../progress/PHASE_06_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 5 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P5-01` | Versioned JSON Schemas (`docs/schemas/*.schema.json` `v1.0.0`), zero-credit Prompt Studio generator (`buildExternalAiPrompt`), multi-stage JSON Import validation + draft-staging pipeline (`src/server/prompt-studio/*`), and unit tests | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P5-02` | Prompt Studio & Import Centre API routes (`/api/workspace/prompt-studio`, `/api/workspace/imports`), interactive UI (`/app/prompt-studio`, `/app/imports`), and printable/downloadable guidance library | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P5-03` | Import-to-workspace draft materialisation (`materializeApprovedImportDraft`), error recovery tests & Phase 5 acceptance audit ([`../progress/PHASE_05_ACCEPTANCE_AUDIT.md`](../progress/PHASE_05_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 4 Task Tracker (COMPLETE LOCALLY)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P4-01` | Syllabus & Resource Library domain models, in-memory & fail-closed Firestore repositories (`src/server/syllabus-resources/*`), verification lifecycle, reusable topic mappings, and central entitlement non-transitivity | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P4-02` | Syllabus & Resource Library API routes (`/api/workspace/syllabus`, `/api/workspace/resources`) and interactive management UI (`/app/syllabus`, `/app/resources`) wired into `AppShell` and `/app` | **COMPLETE LOCALLY (`2026-12-01`)** |
+| `P4-03` | Topic-resource mapping, search/filter resilience & Phase 4 acceptance audit ([`../progress/PHASE_04_ACCEPTANCE_AUDIT.md`](../progress/PHASE_04_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`2026-12-01`)** |
+
+## Phase 3 Task Tracker (COMPLETE)
 
 | Task ID | Objective | Status |
 |---|---|---|
 | `P3-01` | Universal learner dashboard (`/app`), personal learner workspace domain & in-memory/Firestore repositories (`src/server/learner-workspace/*`), `/api/workspace/learner/{dashboard,focus,goals}`, and `LearnerDashboardView` state resilience | **COMPLETE LOCALLY (`660724d` on `phase/03-learner-workspace`)** |
 | `P3-02` | Personal goals CRUD/progress (`/app/goals`), personal bookmarks (`/app/bookmarks`), personal practice history (`/app/history`), `/api/workspace/learner/{goals,bookmarks,history}`, and learner `AppShell` sub-view navigation | **COMPLETE LOCALLY (`phase/03-learner-workspace`)** |
-| `P3-03` | Personal preferences/notification controls, Phase 3 responsive/accessibility QA (`PHASE_03_ACCEPTANCE_AUDIT.md`), and Phase 4 readiness | **PLANNED (NEXT)** |
+| `P3-03` | Personal study notes (`/app/notes`), `/api/workspace/learner/notes`, `buildLearnerWorkspaceNav` wiring, and Phase 3 Acceptance Audit ([`../progress/PHASE_03_ACCEPTANCE_AUDIT.md`](../progress/PHASE_03_ACCEPTANCE_AUDIT.md)) | **COMPLETE LOCALLY (`phase/03-learner-workspace`)** |
 
 ## Recorded Owner Approvals (`2026-11-28`)
 
@@ -32,5 +160,6 @@ Build the responsive universal learner dashboard, personal learning workspace fo
 
 ## Pending GitHub Sync & Next Step
 
-- Click **Push Changes** in the AI Studio GitHub UI panel to sync `phase/03-learner-workspace` (`P2-01`–`P3-02`) to GitHub when ready, then continue Phase 3 with **`P3-03`** (Personal preferences/notification controls, Phase 3 responsive/accessibility QA & exit audit).
-- Full staged Appendix B ADR backlog (9 remaining `STAGED` ADRs `ADR-0011`–`ADR-0019` for Phases 4–18) is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).
+- Proceed to **`P19-03` — Phase 19 Resilience Tests, Phase 19 Acceptance Audit & Final Platform Release Readiness Sign-Off** (Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness).
+- Click **Push Changes** in the AI Studio GitHub UI panel to sync workspace changes (`phase/04-syllabus-and-resources`) to GitHub when ready.
+- Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

@@ -13,6 +13,7 @@ import {
   assertValidBookmarkInput,
   assertValidGoalInput,
   assertValidGoalPatch,
+  assertValidNoteInput,
   assertValidWorkspaceId,
   type AddPersonalBookmarkInput,
   type AddPersonalGoalInput,
@@ -24,8 +25,10 @@ import {
   type PersonalDeadlineItem,
   type PersonalFocusItem,
   type PersonalGoal,
+  type PersonalNote,
   type PersonalPracticeSession,
   type UpdatePersonalGoalPatch,
+  type UpsertPersonalNoteInput,
 } from './types';
 
 const FIREBASE_ADMIN_APP_NAME = 'studybuddy-auth';
@@ -212,6 +215,28 @@ function normalizePracticeSession(
   };
 }
 
+function normalizeNote(
+  id: string,
+  userId: string,
+  data: Record<string, unknown>,
+  nowFallback: string,
+): PersonalNote | null {
+  if (data.ownerUserId !== userId || data.workspaceScope !== 'personal') {
+    return null;
+  }
+
+  return {
+    id,
+    schemaVersion: 1,
+    workspaceScope: 'personal',
+    ownerUserId: userId,
+    title: asNonEmptyString(data.title, 'Untitled note'),
+    topicTag: asNonEmptyString(data.topicTag, 'General'),
+    body: asNonEmptyString(data.body, ''),
+    updatedAt: asNonEmptyString(data.updatedAt, nowFallback),
+  };
+}
+
 /**
  * Server-side Firestore LearnerWorkspaceRepository using `firebase-admin/firestore`.
  * Persists strictly under `users/{userId}/personal*` (`workspaceScope: "personal"`, `ownerUserId: userId`).
@@ -327,6 +352,12 @@ export class FirestoreLearnerWorkspaceRepository
           batch.set(
             userDoc.collection('personalPracticeHistory').doc(session.id),
             session,
+          );
+        }
+        for (const note of seed.notes) {
+          batch.set(
+            userDoc.collection('personalNotes').doc(note.id),
+            note,
           );
         }
 
@@ -880,4 +911,173 @@ export class FirestoreLearnerWorkspaceRepository
       );
     }
   }
+
+  async listNotes(userId: string): Promise<PersonalNote[]> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const db = this.getFirestoreOrThrow();
+    const userDoc = db.collection('users').doc(safeUserId);
+    const now = new Date().toISOString();
+
+    try {
+      const snap = await userDoc.collection('personalNotes').get();
+      const notes: PersonalNote[] = [];
+      for (const doc of snap.docs) {
+        const raw = doc.data();
+        if (isRecord(raw)) {
+          const item = normalizeNote(doc.id, safeUserId, raw, now);
+          if (item) {
+            notes.push(item);
+          }
+        }
+      }
+      notes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      return notes;
+    } catch (error) {
+      if (error instanceof LearnerWorkspaceRepositoryError) {
+        throw error;
+      }
+      throw new LearnerWorkspaceRepositoryError(
+        'WORKSPACE_STORAGE_ERROR',
+        'Unable to list personal notes.',
+      );
+    }
+  }
+
+  async upsertNote(
+    userId: string,
+    input: UpsertPersonalNoteInput,
+  ): Promise<PersonalNote> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const validInput = assertValidNoteInput(input);
+    const db = this.getFirestoreOrThrow();
+    const userDoc = db.collection('users').doc(safeUserId);
+    const now = new Date().toISOString();
+
+    try {
+      return await db.runTransaction(async (tx) => {
+        let noteRef = validInput.id
+          ? userDoc.collection('personalNotes').doc(validInput.id)
+          : null;
+        let isUpdate = false;
+        let existingNote: PersonalNote | null = null;
+
+        if (noteRef) {
+          const snap = await tx.get(noteRef);
+          if (snap.exists) {
+            const raw = snap.data();
+            if (isRecord(raw)) {
+              existingNote = normalizeNote(snap.id, safeUserId, raw, now);
+              if (existingNote) {
+                isUpdate = true;
+              }
+            }
+          }
+        }
+
+        if (!noteRef || !isUpdate) {
+          noteRef = userDoc.collection('personalNotes').doc();
+        }
+
+        const note: PersonalNote = {
+          id: noteRef.id,
+          schemaVersion: 1,
+          workspaceScope: 'personal',
+          ownerUserId: safeUserId,
+          title: validInput.title,
+          topicTag: validInput.topicTag,
+          body: validInput.body,
+          updatedAt: now,
+        };
+
+        tx.set(noteRef, note);
+
+        const activityRef = userDoc.collection('personalActivity').doc();
+        const activity: PersonalActivityEntry = {
+          id: activityRef.id,
+          schemaVersion: 1,
+          workspaceScope: 'personal',
+          ownerUserId: safeUserId,
+          summary: `${isUpdate ? 'Updated' : 'Saved'} personal note: ${note.title}`,
+          recordedAt: now,
+          category: 'plan',
+        };
+        tx.set(activityRef, activity);
+
+        const metaRef = userDoc.collection('personalMeta').doc('workspace');
+        tx.set(
+          metaRef,
+          {
+            schemaVersion: 1,
+            workspaceScope: 'personal',
+            ownerUserId: safeUserId,
+            starterSeeded: true,
+            isStarterTemplate: false,
+            updatedAt: now,
+          },
+          { merge: true },
+        );
+
+        return note;
+      });
+    } catch (error) {
+      if (error instanceof LearnerWorkspaceRepositoryError) {
+        throw error;
+      }
+      throw new LearnerWorkspaceRepositoryError(
+        'WORKSPACE_STORAGE_ERROR',
+        'Unable to save personal note.',
+      );
+    }
+  }
+
+  async deleteNote(userId: string, noteId: string): Promise<boolean> {
+    const safeUserId = assertValidWorkspaceId(userId, 'userId');
+    const safeNoteId = assertValidWorkspaceId(noteId, 'noteId');
+    const db = this.getFirestoreOrThrow();
+    const userDoc = db.collection('users').doc(safeUserId);
+    const noteRef = userDoc.collection('personalNotes').doc(safeNoteId);
+    const now = new Date().toISOString();
+
+    try {
+      return await db.runTransaction(async (tx) => {
+        const snap = await tx.get(noteRef);
+        if (!snap.exists) {
+          return false;
+        }
+        const raw = snap.data();
+        if (!isRecord(raw)) {
+          return false;
+        }
+
+        const current = normalizeNote(snap.id, safeUserId, raw, now);
+        if (!current) {
+          return false;
+        }
+
+        tx.delete(noteRef);
+
+        const activityRef = userDoc.collection('personalActivity').doc();
+        const activity: PersonalActivityEntry = {
+          id: activityRef.id,
+          schemaVersion: 1,
+          workspaceScope: 'personal',
+          ownerUserId: safeUserId,
+          summary: `Removed personal note: ${current.title}`,
+          recordedAt: now,
+          category: 'plan',
+        };
+        tx.set(activityRef, activity);
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof LearnerWorkspaceRepositoryError) {
+        throw error;
+      }
+      throw new LearnerWorkspaceRepositoryError(
+        'WORKSPACE_STORAGE_ERROR',
+        'Unable to delete personal note.',
+      );
+    }
+  }
 }
+

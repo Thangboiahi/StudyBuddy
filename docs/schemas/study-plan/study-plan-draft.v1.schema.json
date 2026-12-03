@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studybuddy.dev/v1.0.0/study-plan-draft.schema.json",
+  "title": "Study Buddy Study Plan Draft v1.0.0",
+  "description": "Draft-only study plan import contract. Imported study plans MUST enter as status='draft' and never auto-publish or silently schedule learner calendars.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "artifact_type", "title", "status", "sessions"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "artifact_type": {
+      "type": "string",
+      "const": "study_plan"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "type": "string",
+      "const": "draft"
+    },
+    "auto_schedule": {
+      "type": "boolean",
+      "const": false
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "examination": { "type": ["string", "null"] },
+        "subject": { "type": ["string", "null"] },
+        "syllabus_id": { "type": ["string", "null"] },
+        "target_window": { "type": ["string", "null"] },
+        "daily_study_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 720 },
+        "source_reference": { "type": ["string", "null"] },
+        "verification_status": {
+          "type": "string",
+          "enum": ["draft", "ai_generated_unverified", "imported_unverified", "requires_review", "user_reviewed"]
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string", "minLength": 1 },
+          "syllabus_topic": { "type": ["string", "null"] },
+          "topic_id": { "type": ["string", "null"] },
+          "day_offset": { "type": ["integer", "null"], "minimum": 0 },
+          "estimated_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 720 },
+          "activity_kind": {
+            "type": "string",
+            "enum": ["study", "revision", "practice", "assessment", "reading"]
+          },
+          "resource_refs": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "notes": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

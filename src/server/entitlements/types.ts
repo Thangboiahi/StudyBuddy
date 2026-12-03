@@ -7,8 +7,10 @@ export type EntitlementResourceType =
   | 'question_bank'
   | 'test'
   | 'test_series'
+  | 'revision_package'
   | 'course'
   | 'live_class'
+  | 'live_session'
   | 'file';
 
 export type EntitlementAction =

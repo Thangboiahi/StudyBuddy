@@ -1,0 +1,50 @@
+# Phase 14 — Commerce, Subscriptions, and Creator Monetisation
+
+**Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
+**Baseline:** 2 December 2026  
+**Authority:** [`../../product/MASTER_BLUEPRINT.md`](../../product/MASTER_BLUEPRINT.md) (§16, §17, §20, §22.5, §23, §42 Phase 14, Appendix B #17), [`../../architecture/DATA_MODEL.md`](../../architecture/DATA_MODEL.md), [`../../architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md`](../../architecture/adr/ADR-0009-central-entitlement-evaluation-contract.md), [`../../architecture/adr/ADR-0010-commerce-ledger-and-payment-gateway-boundary.md`](../../architecture/adr/ADR-0010-commerce-ledger-and-payment-gateway-boundary.md)  
+**Roadmap Parent:** [`../MASTER_ROADMAP.md`](../MASTER_ROADMAP.md)  
+**Status:** `COMPLETE LOCALLY (P14-01–P14-03)` — See [`../../progress/PHASE_14_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_14_ACCEPTANCE_AUDIT.md)
+
+## Phase Objective
+
+Deliver Phase 14 Commerce, Subscriptions, and Creator Monetisation (`MASTER_BLUEPRINT.md` §16, §17, §20, §22.5, §23, §42 Phase 14): implement server-authoritative checkout and pricing (never trusting client-submitted prices or payment status), promotional coupons, multi-product bundles, append-only immutable financial ledgers (`financialLedgerEntries`), fail-closed payment gateway adapter boundary (`PaymentGatewayAdapter`), automatic `ADR-0009` central entitlement grants on purchase and dynamic revocation on full refund/chargeback, recurring subscription tiers with separate AI-credit and API-request usage ledgers, creator revenue-share accounting with fee splits, idempotent creator payouts, and financial reconciliation.
+
+## Entry Gate Prerequisites
+
+- [x] Phase 2 (`P2-01`–`P2-06`) Identity, Security, Tenant Isolation & `ADR-0009` Central Entitlements complete locally ([`../../progress/PHASE_02_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_02_ACCEPTANCE_AUDIT.md)).
+- [x] Phase 9 (`P9-01`–`P9-03`) Assessment Builder & Candidate-Safe Previews complete locally ([`../../progress/PHASE_09_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_09_ACCEPTANCE_AUDIT.md)).
+- [x] Phase 13 (`P13-01`–`P13-03`) Community Sharing, Content Discovery and Marketplace Foundation complete locally ([`../../progress/PHASE_13_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_13_ACCEPTANCE_AUDIT.md)).
+- [x] `ADR-0002`–`ADR-0010` accepted (`ACCEPTED` on `2026-11-28` and `2026-12-02`).
+
+## Bounded Sequential Tasks
+
+### `P14-01` — Commerce, Subscriptions & Creator Monetisation Core Contracts
+- **Status:** **COMPLETE LOCALLY (`2026-12-02`)** — Implemented `server-only` [`src/server/commerce/`](../../../src/server/commerce/commerce-service.ts) (`types.ts`, `payment-gateway-adapter.ts` with `UnconfiguredPaymentGatewayAdapter` & `TestPaymentGatewayAdapter`, `memory-commerce-repository.ts` with append-only ledger immutability & validation, fail-closed `firestore-commerce-repository.ts` targeting `commerceBundles`, `commerceCoupons`, `purchaseOrders`, `financialLedgerEntries`, `subscriptionPlans`, `userSubscriptions`, `subscriptionUsageLedgers`, and `creatorPayouts`, and `commerce-service.ts`), added 5 redacted commerce audit event types in [`src/server/audit/types.ts`](../../../src/server/audit/types.ts), updated [`DATA_MODEL.md`](../../architecture/DATA_MODEL.md), authored [`ADR-0010-commerce-ledger-and-payment-gateway-boundary.md`](../../architecture/adr/ADR-0010-commerce-ledger-and-payment-gateway-boundary.md), and added [`tests/unit/commerce-and-subscriptions.test.ts`](../../../tests/unit/commerce-and-subscriptions.test.ts) (`14` tests; `24` test files, `282/282` passing).
+- **Objective:** Implement `server-only` core domain contracts, payment adapter boundary, in-memory and fail-closed Firestore repositories, and service helpers for server-authoritative checkout, promotional coupons, bundles, append-only financial ledgers, idempotent refunds/chargebacks with immediate entitlement revocation, subscriptions with separate usage ledgers, creator revenue-share, payouts, and financial reconciliation.
+- **Dependencies:** Phases 2, 4, 6, 9, 13.
+- **Acceptance Criteria:**
+  1. Authoritative server pricing derives list prices strictly from stored catalog records; validates coupons against active window, redemption limits, currency, and applicable listings/bundles.
+  2. Checkout enforces `idempotencyKey` deduplication, executes via `PaymentGatewayAdapter`, appends immutable `purchase_settled` + `creator_share_accrued` ledger entries, and issues scoped `ADR-0009` entitlements (`grantSource: "purchase" | "bundle" | "subscription"`).
+  3. Full refund or chargeback records `refund_issued` / `chargeback_recorded` + `creator_share_reversed` ledger entries and immediately revokes all granted entitlements (`DENIED_REVOKED`).
+  4. Subscriptions unlock ONLY included listings and maintain decoupled `SubscriptionUsageLedgerRecord` entries rejecting over-limit AI credit/API request consumption (`USAGE_LIMIT_EXCEEDED`).
+  5. Creator payouts compute `availableForPayoutMinorUnits = accrued - reversed - settledPayouts`, reject over-withdrawal, and automated reconciliation confirms `balanced: true` with `0` discrepancy.
+  6. Unit and integration tests pass alongside all existing suites (`npm test`, `npm run lint`, `npm run typecheck`, `NODE_ENV=production npm run build`).
+
+### `P14-02` — Checkout, Subscription & Creator Payout API Routes + `/app/checkout` & `/app/creator/payouts` UI
+- **Status:** **COMPLETE LOCALLY (`2026-12-02`)** — Exposed fail-closed, authenticated, CSRF-protected, Zod `.strict()`-validated Commerce API routes under [`src/app/api/workspace/commerce/`](../../../src/app/api/workspace/commerce/_helpers.ts) ([`orders/route.ts`](../../../src/app/api/workspace/commerce/orders/route.ts), [`subscriptions/route.ts`](../../../src/app/api/workspace/commerce/subscriptions/route.ts), [`payouts/route.ts`](../../../src/app/api/workspace/commerce/payouts/route.ts)) enforcing buyer/seller non-leaking `404` on refunds, `401`/`403`/`400`/`409`/`503` fail-closed gateway & persistence guards, and `Cache-Control: no-store`; delivered client-safe [`commerceClientTypes.ts`](../../../src/components/workspace/commerceClientTypes.ts), responsive [`CommerceCheckoutView.tsx`](../../../src/components/workspace/CommerceCheckoutView.tsx) at [`/app/checkout`](../../../src/app/%28app%29/app/checkout/page.tsx), and [`CreatorPayoutsView.tsx`](../../../src/components/workspace/CreatorPayoutsView.tsx) at [`/app/creator/payouts`](../../../src/app/%28app%29/app/creator/payouts/page.tsx) (semantic CSS tokens only — zero `#hex`, zero `@/server/` client imports, confirmation-gated refund & payout actions), wired into [`AppShell.tsx`](../../../src/components/layout/AppShell.tsx) and [`LearnerDashboardView.tsx`](../../../src/components/workspace/LearnerDashboardView.tsx); expanded [`tests/unit/commerce-and-subscriptions.test.ts`](../../../tests/unit/commerce-and-subscriptions.test.ts) (`19` tests) and [`tests/unit/learner-workspace.test.ts`](../../../tests/unit/learner-workspace.test.ts) (`16` tests; `24` test files, `288/288` passing).
+- **Objective:** Expose authenticated, CSRF-protected, Zod-validated API routes under `/api/workspace/commerce/*` (`orders`, `subscriptions`, `payouts`), build responsive `/app/checkout` (Server-Authoritative Checkout, Subscriptions & Separate Usage Ledgers, Order History & Append-Only Financial Ledgers) and `/app/creator/payouts` (Balance & Payouts, Bundles & Coupons, Financial Reconciliation), wire navigation into `AppShell` and `/app`, and add API/SSR integration tests.
+- **Dependencies:** `P14-01`.
+- **Acceptance Criteria:**
+  1. API endpoints enforce fail-closed auth (`401`/`403`), CSRF, Zod `.strict()` validation, non-leaking `404`, `503` when gateway or Firestore is unconfigured, and `Cache-Control: no-store`.
+  2. Responsive `/app/checkout` and `/app/creator/payouts` views render using semantic CSS tokens only (zero `#hex`, zero `@/server/` client imports) with accessible non-colour badges and draft preservation.
+  3. Vitest API/SSR integration tests and production Next.js build pass cleanly.
+
+### `P14-03` — Phase 14 Resilience Tests & Phase 14 Acceptance Audit
+- **Status:** **COMPLETE LOCALLY (`2026-12-02`)** — Enforced `idempotencyKey` replay protection inside `issueOrderRefund` prior to `PaymentGatewayAdapter` calls (`src/server/commerce/commerce-service.ts`), hardened [`CommerceCheckoutView.tsx`](../../../src/components/workspace/CommerceCheckoutView.tsx) and [`CreatorPayoutsView.tsx`](../../../src/components/workspace/CreatorPayoutsView.tsx) with retryable/dismissible inline alerts preserving form drafts, recovery `StateSurface` links, owner-scoped zero-PII and fail-closed readiness badges, expanded [`tests/unit/commerce-and-subscriptions.test.ts`](../../../tests/unit/commerce-and-subscriptions.test.ts) (`23` tests; `24` test files, `292/292` passing) covering `.strict()` client-price tamper rejection, expired/currency-mismatched/inapplicable/exhausted coupon edge cases, gateway decline rollback, bundle `ADR-0009` non-transitivity, partial/over-refund & chargeback revocation, creator payout replay idempotency, decoupled API-request usage limits, and SSR resilience, authored [`../../progress/PHASE_14_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_14_ACCEPTANCE_AUDIT.md), and transitioned roadmap tracking to Phase 15 (`P15-01` ready).
+- **Objective:** Harden error/empty recovery and draft preservation across `/app/checkout` and `/app/creator/payouts`, expand test coverage with tamper-resistance, idempotency, refund/chargeback entitlement revocation, separate usage-ledger, payout/reconciliation, fail-closed gateway/persistence, and SSR resilience scenarios, author `docs/progress/PHASE_14_ACCEPTANCE_AUDIT.md`, and advance roadmap tracking to Phase 15.
+- **Dependencies:** `P14-02`.
+- **Acceptance Criteria:**
+  1. Resilience tests pass with zero regressions across prior phases.
+  2. `PHASE_14_ACCEPTANCE_AUDIT.md` records complete automated and manual verification evidence.
+  3. Roadmap transitions cleanly to Phase 15 (`P15-01` ready).

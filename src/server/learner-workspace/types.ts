@@ -96,6 +96,17 @@ export interface PersonalPracticeSession {
   durationMinutes: number;
 }
 
+export interface PersonalNote {
+  id: string;
+  schemaVersion: 1;
+  workspaceScope: 'personal';
+  ownerUserId: string;
+  title: string;
+  topicTag: string;
+  body: string;
+  updatedAt: string;
+}
+
 export interface LearnerDashboardContext {
   displayName: string;
   roles: string[];
@@ -134,6 +145,13 @@ export interface AddPersonalBookmarkInput {
   note?: string;
 }
 
+export interface UpsertPersonalNoteInput {
+  id?: string;
+  title: string;
+  topicTag: string;
+  body: string;
+}
+
 export interface LearnerWorkspaceRepository {
   readonly providerName: string;
   isConfigured(): boolean;
@@ -163,6 +181,12 @@ export interface LearnerWorkspaceRepository {
   ): Promise<PersonalBookmark>;
   removeBookmark(userId: string, bookmarkId: string): Promise<boolean>;
   listPracticeHistory(userId: string): Promise<PersonalPracticeSession[]>;
+  listNotes(userId: string): Promise<PersonalNote[]>;
+  upsertNote(
+    userId: string,
+    input: UpsertPersonalNoteInput,
+  ): Promise<PersonalNote>;
+  deleteNote(userId: string, noteId: string): Promise<boolean>;
 }
 
 const VALID_GOAL_STATUSES = new Set<PersonalGoalStatus>([
@@ -331,4 +355,35 @@ export function assertValidBookmarkInput(
         topicTag,
         resourceKind: input.resourceKind,
       };
+}
+
+export function assertValidNoteInput(
+  input: UpsertPersonalNoteInput,
+): UpsertPersonalNoteInput {
+  const title = input.title.trim();
+  const topicTag = input.topicTag.trim();
+  const body = input.body.trim();
+
+  if (title.length < 1 || title.length > 120) {
+    throw new LearnerWorkspaceError(
+      'INVALID_WORKSPACE_INPUT',
+      'Note title must be between 1 and 120 characters.',
+    );
+  }
+  if (topicTag.length < 1 || topicTag.length > 60) {
+    throw new LearnerWorkspaceError(
+      'INVALID_WORKSPACE_INPUT',
+      'Note topic tag must be between 1 and 60 characters.',
+    );
+  }
+  if (body.length < 1 || body.length > 10000) {
+    throw new LearnerWorkspaceError(
+      'INVALID_WORKSPACE_INPUT',
+      'Note body must be between 1 and 10,000 characters.',
+    );
+  }
+
+  const id = input.id ? assertValidWorkspaceId(input.id, 'noteId') : undefined;
+
+  return id ? { id, title, topicTag, body } : { title, topicTag, body };
 }
