@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ChevronDown,
@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { isPublicDemoModeEnabled } from '@/lib/env/public';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
 const CSRF_HEADER_VALUE = '1';
@@ -31,11 +32,11 @@ interface DemoStatusResponse {
 }
 
 export function DemoModeBar() {
-  const isPublicFlagEnabled =
-    process.env.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE === 'true';
+  const isPublicFlagEnabled = isPublicDemoModeEnabled();
 
   const router = useRouter();
   const { pushToast } = useToast();
+  const barRef = useRef<HTMLElement | null>(null);
 
   const [status, setStatus] = useState<DemoStatusResponse | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -87,6 +88,40 @@ export function DemoModeBar() {
       window.removeEventListener(DEMO_UPDATED_EVENT, handleUpdated);
     };
   }, [isPublicFlagEnabled, refreshStatus]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const root = document.documentElement;
+    const node = barRef.current;
+
+    if (!isPublicFlagEnabled || !status?.enabled || !node) {
+      root.style.setProperty('--sb-demo-bar-height', '0px');
+      return;
+    }
+
+    const syncHeight = () => {
+      const measured = Math.ceil(node.getBoundingClientRect().height);
+      root.style.setProperty('--sb-demo-bar-height', `${measured}px`);
+    };
+
+    syncHeight();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncHeight);
+      observer.observe(node);
+    }
+
+    window.addEventListener('resize', syncHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncHeight);
+      root.style.setProperty('--sb-demo-bar-height', '0px');
+    };
+  }, [isPublicFlagEnabled, status?.enabled, mobileExpanded]);
 
   if (!isPublicFlagEnabled || !status?.enabled) {
     return null;
@@ -212,9 +247,10 @@ export function DemoModeBar() {
 
   return (
     <aside
+      ref={barRef}
       aria-label="Interactive Demo Sandbox Switcher"
       className="sticky top-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-sm)]"
-      style={{ zIndex: 'var(--z-sticky)' }}
+      style={{ zIndex: 'calc(var(--z-sticky) + 2)' }}
     >
       <div className="mx-auto w-full max-w-7xl px-3 py-2 sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

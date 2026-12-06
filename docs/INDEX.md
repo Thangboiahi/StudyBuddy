@@ -80,6 +80,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 18 detailed task plan: [`plans/PHASES/PHASE_18_LIVE_LEARNING.md`](plans/PHASES/PHASE_18_LIVE_LEARNING.md)
 - Phase 19 detailed task plan: [`plans/PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](plans/PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)
 - Phase 20 detailed task plan: [`plans/PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](plans/PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)
+- Phase 21 detailed task plan: [`plans/PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](plans/PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)
 - Firebase setup, Local Emulators & runtime modes guide: [`setup/FIREBASE_SETUP_AND_EMULATORS.md`](setup/FIREBASE_SETUP_AND_EMULATORS.md)
 
 ## Schemas, Public API Contracts & SDKs (`v1.0.0`)
@@ -118,6 +119,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Final platform release readiness sign-off (Phases 0–19): [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
 - Phase 20 real-browser multi-role sandbox baseline: [`progress/PHASE_20_BROWSER_BASELINE.md`](progress/PHASE_20_BROWSER_BASELINE.md)
 - Phase 20 interactive demo & local emulator acceptance audit: [`progress/PHASE_20_ACCEPTANCE_AUDIT.md`](progress/PHASE_20_ACCEPTANCE_AUDIT.md)
+- Phase 21 real-browser commercial public experience QA: [`progress/PHASE_21_BROWSER_QA.md`](progress/PHASE_21_BROWSER_QA.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

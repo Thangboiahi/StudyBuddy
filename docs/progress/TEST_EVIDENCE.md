@@ -2,7 +2,19 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE (`2026-12-06`) (`npm run env:doctor`, `ESLint`, strict TypeScript check, `31` Vitest test files / `376/376` tests including `tests/unit/firebase-emulator-and-modes.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE & Phase 21 `P21-01` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `32` Vitest test files / `382/382` tests including `tests/unit/public-landing-overhaul.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P21-01` Commercial Public Header/Footer Refactor & Flagship Homepage Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/components/public/*`, `src/components/demo/*`, `src/lib/demo/personas.ts`, `src/lib/env/public.ts`, `src/app/(public)/{layout,page}.tsx`, and `tests/unit/public-landing-overhaul.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `32` test files, `382/382` tests passed (`tests/unit/public-landing-overhaul.test.ts` `6/6` covering commercial `PublicHeader` without QA routes, `PublicFooter` discreet QA links, `/` SSR in Demo Mode enabled & disabled states, and zero `#hex` / zero `@/server/` across public & demo files) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`/` `8.03 kB` / `163 kB` First Load JS; `47/47` static pages) with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000/` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900` and `390x844` | PASS | Verified clean commercial header, non-overlapping `DemoModeBar` + `PublicHeader` stacking, Hero preview tabs, 6-Role explorer tabs, Light/Dark contrast, accessible Mobile Drawer, `0px` horizontal overflow, `0` console/HTTP errors, and `"Launch Demo as Dr. Kavita Rao"` -> `/app/assignments` ([`PHASE_21_BROWSER_QA.md`](PHASE_21_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P20-02` Local Firebase Emulator Suite, Runtime Mode Switching & Phase 20 Exit Audit Log (2026-12-06)
 

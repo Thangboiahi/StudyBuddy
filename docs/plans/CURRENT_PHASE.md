@@ -2,20 +2,21 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul — **`ACTIVE — NEXT (P21-01)`**  
+**Active Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)) — **`ACTIVE (P21-01 COMPLETE; NEXT: P21-02)`**  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
 **Previous Phase:** Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data ([`PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)) — **COMPLETE (`2026-12-06`, `P20-01`–`P20-02`, [`../progress/PHASE_20_ACCEPTANCE_AUDIT.md`](../progress/PHASE_20_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–20 (`P0-01`–`P20-02`) **COMPLETE (`2026-12-06`)** with gated Interactive Demo Mode, 8-persona switcher, deterministic 23-repository seed dataset, real-browser QA ([`../progress/PHASE_20_BROWSER_BASELINE.md`](../progress/PHASE_20_BROWSER_BASELINE.md)), turnkey Local Firebase Emulator Suite (`firebase.json`, `env:doctor`, fail-closed `emulators:seed`, [`../setup/FIREBASE_SETUP_AND_EMULATORS.md`](../setup/FIREBASE_SETUP_AND_EMULATORS.md)), and `31` test suites (`376/376` tests passing). Next step: **`P21-01` — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul**.
+**Status:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE (`2026-12-06`); **`P21-01` COMPLETE (`2026-12-06`)** with commercial sticky `PublicHeader` + 4-column `PublicFooter`, flagship homepage (`HeroSection`, `HeroWorkspacePreview`, 6-role `RoleShowcaseSection` with 1-click persona launchers, `CapabilitiesBentoSection`, `WorkflowLoopSection`, `OwnershipTrustSection`, `FinalCtaSection`), `32` Vitest suites (`382/382` tests passing), and real-browser Light/Dark Desktop/Mobile QA ([`../progress/PHASE_21_BROWSER_QA.md`](../progress/PHASE_21_BROWSER_QA.md)). Next step: **`P21-02` — Dedicated commercial public pages (`/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`) & Phase 21 exit audit**.
 
 ## Active Phase Objective
 
 Transform Study Buddy's public entry experience (`/`, brand storytelling, role/product showcases, pricing clarity, and responsive public navigation) into a conversion-focused commercial storefront for **Study Buddy (by DD oodle)** while preserving all fail-closed demo/auth entry boundaries.
 
-## Phase 21 Task Tracker (`ACTIVE — NEXT`)
+## Phase 21 Task Tracker (`ACTIVE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P21-01` | Commercial Landing Page, Brand Storytelling & Public Experience Overhaul | **NEXT** |
+| `P21-01` | Commercial public header (`PublicHeader`) & multi-column footer (`PublicFooter`), client-safe `isPublicDemoModeEnabled()` + `PUBLIC_DEMO_PERSONAS`, `DemoModeBar` `--sb-demo-bar-height` sticky offset coordination, extended `DemoLaunchButton`, flagship homepage sections (`HeroSection`, `HeroWorkspacePreview`, `RoleShowcaseSection`, `CapabilitiesBentoSection`, `WorkflowLoopSection`, `OwnershipTrustSection`, `FinalCtaSection`), `tests/unit/public-landing-overhaul.test.ts` (`6` tests; `32` files, `382/382` passing), and real-browser Light/Dark `1440x900`/`390x844` QA ([`../progress/PHASE_21_BROWSER_QA.md`](../progress/PHASE_21_BROWSER_QA.md)) | **COMPLETE (`2026-12-06`)** |
+| `P21-02` | Dedicated commercial public pages (`/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`) & Phase 21 exit audit | **NEXT** |
 
 ## Phase 20 Task Tracker (`COMPLETE`)
 
@@ -173,6 +174,5 @@ Transform Study Buddy's public entry experience (`/`, brand storytelling, role/p
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P20-02` — Local Firebase Emulator Suite & turnkey live Auth/Firestore setup** (Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data).
-- Click **Push Changes** in the AI Studio GitHub UI panel to sync workspace changes (`phase/04-syllabus-and-resources`) to GitHub when ready.
+- Proceed to **`P21-02` — Dedicated commercial public pages (`/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`) & Phase 21 exit audit**.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).
