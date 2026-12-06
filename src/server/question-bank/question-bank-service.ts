@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
   EntitlementService,
@@ -46,7 +48,13 @@ export const defaultQuestionBankRepository: QuestionBankRepository =
 let testingQuestionBankRepository: QuestionBankRepository | null = null;
 
 export function getActiveQuestionBankRepository(): QuestionBankRepository {
-  return testingQuestionBankRepository ?? defaultQuestionBankRepository;
+  if (testingQuestionBankRepository) {
+    return testingQuestionBankRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().questionBank;
+  }
+  return defaultQuestionBankRepository;
 }
 
 export function setQuestionBankRepositoryForTesting(

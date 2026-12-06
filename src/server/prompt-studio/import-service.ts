@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
   createLearnerGoal,
@@ -43,7 +45,13 @@ export const defaultImportRepository: ImportRepository =
 let testingImportRepository: ImportRepository | null = null;
 
 export function getActiveImportRepository(): ImportRepository {
-  return testingImportRepository ?? defaultImportRepository;
+  if (testingImportRepository) {
+    return testingImportRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().promptStudio;
+  }
+  return defaultImportRepository;
 }
 
 export function setImportRepositoryForTesting(

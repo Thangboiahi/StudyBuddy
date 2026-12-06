@@ -1,8 +1,20 @@
 # Test and Verification Evidence
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Last Updated:** 3 December 2026  
-**Application Code State:** Phases 0–19 (`P0-01`–`P19-03`) **COMPLETE LOCALLY** (`ESLint`, strict TypeScript check, `29` Vitest test files / `366/366` tests, production Next.js build via `npx next build --no-lint` with `--max-old-space-size=1024` compiling `47/47` static pages in `15.5s` after standalone ESLint/TSC under the 4 GB sandbox ceiling, route path sanity check, zero-hex check, zero client `@/server/` check, `87`-file Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external infrastructure/secret provisioning and owner checks per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Last Updated:** 6 December 2026  
+**Application Code State:** Phases 0–19 (`P0-01`–`P19-03`) COMPLETE LOCALLY; Phase 20 `P20-01` **COMPLETE (`2026-12-06`)** (`ESLint`, strict TypeScript check, `30` Vitest test files / `371/371` tests including `tests/unit/demo-mode-security.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, real-browser QA across `1440x900` & `390x844`, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P20-01` Gated Interactive Multi-Role Demo Mode, 8-Persona Switcher & Full Seeded Dataset Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/server/demo/*`, `/api/demo/*`, `src/components/demo/*`, `src/app/(app)/app/integrations/page.tsx`, and all 23 wired services |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, API & security tests | `npm test` (`vitest run`) | PASS | `30` test files, `371/371` tests passed (`tests/unit/demo-mode-security.test.ts` `5/5` tests covering fail-closed gate & `404 no-store`, production guard, real RBAC/tenant/guardian-privacy/`ADR-0009`/operator checks, seed idempotency/reset, and CSRF + Zod validation; all 366 prior tests green including restored `tests/unit/ddoodle-integrations.test.ts`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone build cleanly in `32.1s`, passed Next typecheck, generated `47/47` static pages, and traced `/api/demo/{persona,reset,status}` and `/app/integrations` |
+| Zero inline `#hex` color check | `Select-String` across `src/app`, `src/components` excluding `globals.css` | PASS | `0` matches |
+| Zero client `@/server/` import check | `Select-String` across `src/components` | PASS | `0` matches |
+| Real-browser multi-role QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE=true`) at `1440x900` and `390x844` | PASS | Verified `/` -> `"Launch Interactive Demo"` -> `/app` (Maya Sen), switcher across Dr. Kavita Rao (`/app/assignments`), Devika Nair (`/creator`), Rohan Mehta (`/institution`), and Aarav Kapoor (`/app/platform-ops`), mobile collapsible switcher at `390x844`, `0` console/HTTP errors, and `0` horizontal overflow ([`PHASE_20_BROWSER_BASELINE.md`](PHASE_20_BROWSER_BASELINE.md)) |
 
 ## `P19-03` Phase 19 Resilience Tests, Acceptance Audit & Final Platform Release Readiness Sign-Off Log (2026-12-03)
 

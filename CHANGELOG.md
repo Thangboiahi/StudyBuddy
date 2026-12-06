@@ -2,6 +2,15 @@
 
 All notable product, governance, architecture, and implementation changes are recorded in this file. Detailed monthly notes live under [`docs/changelog/`](docs/changelog/2026-12.md) and milestone verification records live under [`docs/progress/`](docs/progress/MILESTONE_LOG.md).
 
+## [Unreleased] — 2026-12-06
+
+### Added
+- **Task P20-01 — Gated Interactive Multi-Role Demo Mode, 8-Persona Switcher & Full Seeded Dataset (Phase 20):**
+  - Built fail-closed Demo Mode engine under [`src/server/demo/`](src/server/demo/config.ts) (`config.ts` dynamic `isDemoModeEnabled()` + production fail-closed guard, `personas.ts` 8-persona catalog, `store.ts` shared `globalThis` singleton across all 23 `Memory*Repository` instances, `seed-context.ts`, `seeds/{identity,content,assessment,ecosystem}.ts`, and idempotent `ensureDemoDataSeeded()` / `resetDemoData()` in `seed-demo-data.ts`).
+  - Wired all 23 `getActive*Repository()` getters, `isPlatformOperator` ([`platform-ops-service.ts`](src/server/platform-ops/platform-ops-service.ts)), and `CookieSessionProvider.getVerifiedSession()` ([`session-guard.ts`](src/server/auth/session-guard.ts)) to resolve seeded demo sessions ONLY when Demo Mode is active and no real Firebase session cookie is present, preserving all real RBAC, tenant, guardian-privacy, and `ADR-0009` entitlement guards.
+  - Added fail-closed `404 no-store` Demo APIs (`/api/demo/status`, `/api/demo/persona`, `/api/demo/reset`) with CSRF + `.strict()` Zod validation, accessible [`DemoModeBar`](src/components/demo/DemoModeBar.tsx) and [`DemoLaunchButton`](src/components/demo/DemoLaunchButton.tsx) (zero `#hex`, zero `@/server/` client imports), and restored missing [`/app/integrations`](src/app/%28app%29/app/integrations/page.tsx) Server Component wrapper.
+  - Added [`tests/unit/demo-mode-security.test.ts`](tests/unit/demo-mode-security.test.ts) (`5` tests; `30` test files, `371/371` passing) and recorded real-browser QA across `1440x900` & `390x844` in [`PHASE_20_BROWSER_BASELINE.md`](docs/progress/PHASE_20_BROWSER_BASELINE.md). Next Milestone: `P20-02`.
+
 ## [Unreleased] — 2026-12-03
 
 ### Added

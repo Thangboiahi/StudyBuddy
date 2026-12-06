@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import type { ThemePreferenceDocument } from '@/lib/theme';
 import type { VerifiedIdentity } from '@/server/auth/provider';
 import type { ActorContext } from '@/server/auth/types';
@@ -18,7 +20,13 @@ export const defaultAccountRepository: AccountRepository =
 let testingAccountRepository: AccountRepository | null = null;
 
 export function getActiveAccountRepository(): AccountRepository {
-  return testingAccountRepository ?? defaultAccountRepository;
+  if (testingAccountRepository) {
+    return testingAccountRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().account;
+  }
+  return defaultAccountRepository;
 }
 
 export function setAccountRepositoryForTesting(

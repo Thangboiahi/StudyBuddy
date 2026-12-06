@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import type { AppShellNavItem } from '@/components/layout/AppShell';
 import { FirestoreAccessRepository } from './firestore-access-repository';
 import {
@@ -20,7 +22,13 @@ export const defaultAccessRepository: AccessRepository =
 let testingAccessRepository: AccessRepository | null = null;
 
 export function getActiveAccessRepository(): AccessRepository {
-  return testingAccessRepository ?? defaultAccessRepository;
+  if (testingAccessRepository) {
+    return testingAccessRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().access;
+  }
+  return defaultAccessRepository;
 }
 
 export function setAccessRepositoryForTesting(

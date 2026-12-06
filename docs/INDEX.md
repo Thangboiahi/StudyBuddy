@@ -57,7 +57,7 @@ This index is the authoritative navigation map for all repository documentation.
 
 ## Roadmap & Phase Plans
 
-- Master roadmap (Phases 0–19): [`plans/MASTER_ROADMAP.md`](plans/MASTER_ROADMAP.md)
+- Master roadmap (Phases 0–25): [`plans/MASTER_ROADMAP.md`](plans/MASTER_ROADMAP.md)
 - Current phase status and next actions: [`plans/CURRENT_PHASE.md`](plans/CURRENT_PHASE.md)
 - Phase 0 detailed task plan: [`plans/PHASES/PHASE_00_GOVERNANCE.md`](plans/PHASES/PHASE_00_GOVERNANCE.md)
 - Phase 1 detailed task plan: [`plans/PHASES/PHASE_01_FOUNDATION.md`](plans/PHASES/PHASE_01_FOUNDATION.md)
@@ -79,6 +79,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 17 detailed task plan: [`plans/PHASES/PHASE_17_DDOODLE_INTEGRATIONS.md`](plans/PHASES/PHASE_17_DDOODLE_INTEGRATIONS.md)
 - Phase 18 detailed task plan: [`plans/PHASES/PHASE_18_LIVE_LEARNING.md`](plans/PHASES/PHASE_18_LIVE_LEARNING.md)
 - Phase 19 detailed task plan: [`plans/PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](plans/PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)
+- Phase 20 detailed task plan: [`plans/PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](plans/PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)
 
 ## Schemas, Public API Contracts & SDKs (`v1.0.0`)
 
@@ -114,6 +115,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 18 live learning rollout acceptance audit: [`progress/PHASE_18_ACCEPTANCE_AUDIT.md`](progress/PHASE_18_ACCEPTANCE_AUDIT.md)
 - Phase 19 advanced platform, analytics, scale & release readiness acceptance audit: [`progress/PHASE_19_ACCEPTANCE_AUDIT.md`](progress/PHASE_19_ACCEPTANCE_AUDIT.md)
 - Final platform release readiness sign-off (Phases 0–19): [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
+- Phase 20 real-browser multi-role sandbox baseline: [`progress/PHASE_20_BROWSER_BASELINE.md`](progress/PHASE_20_BROWSER_BASELINE.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

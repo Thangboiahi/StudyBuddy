@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { randomUUID } from 'node:crypto';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import type { AuditEventType } from '@/server/audit/types';
@@ -55,7 +57,13 @@ export const defaultLiveLearningRepository: LiveLearningRepository =
 let testingLiveLearningRepository: LiveLearningRepository | null = null;
 
 export function getActiveLiveLearningRepository(): LiveLearningRepository {
-  return testingLiveLearningRepository ?? defaultLiveLearningRepository;
+  if (testingLiveLearningRepository) {
+    return testingLiveLearningRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().liveLearning;
+  }
+  return defaultLiveLearningRepository;
 }
 
 export function setLiveLearningRepositoryForTesting(

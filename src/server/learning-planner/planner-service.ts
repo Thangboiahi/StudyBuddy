@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
   EntitlementService,
@@ -37,7 +39,13 @@ export const defaultPlannerRepository: LearningPlannerRepository =
 let testingPlannerRepository: LearningPlannerRepository | null = null;
 
 export function getActivePlannerRepository(): LearningPlannerRepository {
-  return testingPlannerRepository ?? defaultPlannerRepository;
+  if (testingPlannerRepository) {
+    return testingPlannerRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().learningPlanner;
+  }
+  return defaultPlannerRepository;
 }
 
 export function setPlannerRepositoryForTesting(

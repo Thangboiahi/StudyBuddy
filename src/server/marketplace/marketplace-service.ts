@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
@@ -65,7 +67,13 @@ export const defaultMarketplaceRepository: MarketplaceRepository =
 let testingMarketplaceRepository: MarketplaceRepository | null = null;
 
 export function getActiveMarketplaceRepository(): MarketplaceRepository {
-  return testingMarketplaceRepository ?? defaultMarketplaceRepository;
+  if (testingMarketplaceRepository) {
+    return testingMarketplaceRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().marketplace;
+  }
+  return defaultMarketplaceRepository;
 }
 
 export function setMarketplaceRepositoryForTesting(

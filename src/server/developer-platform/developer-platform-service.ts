@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { randomUUID } from 'node:crypto';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import type { AuditEventType } from '@/server/audit/types';
@@ -73,7 +75,13 @@ export const defaultDeveloperRepository: DeveloperRepository =
 let testingDeveloperRepository: DeveloperRepository | null = null;
 
 export function getActiveDeveloperRepository(): DeveloperRepository {
-  return testingDeveloperRepository ?? defaultDeveloperRepository;
+  if (testingDeveloperRepository) {
+    return testingDeveloperRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().developer;
+  }
+  return defaultDeveloperRepository;
 }
 
 export function setDeveloperRepositoryForTesting(

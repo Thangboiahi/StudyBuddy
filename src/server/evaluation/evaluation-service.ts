@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { getActiveAssessmentRepository } from '@/server/assessments/assessment-service';
 import type {
   AssessmentRepository,
@@ -59,7 +61,13 @@ export const defaultEvaluationRepository: EvaluationRepository =
 let testingEvaluationRepository: EvaluationRepository | null = null;
 
 export function getActiveEvaluationRepository(): EvaluationRepository {
-  return testingEvaluationRepository ?? defaultEvaluationRepository;
+  if (testingEvaluationRepository) {
+    return testingEvaluationRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().evaluation;
+  }
+  return defaultEvaluationRepository;
 }
 
 export function setEvaluationRepositoryForTesting(

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
+import { DemoLaunchButton } from '@/components/demo/DemoLaunchButton';
 import { getFirebaseClientConfig } from '@/lib/env/public';
 import { sanitizeReturnTo } from '@/lib/security/redirect';
 
@@ -40,7 +41,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           optional institutional memberships.
         </p>
 
-        <div className="mt-6">
+        <div className="mt-6 space-y-4">
+          <DemoLaunchButton fullWidth />
           <SignInForm returnTo={returnTo} isConfigured={isConfigured} />
         </div>
       </section>

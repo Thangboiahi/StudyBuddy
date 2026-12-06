@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { FirestoreAuditRepository } from './firestore-audit-repository';
 import { redactAuditMetadata } from './redaction';
 import type {
@@ -13,7 +15,13 @@ export const defaultAuditRepository: AuditEventRepository =
 let testingAuditRepository: AuditEventRepository | null = null;
 
 export function getActiveAuditRepository(): AuditEventRepository {
-  return testingAuditRepository ?? defaultAuditRepository;
+  if (testingAuditRepository) {
+    return testingAuditRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().audit;
+  }
+  return defaultAuditRepository;
 }
 
 export function setAuditRepositoryForTesting(

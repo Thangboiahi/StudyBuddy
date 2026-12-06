@@ -51,6 +51,7 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: optionalNonEmptyString,
   NEXT_PUBLIC_FIREBASE_APP_ID: optionalNonEmptyString,
   NEXT_PUBLIC_FCM_VAPID_KEY: optionalNonEmptyString,
+  NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE: optionalNonEmptyString,
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -82,6 +83,7 @@ export function parsePublicEnv(
       raw.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: raw.NEXT_PUBLIC_FIREBASE_APP_ID,
     NEXT_PUBLIC_FCM_VAPID_KEY: raw.NEXT_PUBLIC_FCM_VAPID_KEY,
+    NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE: raw.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE,
   };
 
   return publicEnvSchema.parse(normalized);
@@ -102,6 +104,8 @@ export function getPublicEnv(): PublicEnv {
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
     NEXT_PUBLIC_FCM_VAPID_KEY: process.env.NEXT_PUBLIC_FCM_VAPID_KEY,
+    NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE:
+      process.env.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE,
   });
 }
 

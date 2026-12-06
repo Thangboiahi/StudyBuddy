@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import type {
   PersonalPlanInstance,
@@ -24,7 +26,13 @@ let testingCalendarSyncRepository: CalendarSyncRepository | null = null;
 let testingCalendarProviderAdapter: CalendarProviderAdapter | null = null;
 
 export function getActiveCalendarSyncRepository(): CalendarSyncRepository {
-  return testingCalendarSyncRepository ?? defaultCalendarSyncRepository;
+  if (testingCalendarSyncRepository) {
+    return testingCalendarSyncRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().calendarSync;
+  }
+  return defaultCalendarSyncRepository;
 }
 
 export function setCalendarSyncRepositoryForTesting(

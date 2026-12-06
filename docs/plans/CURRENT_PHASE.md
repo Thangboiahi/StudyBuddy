@@ -1,15 +1,22 @@
 # Current Phase
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Baseline:** 3 December 2026  
-**Active Phase:** Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness ([`PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)) — **`COMPLETE LOCALLY (P19-01–P19-03 Complete Locally; Phases 0–19 Local Build Closed)`**  
+**Baseline:** 6 December 2026  
+**Active Phase:** Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data ([`PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)) — **`IN PROGRESS (P20-01 Complete Locally; P20-02 Next)`**  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 18 — Live Learning Rollout ([`PHASES/PHASE_18_LIVE_LEARNING.md`](PHASES/PHASE_18_LIVE_LEARNING.md)) — **COMPLETE LOCALLY (`2026-12-02`, `P18-01`–`P18-03`; see [`../progress/PHASE_18_ACCEPTANCE_AUDIT.md`](../progress/PHASE_18_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–19 (`P0-01`–`P19-03`) **COMPLETE LOCALLY (`2026-12-03`)** — audited in [`../progress/PHASE_19_ACCEPTANCE_AUDIT.md`](../progress/PHASE_19_ACCEPTANCE_AUDIT.md) and signed off locally in [`../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md). Next step: Owner AI Studio GitHub UI Push Changes, live browser spot-check, and Pre-Production Launch Gate provisioning (`G-01`–`G-06`; live verdict remains fail-closed `NO_GO` until external gates are satisfied).
+**Previous Phase:** Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness ([`PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)) — **COMPLETE LOCALLY (`2026-12-03`, `P19-01`–`P19-03`)**  
+**Status:** Phases 0–19 (`P0-01`–`P19-03`) **COMPLETE LOCALLY (`2026-12-03`)**; Phase 20 `P20-01` **COMPLETE (`2026-12-06`)** with gated Interactive Demo Mode, 8-persona switcher, deterministic 23-repository seed dataset, `30` test suites (`371/371` tests passing), and real-browser QA ([`../progress/PHASE_20_BROWSER_BASELINE.md`](../progress/PHASE_20_BROWSER_BASELINE.md)). Next step: `P20-02` — Local Firebase Emulator Suite & turnkey live Auth/Firestore setup.
 
 ## Active Phase Objective
 
-Deliver Study Buddy's **Advanced Platform, Analytics, Scale & Release Readiness** capstone phase — fail-closed platform-operator governance (`ADR-0013`), deterministic feature flags & kill switches, regional data residency & universal-account-preserving privacy lifecycle jobs, SLO error budgets, immutable incident timelines, DR backup/restore drills, zero-PII operational analytics, and fail-closed `GO | CONDITIONAL_GO | NO_GO` release readiness verification.
+Provide a strictly environment-gated, fail-closed **Interactive Demo / Sandbox Mode** with an 8-persona switcher and realistic interconnected seed data across every Study Buddy workspace (`/app`, `/institution`, `/creator`, `/admin`, and Phases 2–19 routes), followed by local Firebase Emulator Suite support (`P20-02`).
+
+## Phase 20 Task Tracker (`IN PROGRESS`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P20-01` | Gated Interactive Demo Mode (`src/server/demo/*` fail-closed `isDemoModeEnabled()` + production guard, 8-persona switcher, deterministic 23-repository seed dataset, `isPlatformOperator` & `CookieSessionProvider` demo resolution, `/api/demo/{status,persona,reset}`, `DemoModeBar` + `DemoLaunchButton`, restored `/app/integrations` page, `tests/unit/demo-mode-security.test.ts` `5` tests, `30` test files `371/371` passing, and real-browser QA across `1440x900` & `390x844`) | **COMPLETE LOCALLY (`2026-12-06`)** |
+| `P20-02` | Local Firebase Emulator Suite & turnkey live Auth/Firestore setup | **NEXT** |
 
 ## Phase 19 Task Tracker (COMPLETE LOCALLY)
 
@@ -160,6 +167,6 @@ Deliver Study Buddy's **Advanced Platform, Analytics, Scale & Release Readiness*
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P19-03` — Phase 19 Resilience Tests, Phase 19 Acceptance Audit & Final Platform Release Readiness Sign-Off** (Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness).
+- Proceed to **`P20-02` — Local Firebase Emulator Suite & turnkey live Auth/Firestore setup** (Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data).
 - Click **Push Changes** in the AI Studio GitHub UI panel to sync workspace changes (`phase/04-syllabus-and-resources`) to GitHub when ready.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

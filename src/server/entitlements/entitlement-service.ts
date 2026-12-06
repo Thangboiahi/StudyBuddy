@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { FirestoreEntitlementRepository } from './firestore-entitlement-repository';
 import type {
   EntitlementCheckInput,
@@ -15,7 +17,13 @@ export const defaultEntitlementRepository: EntitlementRepository =
 let testingEntitlementRepository: EntitlementRepository | null = null;
 
 export function getActiveEntitlementRepository(): EntitlementRepository {
-  return testingEntitlementRepository ?? defaultEntitlementRepository;
+  if (testingEntitlementRepository) {
+    return testingEntitlementRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().entitlements;
+  }
+  return defaultEntitlementRepository;
 }
 
 export function setEntitlementRepositoryForTesting(
