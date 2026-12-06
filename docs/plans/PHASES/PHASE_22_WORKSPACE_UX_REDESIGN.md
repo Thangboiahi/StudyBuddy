@@ -1,7 +1,7 @@
 # Phase 22 — Real Human UI/UX Redesign & Workspace Information Architecture Overhaul
 
 - **Phase ID:** Phase 22
-- **Status:** `ACTIVE` (`P22-01`–`P22-02` Complete — `2026-12-06`; `P22-03`–`P22-04` Planned)
+- **Status:** `ACTIVE` (`P22-01`–`P22-03` Complete — `2026-12-06`; `P22-04` Next; `P22-05` Planned)
 - **Blueprint Alignment:** `docs/product/MASTER_BLUEPRINT.md` (Part II Experience Principles: Mobile-first ergonomics, custom overlays/drawers, restrained token-driven surfaces, keyboard/screen-reader accessibility, reduced-motion respect, zero security relaxation)
 - **Prerequisite Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md) — `COMPLETE`)
 
@@ -29,10 +29,22 @@ Replace flat developer-list workspace chrome across `/app/*`, `/institution`, `/
 
 - Redesign `/app` Today Hub, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, and `/app/imports` using `WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, and `MetricStatTile`.
 
-### `P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign (`NEXT`)
+### `P22-03` — Assessments, Marketplace, Commerce & Creator Studio Redesign (`COMPLETE` — `2026-12-06`)
 
-- Apply cohesive commercial workspace ergonomics and progressive-disclosure drawers across `/app/question-bank`, `/app/tests`, `/app/exams`, `/app/results`, `/app/discover`, `/app/creator`, `/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, and `/app/platform-ops`.
+- **Scope Completed:**
+  - Redesigned all 8 client workspace views across Assessments, Marketplace, Commerce, and Creator Studio using `P22-01` primitives (`WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, `MetricStatTile`, `WorkspaceIcon`):
+    - `/app/exams` (`ExamWorkspaceView.tsx`): KPI strip, mode/status filter bar, waiting lobby, distraction-free runner (`lg:grid-cols-12`) with sticky server-clock status bar, collapsible mobile Question Palette, zero pre-release key leakage, and Practice/Revision-only immediate feedback.
+    - `/app/results` (`ResultsAnalyticsView.tsx`): `ProgressRing` overall scorecard hero + 4 `MetricStatTile`s, `MasteryBar` (`70%` threshold) breakdowns, side-by-side Human Examiner Override vs AI-Assisted Suggestion separation, collapsible Recalculation Audit History, `ActionDrawerForm` grading/recalculation drawers, and responsive Official Rankings (`First Eligible Attempt Only`).
+    - `/app/question-bank` (`QuestionBankView.tsx`) & `/app/tests` (`TestBuilderView.tsx`): `New Question`, `New Bank`, `Import JSON Draft (0 Credits)`, `Revise / Snapshot History`, and `New Test Draft` progressive-disclosure `ActionDrawerForm` drawers, split Test Builder configuration + Candidate-Safe Preview tabs, and confirmation-gated `Publish Immutable Snapshot`.
+    - `/app/discover` (`MarketplaceDiscoveryView.tsx`) & `/app/checkout` (`CommerceCheckoutView.tsx`): Storefront grid with distinct non-colour Visibility vs Access Model pills, `Inspect & Reviews` + `Open Share Link` drawers, prominent `ADR-0010` fail-closed payment gateway readiness banner, 4 KPI tiles separating entitlements vs metered AI vs 0-credit external AI, and `MasteryBar` allowance meters.
+    - `/app/creator` (`CreatorWorkspaceView.tsx`) & `/app/creator/payouts` (`CreatorPayoutsView.tsx`): Zero-PII creator analytics KPIs, Principle 15 anti-auto-verification notice, owner-only share token card view, responsive `< sm` cards vs `sm+` tables, currency-aligned payout KPI tiles, and `Publish Listing`, `Send Invite`, `Create Bundle`, `Settle Payout`, and `Create Coupon` drawers.
+  - Applied deterministic UTC timestamp/date formatting (`formatUtcTimestamp`, `formatUtcDate` in `commerceClientTypes.ts` and `TestBuilderView.tsx`) eliminating SSR/client locale hydration mismatches on `/app/checkout`, `/app/tests`, and `/app/creator/payouts`, and aligned `/app/creator/payouts` balance summary currency lookup to creator payout currency (`INR`).
+  - Added [`tests/unit/assessments-marketplace-redesign.test.ts`](../../../tests/unit/assessments-marketplace-redesign.test.ts) (`6` tests; `36` suites, `401/401` passing), compiled `52/52` static pages, and completed real-browser Light/Dark QA across `Maya Sen`, `Dr. Kavita Rao`, and `Devika Nair` at `1440x900` and `390x844` ([`../../progress/PHASE_22_BROWSER_QA.md`](../../progress/PHASE_22_BROWSER_QA.md)).
 
-### `P22-04` — Automated Playwright Visual, Accessibility & Responsive Verification + Phase 22 Exit Audit (`PLANNED`)
+### `P22-04` — Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign (`NEXT`)
+
+- Apply cohesive commercial workspace ergonomics and progressive-disclosure drawers across `/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, and `/app/account`.
+
+### `P22-05` — Multi-Breakpoint Playwright Audit & Phase 22 Exit (`PLANNED`)
 
 - End-to-end Playwright suite across all 8 personas, WCAG 2.2 AA axe-core checks, keyboard navigation, `320px–1440px` visual regression checks, and `PHASE_22_ACCEPTANCE_AUDIT.md`.

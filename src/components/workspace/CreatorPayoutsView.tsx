@@ -9,25 +9,33 @@ import {
   Clock,
   Coins,
   PackagePlus,
+  Plus,
   RefreshCw,
   Scale,
   ShieldCheck,
   Tag,
-  Wallet,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Checkbox,
   Input,
+  MetricStatTile,
   Select,
   Tabs,
   Textarea,
   useToast,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 import {
   formatMinorUnitsToPrice,
+  formatUtcDate,
+  formatUtcTimestamp,
   type CommerceBundleClient,
   type CommerceReconciliationReportClient,
   type CouponClient,
@@ -87,7 +95,9 @@ export function CreatorPayoutsView({
 
   // Payout submission form (preserved on error)
   const [payoutAmountMajor, setPayoutAmountMajor] = useState('');
-  const [payoutCurrency, setPayoutCurrency] = useState('USD');
+  const [payoutCurrency, setPayoutCurrency] = useState(
+    initialBalanceSummary?.currencyCode ?? initialPayouts[0]?.currencyCode ?? 'USD',
+  );
   const [confirmPayoutSettlement, setConfirmPayoutSettlement] = useState(false);
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
 
@@ -111,6 +121,11 @@ export function CreatorPayoutsView({
 
   // Reconciliation state
   const [reconciling, setReconciling] = useState(false);
+
+  // Progressive-disclosure drawers
+  const [isPayoutDrawerOpen, setIsPayoutDrawerOpen] = useState(false);
+  const [isBundleDrawerOpen, setIsBundleDrawerOpen] = useState(false);
+  const [isCouponDrawerOpen, setIsCouponDrawerOpen] = useState(false);
 
   // Last failed operation tracker for non-destructive Retry recovery
   const [failedOp, setFailedOp] = useState<
@@ -228,6 +243,7 @@ export function CreatorPayoutsView({
       setPayoutAmountMajor('');
       setConfirmPayoutSettlement(false);
       setBalanceSummary(data.balanceSummary);
+      setIsPayoutDrawerOpen(false);
       void refreshPayoutsData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Payout settlement encountered an error.';
@@ -311,6 +327,7 @@ export function CreatorPayoutsView({
       setBundleDescription('');
       setBundleListingIdsInput('');
       setBundlePriceMajor('');
+      setIsBundleDrawerOpen(false);
       void refreshPayoutsData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Bundle creation encountered an error.';
@@ -424,6 +441,7 @@ export function CreatorPayoutsView({
       setCouponCode('');
       setCouponDiscountValue('');
       setCouponValidUntil('');
+      setIsCouponDrawerOpen(false);
       void refreshPayoutsData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Coupon creation encountered an error.';
@@ -514,59 +532,109 @@ export function CreatorPayoutsView({
     }
   };
 
+  const activeCurrency = balanceSummary?.currencyCode ?? payoutCurrency;
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Title & Navigation Header */}
-      <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="mb-1 flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-            <Link
-              href="/app/creator"
-              className="transition-colors hover:text-[var(--color-brand-primary-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              Creator Workspace
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-[var(--color-text)]">Payouts &amp; Monetisation</span>
-          </div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold text-[var(--color-text)] sm:text-3xl">
-            <Wallet
-              className="h-7 w-7 text-[var(--color-brand-primary-ink)]"
+      <WorkspacePageHeader
+        groupLabel="Marketplace & Creator"
+        title="Creator Monetisation & Payouts"
+        subtitle="Revenue share accounting with platform fee splits, idempotent creator payouts, promotional bundle & coupon authoring, and zero-PII double-entry reconciliation."
+        badges={
+          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
+            <ShieldCheck
+              className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]"
               aria-hidden="true"
             />
-            Creator Monetisation &amp; Payouts
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--color-text-muted)]">
-            Revenue share accounting with platform fee splits, idempotent creator payouts,
-            promotional bundle &amp; coupon authoring, and zero-PII double-entry reconciliation.
-          </p>
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-medium text-[var(--color-text)]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]" aria-hidden="true" />
             <span>Owner-Scoped · Zero Private Buyer PII Exposed</span>
-          </p>
-        </div>
+          </span>
+        }
+        actions={
+          <>
+            <Link
+              href="/app/creator"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Creator Profile
+            </Link>
+            <Link
+              href="/app/checkout"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Buyer Checkout
+            </Link>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsBundleDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Create Bundle</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsPayoutDrawerOpen(true)}
+            >
+              <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Settle Payout</span>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/app/creator"
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            Creator Profile
-          </Link>
-          <Link
-            href="/app/checkout"
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            Buyer Checkout
-          </Link>
-        </div>
-      </div>
+      {/* Revenue & Payout KPI Strip */}
+      <section
+        aria-label="Creator revenue and payout summary"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <MetricStatTile
+          label="Gross Accrued Share"
+          value={formatMinorUnitsToPrice(
+            balanceSummary?.totalAccruedMinorUnits ?? 0,
+            activeCurrency,
+          )}
+          caption="Net creator revenue after platform split"
+          icon={<WorkspaceIcon id="chart" />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Reversed via Refunds"
+          value={formatMinorUnitsToPrice(
+            balanceSummary?.totalReversedMinorUnits ?? 0,
+            activeCurrency,
+          )}
+          caption="Refund & chargeback ledger reversals"
+          icon={<WorkspaceIcon id="history" />}
+          tone="warning"
+        />
+        <MetricStatTile
+          label="Settled Payouts"
+          value={formatMinorUnitsToPrice(
+            balanceSummary?.totalSettledPayoutsMinorUnits ?? 0,
+            activeCurrency,
+          )}
+          caption={`${payouts.length} historical disbursement(s)`}
+          icon={<WorkspaceIcon id="award" />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Pending Balance"
+          value={formatMinorUnitsToPrice(
+            balanceSummary?.availableForPayoutMinorUnits ?? 0,
+            activeCurrency,
+          )}
+          caption="Available for payout · Over-withdrawal blocked"
+          icon={<WorkspaceIcon id="wallet" />}
+          tone="secondary"
+        />
+      </section>
 
       {/* Error banner */}
-      {errorMessage && (
+      {errorMessage ? (
         <div
           role="alert"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
         >
           <div className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -599,7 +667,7 @@ export function CreatorPayoutsView({
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Tabs */}
       <Tabs
@@ -612,164 +680,42 @@ export function CreatorPayoutsView({
             label: 'Balance & Payouts',
             content: (
               <div className="space-y-6">
-                {/* Balance Summary Cards */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="space-y-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                      Total Accrued Share
-                    </span>
-                    <span className="text-2xl font-bold text-[var(--color-text)]">
-                      {formatMinorUnitsToPrice(
-                        balanceSummary?.totalAccruedMinorUnits ?? 0,
-                        balanceSummary?.currencyCode ?? payoutCurrency,
-                      )}
-                    </span>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Net creator revenue accrued from paid sales after platform fee.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                      Reversed via Refunds
-                    </span>
-                    <span className="text-2xl font-bold text-[var(--color-text)]">
-                      {formatMinorUnitsToPrice(
-                        balanceSummary?.totalReversedMinorUnits ?? 0,
-                        balanceSummary?.currencyCode ?? payoutCurrency,
-                      )}
-                    </span>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Revenue share reversed on buyer refunds and chargebacks.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                      Settled Payouts
-                    </span>
-                    <span className="text-2xl font-bold text-[var(--color-text)]">
-                      {formatMinorUnitsToPrice(
-                        balanceSummary?.totalSettledPayoutsMinorUnits ?? 0,
-                        balanceSummary?.currencyCode ?? payoutCurrency,
-                      )}
-                    </span>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Cumulative historical payouts disbursed to creator.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 rounded-lg border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] p-5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-brand-primary-ink)]">
-                      Available For Payout
-                    </span>
-                    <span className="text-2xl font-bold text-[var(--color-brand-primary-ink)]">
-                      {formatMinorUnitsToPrice(
-                        balanceSummary?.availableForPayoutMinorUnits ?? 0,
-                        balanceSummary?.currencyCode ?? payoutCurrency,
-                      )}
-                    </span>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Accrued minus Reversed minus Settled. Protected against over-withdrawal.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Settle Payout Form */}
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
-                        <Coins
-                          className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                          aria-hidden="true"
-                        />
-                        Idempotent Payout Settlement
+                      <h2 className="text-base font-semibold text-[var(--color-text)]">
+                        Historical Payout Records ({payouts.length})
                       </h2>
-                      <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                        Disburse accumulated earnings. Payout requests exceeding available balance
-                        fail closed with{' '}
+                      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                        Idempotent payout settlements fail closed with{' '}
                         <code className="font-mono text-[var(--color-text)]">
                           INSUFFICIENT_PAYOUT_BALANCE
-                        </code>
-                        .
+                        </code>{' '}
+                        if requested amount exceeds available balance.
                       </p>
                     </div>
-
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void refreshPayoutsData()}
-                      disabled={loading}
-                      isLoading={loading}
-                      loadingLabel="Refreshing..."
-                    >
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                      <span>Refresh Balance</span>
-                    </Button>
-                  </div>
-
-                  <form onSubmit={handleSettlePayoutSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Input
-                        id="payout-amount"
-                        label={`Payout Amount (${payoutCurrency})`}
-                        type="number"
-                        step="0.01"
-                        min="1"
-                        placeholder="e.g. 50.00"
-                        value={payoutAmountMajor}
-                        onChange={(e) => setPayoutAmountMajor(e.target.value)}
-                        required
-                      />
-
-                      <Select
-                        id="payout-currency"
-                        label="Currency"
-                        options={[
-                          { value: 'USD', label: 'USD ($)' },
-                          { value: 'INR', label: 'INR (₹)' },
-                          { value: 'EUR', label: 'EUR (€)' },
-                          { value: 'GBP', label: 'GBP (£)' },
-                        ]}
-                        value={payoutCurrency}
-                        onChange={(e) => setPayoutCurrency(e.target.value)}
-                      />
-                    </div>
-
-                    <Checkbox
-                      label="Confirm payout settlement amount and currency for irreversible ledger entry."
-                      checked={confirmPayoutSettlement}
-                      onChange={(e) => setConfirmPayoutSettlement(e.target.checked)}
-                    />
-
-                    <div className="flex justify-end gap-3 pt-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
-                        type="submit"
-                        variant="primary"
-                        isLoading={payoutSubmitting}
-                        loadingLabel="Settling Payout..."
-                        disabled={
-                          payoutSubmitting ||
-                          !confirmPayoutSettlement ||
-                          !payoutAmountMajor ||
-                          parseFloat(payoutAmountMajor || '0') <= 0 ||
-                          (balanceSummary !== null &&
-                            Math.round(parseFloat(payoutAmountMajor || '0') * 100) >
-                              balanceSummary.availableForPayoutMinorUnits)
-                        }
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void refreshPayoutsData()}
+                        disabled={loading}
+                        isLoading={loading}
+                        loadingLabel="Refreshing..."
                       >
-                        Settle Payout
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        <span>Refresh Balance</span>
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setIsPayoutDrawerOpen(true)}
+                      >
+                        Request Payout
                       </Button>
                     </div>
-                  </form>
-                </div>
+                  </div>
 
-                {/* Historical Payouts List */}
-                <div className="space-y-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                  <h3 className="text-base font-semibold text-[var(--color-text)]">
-                    Historical Payout Records
-                  </h3>
                   {payouts.length === 0 ? (
                     <StateSurface
                       title="No Payouts Disbursed Yet"
@@ -781,50 +727,86 @@ export function CreatorPayoutsView({
                       secondaryActionHref="/app/checkout"
                     />
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-[var(--color-border)] font-medium text-[var(--color-text-muted)]">
-                            <th className="py-2 pr-2">Payout ID</th>
-                            <th className="px-2 py-2">Net Amount</th>
-                            <th className="px-2 py-2">Status</th>
-                            <th className="px-2 py-2">Idempotency Key</th>
-                            <th className="py-2 pl-2">Created At</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {payouts.map((p) => (
-                            <tr
-                              key={p.id}
-                              className="border-b border-[var(--color-divider)] font-mono"
-                            >
-                              <td className="py-2 pr-2 font-medium text-[var(--color-text)]">
+                    <>
+                      {/* Mobile Stacked Payout Cards (< sm) */}
+                      <ul className="space-y-2.5 sm:hidden">
+                        {payouts.map((p) => (
+                          <li
+                            key={`mob-${p.id}`}
+                            className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-semibold text-[var(--color-text)]">
                                 {p.id}
-                              </td>
-                              <td className="px-2 py-2 font-semibold text-[var(--color-text)]">
-                                {formatMinorUnitsToPrice(p.netPayoutMinorUnits, p.currencyCode)}
-                              </td>
-                              <td className="px-2 py-2">
-                                <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
-                                  {p.status === 'settled' ? (
-                                    <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
-                                  ) : (
-                                    <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
-                                  )}
-                                  {p.status}
-                                </span>
-                              </td>
-                              <td className="px-2 py-2 text-[var(--color-text-muted)]">
-                                {p.idempotencyKey}
-                              </td>
-                              <td className="py-2 pl-2 font-sans text-[var(--color-text-muted)]">
-                                {new Date(p.createdAt).toLocaleString()}
-                              </td>
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono uppercase text-[var(--color-text)]">
+                                {p.status === 'settled' ? (
+                                  <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
+                                ) : (
+                                  <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                                )}
+                                {p.status}
+                              </span>
+                            </div>
+                            <p className="text-sm font-bold text-[var(--color-text)] tabular-nums">
+                              {formatMinorUnitsToPrice(p.netPayoutMinorUnits, p.currencyCode)}
+                            </p>
+                            <p className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                              Key: {p.idempotencyKey}
+                            </p>
+                            <p className="text-[11px] text-[var(--color-text-muted)]">
+                              {formatUtcTimestamp(p.createdAt)}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Desktop/Tablet Payout Ledger Table (sm+) */}
+                      <div className="hidden overflow-x-auto sm:block">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-[var(--color-border)] font-medium text-[var(--color-text-muted)]">
+                              <th className="py-2 pr-2">Payout ID</th>
+                              <th className="px-2 py-2">Net Amount</th>
+                              <th className="px-2 py-2">Status</th>
+                              <th className="px-2 py-2">Idempotency Key</th>
+                              <th className="py-2 pl-2">Created At</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {payouts.map((p) => (
+                              <tr
+                                key={p.id}
+                                className="border-b border-[var(--color-divider)] font-mono"
+                              >
+                                <td className="py-2 pr-2 font-medium text-[var(--color-text)]">
+                                  {p.id}
+                                </td>
+                                <td className="px-2 py-2 font-semibold text-[var(--color-text)] tabular-nums">
+                                  {formatMinorUnitsToPrice(p.netPayoutMinorUnits, p.currencyCode)}
+                                </td>
+                                <td className="px-2 py-2">
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                                    {p.status === 'settled' ? (
+                                      <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
+                                    ) : (
+                                      <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                                    )}
+                                    {p.status}
+                                  </span>
+                                </td>
+                                <td className="px-2 py-2 text-[var(--color-text-muted)]">
+                                  {p.idempotencyKey}
+                                </td>
+                                <td className="py-2 pl-2 font-sans text-[var(--color-text-muted)]">
+                                  {formatUtcTimestamp(p.createdAt)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -835,246 +817,166 @@ export function CreatorPayoutsView({
             label: `Bundles & Coupons (${bundles.length + coupons.length})`,
             content: (
               <div className="space-y-6">
-                {/* Bundle Creator */}
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
-                      <PackagePlus
-                        className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                        aria-hidden="true"
-                      />
-                      Multi-Product Bundles
-                    </h2>
-                    <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      Combine multiple published marketplace listings into a single discounted
-                      bundle. Purchasing grants non-transferable access to all included items.
-                    </p>
+                {/* Multi-Product Bundles */}
+                <div className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
+                        <PackagePlus
+                          className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                          aria-hidden="true"
+                        />
+                        <span>Multi-Product Bundles ({bundles.length})</span>
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                        Combine multiple published marketplace listings into a single discounted bundle. Purchasing grants non-transferable access to all included items.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => setIsBundleDrawerOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>New Bundle</span>
+                    </Button>
                   </div>
 
-                  <form onSubmit={handleCreateBundleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Input
-                        id="bundle-title"
-                        label="Bundle Title"
-                        placeholder="e.g. Complete Secondary Maths Suite"
-                        value={bundleTitle}
-                        onChange={(e) => setBundleTitle(e.target.value)}
-                        required
-                      />
-                      <Input
-                        id="bundle-creator-profile"
-                        label="Creator Profile ID"
-                        placeholder="e.g. cp_12345"
-                        value={bundleCreatorProfileId}
-                        onChange={(e) => setBundleCreatorProfileId(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <Textarea
-                      id="bundle-description"
-                      label="Description"
-                      placeholder="Describe what learners receive when purchasing this multi-item bundle..."
-                      value={bundleDescription}
-                      onChange={(e) => setBundleDescription(e.target.value)}
-                      rows={2}
+                  {bundles.length === 0 ? (
+                    <StateSurface
+                      compact
+                      variant="empty"
+                      title="No Bundles Created Yet"
+                      description="Create a multi-product bundle or manage individual listings in the Creator Workspace."
+                      actionLabel="Manage Listings"
+                      actionHref="/app/creator"
+                      secondaryActionLabel="Discover Catalog"
+                      secondaryActionHref="/app/discover"
                     />
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {bundles.map((b) => (
+                        <div
+                          key={b.id}
+                          className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-[var(--color-text)]">
+                              {b.title}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                              {b.status === 'published' ? (
+                                <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
+                              ) : (
+                                <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                              )}
+                              {b.status}
+                            </span>
+                          </div>
+                          <p className="line-clamp-2 text-xs text-[var(--color-text-muted)]">
+                            {b.description || 'No description'}
+                          </p>
+                          <div className="flex items-center justify-between border-t border-[var(--color-divider)] pt-2 text-xs">
+                            <span className="font-bold text-[var(--color-text)] tabular-nums">
+                              {formatMinorUnitsToPrice(b.priceMinorUnits, b.currencyCode)}
+                            </span>
+                            <span className="text-[var(--color-text-muted)]">
+                              {b.listingIds.length} item(s) included
+                            </span>
+                          </div>
+                          {b.status === 'draft' ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              fullWidth
+                              disabled={publishingBundleId === b.id}
+                              isLoading={publishingBundleId === b.id}
+                              loadingLabel="Publishing..."
+                              onClick={() => void handlePublishBundle(b.id)}
+                            >
+                              Publish Bundle
+                            </Button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <div className="sm:col-span-2">
-                        <Input
-                          id="bundle-listings"
-                          label="Included Listing IDs (Comma-separated)"
-                          placeholder="lst_algebra_test, lst_calculus_plan, lst_notes_pack"
-                          value={bundleListingIdsInput}
-                          onChange={(e) => setBundleListingIdsInput(e.target.value)}
-                          required
+                {/* Promotional Coupons */}
+                <div className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
+                        <Tag
+                          className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                          aria-hidden="true"
                         />
-                      </div>
-                      <Input
-                        id="bundle-price"
-                        label={`Bundle Price (${payoutCurrency})`}
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="e.g. 29.99"
-                        value={bundlePriceMajor}
-                        onChange={(e) => setBundlePriceMajor(e.target.value)}
-                        required
-                      />
+                        <span>Promotional Coupons ({coupons.length})</span>
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                        Author discount codes applicable to your products with usage redemption caps and expiry dates.
+                      </p>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setIsCouponDrawerOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>New Coupon</span>
+                    </Button>
+                  </div>
 
-                    <div className="flex justify-end gap-3 pt-2">
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={bundleSubmitting}
-                        isLoading={bundleSubmitting}
-                        loadingLabel="Creating Bundle..."
-                      >
-                        Create Bundle Draft
-                      </Button>
-                    </div>
-                  </form>
-
-                  {/* Existing Bundles List */}
-                  <div className="space-y-4 border-t border-[var(--color-divider)] pt-5">
-                    <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                      My Bundles ({bundles.length})
-                    </h3>
-                    {bundles.length === 0 ? (
-                      <StateSurface
-                        compact
-                        variant="empty"
-                        title="No Bundles Created Yet"
-                        description="Create a multi-product bundle above or manage individual listings in the Creator Workspace."
-                        actionLabel="Manage Listings"
-                        actionHref="/app/creator"
-                        secondaryActionLabel="Discover Catalog"
-                        secondaryActionHref="/app/discover"
-                      />
-                    ) : (
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {bundles.map((b) => (
-                          <div
-                            key={b.id}
-                            className="space-y-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                  {coupons.length === 0 ? (
+                    <StateSurface
+                      compact
+                      variant="empty"
+                      title="No Promotional Coupons Created Yet"
+                      description="Author percentage or fixed-amount coupons, or preview buyer checkout."
+                      actionLabel="Preview Buyer Checkout"
+                      actionHref="/app/checkout"
+                      secondaryActionLabel="Creator Workspace"
+                      secondaryActionHref="/app/creator"
+                    />
+                  ) : (
+                    <>
+                      {/* Mobile Stacked Coupon Cards (< sm) */}
+                      <ul className="space-y-2.5 sm:hidden">
+                        {coupons.map((c) => (
+                          <li
+                            key={`mob-${c.id}`}
+                            className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-semibold text-[var(--color-text)]">
-                                {b.title}
+                              <span className="font-mono font-bold text-[var(--color-text)]">
+                                {c.code}
                               </span>
-                              <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
-                                {b.status === 'published' ? (
+                              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono uppercase text-[var(--color-text)]">
+                                {c.active ? (
                                   <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
                                 ) : (
                                   <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
                                 )}
-                                {b.status}
+                                {c.active ? 'Active' : 'Inactive'}
                               </span>
                             </div>
-                            <p className="line-clamp-2 text-xs text-[var(--color-text-muted)]">
-                              {b.description || 'No description'}
+                            <p className="font-mono text-[var(--color-text-muted)]">
+                              Discount:{' '}
+                              {c.discountType === 'percentage'
+                                ? `${c.discountValue}%`
+                                : formatMinorUnitsToPrice(
+                                    c.discountValue,
+                                    c.currencyCode ?? payoutCurrency,
+                                  )}{' '}
+                              · Redemptions: {c.redeemedCount} / {c.maxRedemptions ?? 'Unlimited'}
                             </p>
-                            <div className="flex items-center justify-between border-t border-[var(--color-divider)] pt-2 text-xs">
-                              <span className="font-bold text-[var(--color-text)]">
-                                {formatMinorUnitsToPrice(b.priceMinorUnits, b.currencyCode)}
-                              </span>
-                              <span className="text-[var(--color-text-muted)]">
-                                {b.listingIds.length} item(s) included
-                              </span>
-                            </div>
-                            {b.status === 'draft' && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                fullWidth
-                                disabled={publishingBundleId === b.id}
-                                isLoading={publishingBundleId === b.id}
-                                loadingLabel="Publishing..."
-                                onClick={() => void handlePublishBundle(b.id)}
-                              >
-                                Publish Bundle
-                              </Button>
-                            )}
-                          </div>
+                          </li>
                         ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                      </ul>
 
-                {/* Promotional Coupons */}
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
-                      <Tag
-                        className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                        aria-hidden="true"
-                      />
-                      Promotional Coupons
-                    </h2>
-                    <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      Author discount codes applicable to your products with usage redemption caps
-                      and expiry dates.
-                    </p>
-                  </div>
-
-                  <form onSubmit={handleCreateCouponSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      <Input
-                        id="coupon-code"
-                        label="Coupon Code"
-                        placeholder="e.g. FLASH30"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                        required
-                      />
-                      <Select
-                        id="coupon-type"
-                        label="Discount Type"
-                        options={[
-                          { value: 'percentage', label: 'Percentage (%)' },
-                          { value: 'fixed_minor_units', label: `Fixed Amount (${payoutCurrency})` },
-                        ]}
-                        value={couponDiscountType}
-                        onChange={(e) =>
-                          setCouponDiscountType(
-                            e.target.value as 'percentage' | 'fixed_minor_units',
-                          )
-                        }
-                      />
-                      <Input
-                        id="coupon-value"
-                        label={`Value ${couponDiscountType === 'percentage' ? '(%)' : '(Minor Units)'}`}
-                        type="number"
-                        min="1"
-                        placeholder={couponDiscountType === 'percentage' ? 'e.g. 20' : 'e.g. 500'}
-                        value={couponDiscountValue}
-                        onChange={(e) => setCouponDiscountValue(e.target.value)}
-                        required
-                      />
-                      <Input
-                        id="coupon-expiry"
-                        label="Valid Until (Date)"
-                        type="date"
-                        value={couponValidUntil}
-                        onChange={(e) => setCouponValidUntil(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-2">
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={couponSubmitting}
-                        isLoading={couponSubmitting}
-                        loadingLabel="Creating Coupon..."
-                      >
-                        Create Promotional Coupon
-                      </Button>
-                    </div>
-                  </form>
-
-                  {/* Coupons List */}
-                  <div className="space-y-4 border-t border-[var(--color-divider)] pt-5">
-                    <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                      Active Coupons ({coupons.length})
-                    </h3>
-                    {coupons.length === 0 ? (
-                      <StateSurface
-                        compact
-                        variant="empty"
-                        title="No Promotional Coupons Created Yet"
-                        description="Author percentage or fixed-amount coupons above, or preview buyer checkout."
-                        actionLabel="Preview Buyer Checkout"
-                        actionHref="/app/checkout"
-                        secondaryActionLabel="Creator Workspace"
-                        secondaryActionHref="/app/creator"
-                      />
-                    ) : (
-                      <div className="overflow-x-auto">
+                      {/* Desktop/Tablet Coupons Table (sm+) */}
+                      <div className="hidden overflow-x-auto sm:block">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="border-b border-[var(--color-border)] font-medium text-[var(--color-text-muted)]">
@@ -1094,7 +996,7 @@ export function CreatorPayoutsView({
                                 <td className="py-2 pr-2 font-bold text-[var(--color-text)]">
                                   {c.code}
                                 </td>
-                                <td className="px-2 py-2 text-[var(--color-text-muted)]">
+                                <td className="px-2 py-2 text-[var(--color-text-muted)] tabular-nums">
                                   {c.discountType === 'percentage'
                                     ? `${c.discountValue}%`
                                     : formatMinorUnitsToPrice(
@@ -1102,14 +1004,14 @@ export function CreatorPayoutsView({
                                         c.currencyCode ?? payoutCurrency,
                                       )}
                                 </td>
-                                <td className="px-2 py-2 text-[var(--color-text-muted)]">
+                                <td className="px-2 py-2 text-[var(--color-text-muted)] tabular-nums">
                                   {c.redeemedCount} / {c.maxRedemptions ?? 'Unlimited'}
                                 </td>
                                 <td className="px-2 py-2 text-[var(--color-text-muted)]">
-                                  {new Date(c.validUntil).toLocaleDateString()}
+                                  {formatUtcDate(c.validUntil)}
                                 </td>
                                 <td className="py-2 pl-2">
-                                  <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                                     {c.active ? (
                                       <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
                                     ) : (
@@ -1123,8 +1025,8 @@ export function CreatorPayoutsView({
                           </tbody>
                         </table>
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
               </div>
             ),
@@ -1134,7 +1036,7 @@ export function CreatorPayoutsView({
             label: 'Financial Reconciliation',
             content: (
               <div className="space-y-6">
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
@@ -1142,11 +1044,10 @@ export function CreatorPayoutsView({
                           className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
                           aria-hidden="true"
                         />
-                        Financial Double-Entry Reconciliation
+                        <span>Financial Double-Entry Reconciliation</span>
                       </h2>
                       <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                        Cross-validates settled orders and refund records against immutable
-                        append-only ledger entries per ADR-0010.
+                        Cross-validates settled orders and refund records against immutable append-only ledger entries per ADR-0010.
                       </p>
                     </div>
 
@@ -1174,14 +1075,14 @@ export function CreatorPayoutsView({
                     />
                   ) : (
                     <div className="space-y-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-[var(--color-text)]">
                             Reconciliation Status:
                           </span>
                           <span
                             className={cn(
-                              'inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-bold uppercase',
+                              'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 font-mono text-xs font-bold uppercase',
                               reconciliation.balanced
                                 ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
                                 : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]',
@@ -1198,69 +1099,69 @@ export function CreatorPayoutsView({
                           </span>
                         </div>
                         <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                          Audit timestamp: {new Date(reconciliation.generatedAt).toLocaleString()}
+                          Audit timestamp: {formatUtcTimestamp(reconciliation.generatedAt)}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">Paid Orders Net</span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.totalPaidOrdersNetMinorUnits,
                               reconciliation.currencyCode,
                             )}
                           </span>
                         </div>
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">
                             Orders Refunded Total
                           </span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.totalOrdersRefundedMinorUnits,
                               reconciliation.currencyCode,
                             )}
                           </span>
                         </div>
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">
                             Ledger Purchase Settled
                           </span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.ledgerPurchaseSettledMinorUnits,
                               reconciliation.currencyCode,
                             )}
                           </span>
                         </div>
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">
                             Ledger Refunds Recorded
                           </span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.ledgerRefundsAndChargebacksMinorUnits,
                               reconciliation.currencyCode,
                             )}
                           </span>
                         </div>
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">
                             Ledger Creator Accrued
                           </span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.ledgerCreatorAccruedMinorUnits,
                               reconciliation.currencyCode,
                             )}
                           </span>
                         </div>
-                        <div className="space-y-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
                           <span className="block text-[var(--color-text-muted)]">
                             Calculated Discrepancy
                           </span>
-                          <span className="font-mono text-base font-bold text-[var(--color-text)]">
+                          <span className="font-mono text-base font-bold text-[var(--color-text)] tabular-nums">
                             {formatMinorUnitsToPrice(
                               reconciliation.discrepancyMinorUnits,
                               reconciliation.currencyCode,
@@ -1276,6 +1177,162 @@ export function CreatorPayoutsView({
           },
         ]}
       />
+
+      {/* Drawer 1: Request / Settle Payout */}
+      <ActionDrawerForm
+        open={isPayoutDrawerOpen}
+        onClose={() => setIsPayoutDrawerOpen(false)}
+        title="Idempotent Payout Settlement"
+        description="Disburse accumulated earnings. Requests exceeding available balance fail closed with INSUFFICIENT_PAYOUT_BALANCE."
+        submitLabel="Settle Payout"
+        isSubmitting={payoutSubmitting}
+        submitDisabled={
+          payoutSubmitting ||
+          !confirmPayoutSettlement ||
+          !payoutAmountMajor ||
+          parseFloat(payoutAmountMajor || '0') <= 0 ||
+          (balanceSummary !== null &&
+            Math.round(parseFloat(payoutAmountMajor || '0') * 100) >
+              balanceSummary.availableForPayoutMinorUnits)
+        }
+        onSubmit={handleSettlePayoutSubmit}
+      >
+        <Input
+          id="payout-amount"
+          label={`Payout Amount (${payoutCurrency})`}
+          type="number"
+          step="0.01"
+          min="1"
+          placeholder="e.g. 50.00"
+          value={payoutAmountMajor}
+          onChange={(e) => setPayoutAmountMajor(e.target.value)}
+          required
+        />
+        <Select
+          id="payout-currency"
+          label="Currency"
+          options={[
+            { value: 'USD', label: 'USD ($)' },
+            { value: 'INR', label: 'INR (₹)' },
+            { value: 'EUR', label: 'EUR (€)' },
+            { value: 'GBP', label: 'GBP (£)' },
+          ]}
+          value={payoutCurrency}
+          onChange={(e) => setPayoutCurrency(e.target.value)}
+        />
+        <Checkbox
+          label="Confirm payout settlement amount and currency for irreversible ledger entry."
+          checked={confirmPayoutSettlement}
+          onChange={(e) => setConfirmPayoutSettlement(e.target.checked)}
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer 2: Create Bundle */}
+      <ActionDrawerForm
+        open={isBundleDrawerOpen}
+        onClose={() => setIsBundleDrawerOpen(false)}
+        title="Create Multi-Product Bundle"
+        description="Combine multiple published marketplace listings into a discounted bundle."
+        submitLabel="Create Bundle Draft"
+        isSubmitting={bundleSubmitting}
+        onSubmit={handleCreateBundleSubmit}
+      >
+        <Input
+          id="bundle-title"
+          label="Bundle Title"
+          placeholder="e.g. Complete Secondary Maths Suite"
+          value={bundleTitle}
+          onChange={(e) => setBundleTitle(e.target.value)}
+          required
+        />
+        <Input
+          id="bundle-creator-profile"
+          label="Creator Profile ID"
+          placeholder="e.g. cp_12345"
+          value={bundleCreatorProfileId}
+          onChange={(e) => setBundleCreatorProfileId(e.target.value)}
+          required
+        />
+        <Textarea
+          id="bundle-description"
+          label="Description"
+          placeholder="Describe what learners receive when purchasing this multi-item bundle..."
+          value={bundleDescription}
+          onChange={(e) => setBundleDescription(e.target.value)}
+          rows={2}
+        />
+        <Input
+          id="bundle-listings"
+          label="Included Listing IDs (Comma-separated)"
+          placeholder="lst_algebra_test, lst_calculus_plan"
+          value={bundleListingIdsInput}
+          onChange={(e) => setBundleListingIdsInput(e.target.value)}
+          required
+        />
+        <Input
+          id="bundle-price"
+          label={`Bundle Price (${payoutCurrency})`}
+          type="number"
+          step="0.01"
+          min="0"
+          placeholder="e.g. 29.99"
+          value={bundlePriceMajor}
+          onChange={(e) => setBundlePriceMajor(e.target.value)}
+          required
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer 3: Create Promotional Coupon */}
+      <ActionDrawerForm
+        open={isCouponDrawerOpen}
+        onClose={() => setIsCouponDrawerOpen(false)}
+        title="Create Promotional Coupon"
+        description="Author discount codes applicable to your products with usage redemption caps and expiry dates."
+        submitLabel="Create Promotional Coupon"
+        isSubmitting={couponSubmitting}
+        onSubmit={handleCreateCouponSubmit}
+      >
+        <Input
+          id="coupon-code"
+          label="Coupon Code"
+          placeholder="e.g. FLASH30"
+          value={couponCode}
+          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+          required
+        />
+        <Select
+          id="coupon-type"
+          label="Discount Type"
+          options={[
+            { value: 'percentage', label: 'Percentage (%)' },
+            { value: 'fixed_minor_units', label: `Fixed Amount (${payoutCurrency})` },
+          ]}
+          value={couponDiscountType}
+          onChange={(e) =>
+            setCouponDiscountType(
+              e.target.value as 'percentage' | 'fixed_minor_units',
+            )
+          }
+        />
+        <Input
+          id="coupon-value"
+          label={`Value ${couponDiscountType === 'percentage' ? '(%)' : '(Minor Units)'}`}
+          type="number"
+          min="1"
+          placeholder={couponDiscountType === 'percentage' ? 'e.g. 20' : 'e.g. 500'}
+          value={couponDiscountValue}
+          onChange={(e) => setCouponDiscountValue(e.target.value)}
+          required
+        />
+        <Input
+          id="coupon-expiry"
+          label="Valid Until (Date)"
+          type="date"
+          value={couponValidUntil}
+          onChange={(e) => setCouponValidUntil(e.target.value)}
+          required
+        />
+      </ActionDrawerForm>
     </div>
   );
 }

@@ -8,32 +8,40 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  CreditCard,
   FileText,
   Layers,
   Lock,
+  Plus,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Tag,
   Zap,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Checkbox,
   Input,
+  MasteryBar,
+  MetricStatTile,
   Select,
   Tabs,
   useToast,
   type SelectOption,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 import {
   formatLedgerEntryTypeLabel,
   formatMinorUnitsToPrice,
   formatOrderStatusLabel,
+  formatUtcDate,
+  formatUtcTimestamp,
   type CommerceItemKindClient,
   type FinancialLedgerEntryClient,
   type PurchaseOrderClient,
@@ -106,6 +114,7 @@ export function CommerceCheckoutView({
   const [checkoutItemId, setCheckoutItemId] = useState('');
   const [checkoutCouponCode, setCheckoutCouponCode] = useState('');
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false);
+  const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
   const [lastCheckoutResult, setLastCheckoutResult] = useState<{
     readonly order: PurchaseOrderClient;
     readonly alreadyProcessed: boolean;
@@ -258,6 +267,7 @@ export function CommerceCheckoutView({
         order: data.order,
         alreadyProcessed: Boolean(data.alreadyProcessed),
       });
+      setIsCheckoutDrawerOpen(false);
       pushToast({
         title: data.alreadyProcessed ? 'Order already settled' : 'Order settled successfully',
         description: `Order #${data.order.id} for ${formatMinorUnitsToPrice(data.order.netAmountMinorUnits, data.order.currencyCode)}. Entitlements issued.`,
@@ -554,56 +564,61 @@ export function CommerceCheckoutView({
     }
   };
 
+  const activeSubscriptionsCount = subscriptions.filter(
+    (sub) => sub.status === 'active',
+  ).length;
+  const unlockedEntitlementsCount = orders
+    .filter((ord) => ord.status === 'paid')
+    .reduce((sum, ord) => sum + ord.grantedEntitlementIds.length, 0);
+  const totalAiCreditsConsumed = usageLedgers.reduce(
+    (sum, u) => sum + u.aiCreditsConsumed,
+    0,
+  );
+  const totalAiCreditsLimit = usageLedgers.reduce(
+    (sum, u) => sum + u.aiCreditsLimit,
+    0,
+  );
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Title & Navigation Header */}
-      <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="mb-1 flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+      <WorkspacePageHeader
+        groupLabel="Marketplace & Creator"
+        title="Commerce & Subscriptions"
+        subtitle="Server-authoritative checkout, promotional coupon evaluation, non-transferable ADR-0009/0010 access licensing, and scoped subscriptions with independent usage ledgers."
+        actions={
+          <>
             <Link
-              href="/app"
-              className="transition-colors hover:text-[var(--color-brand-primary-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              href="/app/discover"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              Learner Workspace
+              Discover Content
             </Link>
-            <span>/</span>
-            <span className="font-medium text-[var(--color-text)]">Checkout &amp; Subscriptions</span>
-          </div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold text-[var(--color-text)] sm:text-3xl">
-            <CreditCard className="h-7 w-7 text-[var(--color-brand-primary-ink)]" aria-hidden="true" />
-            Commerce &amp; Subscriptions
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--color-text-muted)]">
-            Server-authoritative checkout, promotional coupon evaluation, non-transferable access
-            licensing per ADR-0009/0010, and scoped recurring subscriptions with separate usage
-            ledgers.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/app/discover"
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            Discover Content
-          </Link>
-          <Link
-            href="/app/creator/payouts"
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            Creator Payouts
-          </Link>
-        </div>
-      </div>
+            <Link
+              href="/app/creator/payouts"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Creator Payouts
+            </Link>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsCheckoutDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>New Checkout Order</span>
+            </Button>
+          </>
+        }
+      />
 
       {/* Payment Gateway Readiness Notice (ADR-0010) */}
-      {!gatewayConfigured && (
+      {!gatewayConfigured ? (
         <div
           role="region"
           aria-label="Payment Gateway Readiness Review"
-          className="flex items-start gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5"
+          className="flex items-start gap-4 rounded-[var(--radius-lg)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-4 text-[var(--color-warning-ink)] sm:p-5"
         >
-          <div className="shrink-0 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)]">
+          <div className="shrink-0 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
@@ -611,21 +626,62 @@ export function CommerceCheckoutView({
               <h2 className="text-sm font-semibold text-[var(--color-text)]">
                 Payment Gateway Not Configured
               </h2>
-              <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text-muted)]">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                 <Lock className="h-3 w-3" aria-hidden="true" />
                 Fail-Closed Active
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--color-text)]">
               Live payment processing fails closed with{' '}
-              <code className="font-mono text-[var(--color-text)]">PAYMENT_GATEWAY_NOT_CONFIGURED</code>{' '}
-              until gateway credentials (e.g. Stripe/Razorpay) and jurisdictional readiness reviews
-              are completed per ADR-0010. Automated tests and simulated environments operate via
-              deterministic test adapters without real credit card capture.
+              <code className="font-mono font-semibold">
+                PAYMENT_GATEWAY_NOT_CONFIGURED
+              </code>{' '}
+              until gateway credentials and jurisdictional readiness reviews are
+              completed per ADR-0010. Simulated environments operate via
+              deterministic test adapters without real card capture.
             </p>
           </div>
         </div>
-      )}
+      ) : null}
+
+      {/* 4-Tile KPI Strip Separating Entitlements from Metered AI & 0-Credit External AI */}
+      <section
+        aria-label="Commerce and entitlement overview"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <MetricStatTile
+          label="Active Subscriptions"
+          value={activeSubscriptionsCount}
+          caption={`${subscriptions.length} total subscription record(s)`}
+          icon={<WorkspaceIcon id="layers" />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Unlocked Entitlements"
+          value={unlockedEntitlementsCount}
+          caption="Paid Content Entitlements (ADR-0009 isolated)"
+          icon={<WorkspaceIcon id="shield" />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Metered AI Credits"
+          value={
+            totalAiCreditsLimit > 0
+              ? `${totalAiCreditsConsumed} / ${totalAiCreditsLimit}`
+              : totalAiCreditsConsumed
+          }
+          caption="Separate from Paid Entitlements & 0-Credit External AI"
+          icon={<WorkspaceIcon id="sparkles" />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Order History"
+          value={orders.length}
+          caption="Append-only double-entry ledger records"
+          icon={<WorkspaceIcon id="bag" />}
+          tone="accent"
+        />
+      </section>
 
       {/* Tabs */}
       <Tabs
@@ -638,193 +694,150 @@ export function CommerceCheckoutView({
             label: 'Server-Authoritative Checkout',
             content: (
               <div className="space-y-6">
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
-                      <Tag className="h-5 w-5 text-[var(--color-brand-primary-ink)]" aria-hidden="true" />
-                      Server-Authoritative Checkout
-                    </h2>
-                    <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      Prices and discounts are evaluated authoritatively on the server.
-                      Client-submitted prices and payment status are rejected.
-                    </p>
-                  </div>
-
-                  {orderActionError && (
-                    <div
-                      role="alert"
-                      className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
-                    >
-                      <div className="flex items-start gap-2">
-                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                        <div>
-                          <span className="font-semibold">Checkout Notice: </span>
-                          <span>{orderActionError}</span>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={handleRetryOrderAction}
-                          disabled={checkoutSubmitting || loadingOrders || refundSubmitting}
-                          aria-label="Retry checkout action"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Retry</span>
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            setOrderActionError(null);
-                            setFailedOrderOp(null);
-                          }}
-                          aria-label="Dismiss checkout error"
-                        >
-                          Dismiss
-                        </Button>
+                {orderActionError ? (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                      <div>
+                        <span className="font-semibold">Checkout Notice: </span>
+                        <span>{orderActionError}</span>
                       </div>
                     </div>
-                  )}
-
-                  <form onSubmit={handleCheckoutSubmit} className="space-y-5">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <Select
-                        id="checkout-item-kind"
-                        label="Purchase Item Kind"
-                        options={ITEM_KIND_OPTIONS}
-                        value={checkoutItemKind}
-                        onChange={(e) =>
-                          setCheckoutItemKind(e.target.value as CommerceItemKindClient)
-                        }
-                      />
-
-                      <Input
-                        id="checkout-item-id"
-                        label={`Target Resource ID (${checkoutItemKind})`}
-                        placeholder={
-                          checkoutItemKind === 'marketplace_listing'
-                            ? 'e.g. lst_maths_revision'
-                            : checkoutItemKind === 'bundle'
-                              ? 'e.g. bnd_stem_mastery'
-                              : 'e.g. sub_pro_monthly'
-                        }
-                        value={checkoutItemId}
-                        onChange={(e) => setCheckoutItemId(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <Input
-                        id="checkout-coupon"
-                        label="Promotional Coupon Code (Optional)"
-                        placeholder="e.g. WELCOME20 or SCHOLAR50"
-                        value={checkoutCouponCode}
-                        onChange={(e) => setCheckoutCouponCode(e.target.value.toUpperCase())}
-                      />
-
-                      <div className="min-w-0">
-                        <span className="mb-1.5 block text-sm font-medium text-[var(--color-text)]">
-                          List Price &amp; Currency
-                        </span>
-                        <div className="flex min-h-11 items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-sm text-[var(--color-text-muted)]">
-                          <span>Server-authoritative lookup</span>
-                          <span className="font-mono text-xs text-[var(--color-text)]">
-                            Read-only at checkout
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* ADR-0009 & ADR-0010 Scoped Licence Notice */}
-                    <div className="space-y-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs text-[var(--color-text-muted)]">
-                      <div className="flex items-center gap-2 font-semibold text-[var(--color-text)]">
-                        <ShieldCheck
-                          className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
-                          aria-hidden="true"
-                        />
-                        <span>ADR-0009 Non-Transferable Access Licensing</span>
-                      </div>
-                      <p>
-                        Purchasing unlocks access strictly for the authenticated universal learner
-                        account (<code className="font-mono text-[var(--color-text)]">{userId}</code>
-                        ). Access grants never transfer creator copyright, intellectual property, or
-                        unrestricted redistribution rights.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-3 pt-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={checkoutSubmitting || !checkoutItemId.trim()}
-                        isLoading={checkoutSubmitting}
-                        loadingLabel="Settling Order..."
-                        className="min-w-40"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleRetryOrderAction}
+                        disabled={checkoutSubmitting || loadingOrders || refundSubmitting}
+                        aria-label="Retry checkout action"
                       >
-                        <span>Complete Checkout</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Retry</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setOrderActionError(null);
+                          setFailedOrderOp(null);
+                        }}
+                        aria-label="Dismiss checkout error"
+                      >
+                        Dismiss
                       </Button>
                     </div>
-                  </form>
+                  </div>
+                ) : null}
 
-                  {/* Recent Checkout Result Display */}
-                  {lastCheckoutResult && (
-                    <div
-                      role="region"
-                      aria-label="Recent Checkout Confirmation"
-                      className="mt-6 space-y-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 font-semibold text-[var(--color-text)]">
-                          <CheckCircle2
-                            className="h-5 w-5 text-[var(--color-success-ink)]"
-                            aria-hidden="true"
-                          />
-                          <span>Order Confirmation</span>
-                        </div>
-                        <span className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
-                          {lastCheckoutResult.alreadyProcessed
-                            ? 'Idempotent Replay'
-                            : 'Newly Settled'}
-                        </span>
-                      </div>
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  {/* Left Card: Quick Checkout Launcher & Recent Confirmation */}
+                  <section className="flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                    <div className="space-y-3">
+                      <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
+                        <Tag
+                          className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                          aria-hidden="true"
+                        />
+                        <span>Server-Authoritative Checkout</span>
+                      </h2>
+                      <p className="text-sm leading-6 text-[var(--color-text-muted)]">
+                        Prices, coupons, and entitlement grants are evaluated
+                        authoritatively on the server. Client-submitted prices
+                        and payment status flags are rejected.
+                      </p>
 
-                      <div className="grid grid-cols-2 gap-3 pt-1 text-xs sm:grid-cols-4">
-                        <div>
-                          <span className="block text-[var(--color-text-muted)]">Order ID</span>
-                          <span className="font-mono font-medium text-[var(--color-text)]">
-                            {lastCheckoutResult.order.id}
-                          </span>
+                      {lastCheckoutResult ? (
+                        <div
+                          role="region"
+                          aria-label="Recent Checkout Confirmation"
+                          className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] p-4 text-xs text-[var(--color-success-ink)]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-semibold">
+                              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>Order Confirmation</span>
+                            </span>
+                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--color-text)]">
+                              {lastCheckoutResult.alreadyProcessed
+                                ? 'Idempotent Replay'
+                                : 'Newly Settled'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5 text-[var(--color-text)]">
+                            <div>
+                              <span className="block text-[var(--color-text-muted)]">Order ID</span>
+                              <span className="font-mono font-medium">
+                                {lastCheckoutResult.order.id}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[var(--color-text-muted)]">Net Amount</span>
+                              <span className="font-medium tabular-nums">
+                                {formatMinorUnitsToPrice(
+                                  lastCheckoutResult.order.netAmountMinorUnits,
+                                  lastCheckoutResult.order.currencyCode,
+                                )}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <span className="block text-[var(--color-text-muted)]">Net Amount</span>
-                          <span className="font-medium text-[var(--color-text)]">
-                            {formatMinorUnitsToPrice(
-                              lastCheckoutResult.order.netAmountMinorUnits,
-                              lastCheckoutResult.order.currencyCode,
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block text-[var(--color-text-muted)]">Status</span>
-                          <span className="font-medium text-[var(--color-text)]">
-                            {formatOrderStatusLabel(lastCheckoutResult.order.status)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block text-[var(--color-text-muted)]">
-                            Entitlements Granted
-                          </span>
-                          <span className="font-mono text-[var(--color-text)]">
-                            {lastCheckoutResult.order.grantedEntitlementIds.length} grant(s)
-                          </span>
-                        </div>
-                      </div>
+                      ) : null}
                     </div>
-                  )}
+
+                    <div className="flex flex-wrap items-center gap-3 border-t border-[var(--color-divider)] pt-4">
+                      <Button
+                        variant="primary"
+                        onClick={() => setIsCheckoutDrawerOpen(true)}
+                      >
+                        <span>Start Checkout Order</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </section>
+
+                  {/* Right Card: ADR-0009 Isolation & Entitlement Separation */}
+                  <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck
+                        className="h-5 w-5 text-[var(--color-brand-secondary-ink)]"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-base font-semibold text-[var(--color-text)]">
+                        ADR-0009 Per-Item Isolation &amp; Credit Boundaries
+                      </h2>
+                    </div>
+
+                    <ul className="space-y-2.5 text-xs leading-5 text-[var(--color-text-muted)]">
+                      <li className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+                        <strong className="text-[var(--color-text)]">
+                          1. Paid Content Entitlements:
+                        </strong>{' '}
+                        Purchasing a listing, bundle, or subscription unlocks
+                        only the explicitly included items for account{' '}
+                        <code className="font-mono text-[var(--color-text)]">
+                          {userId}
+                        </code>
+                        —never blanket access or nested item inheritance.
+                      </li>
+                      <li className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+                        <strong className="text-[var(--color-text)]">
+                          2. Metered AI Credits:
+                        </strong>{' '}
+                        Monthly AI inference allowances are tracked in separate
+                        usage ledgers and never revoke content ownership.
+                      </li>
+                      <li className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+                        <strong className="text-[var(--color-text)]">
+                          3. 0-Credit External AI:
+                        </strong>{' '}
+                        Prompt Studio prompts and JSON Import Centre batches
+                        always consume 0 Study Buddy AI credits.
+                      </li>
+                    </ul>
+                  </section>
                 </div>
               </div>
             ),
@@ -834,10 +847,10 @@ export function CommerceCheckoutView({
             label: `Subscriptions & Usage (${subscriptions.length})`,
             content: (
               <div className="space-y-6">
-                {subscriptionActionError && (
+                {subscriptionActionError ? (
                   <div
                     role="alert"
-                    className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
                   >
                     <div className="flex items-start gap-2">
                       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -870,10 +883,10 @@ export function CommerceCheckoutView({
                       </Button>
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 {/* Active User Subscriptions & Usage Meters */}
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
@@ -881,11 +894,12 @@ export function CommerceCheckoutView({
                           className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
                           aria-hidden="true"
                         />
-                        My Subscriptions &amp; Independent Usage Ledgers
+                        <span>My Subscriptions &amp; Independent Usage Ledgers</span>
                       </h2>
                       <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                        Subscriptions unlock only configured content items. AI inference credits and
-                        API units operate on separate, independent usage meters.
+                        Subscriptions unlock only configured content items. AI
+                        inference credits and API units operate on separate,
+                        independent usage meters.
                       </p>
                     </div>
                     <Button
@@ -912,7 +926,7 @@ export function CommerceCheckoutView({
                       secondaryActionHref="/app/creator/payouts"
                     />
                   ) : (
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                       {subscriptions.map((sub) => {
                         const matchingPlan = plans.find((p) => p.id === sub.planId);
                         const matchingUsage = usageLedgers.find(
@@ -924,27 +938,19 @@ export function CommerceCheckoutView({
                           matchingUsage?.aiCreditsLimit ??
                           matchingPlan?.aiCreditMonthlyAllowance ??
                           1000;
-                        const aiCreditsPct = Math.min(
-                          100,
-                          Math.round((aiCreditsUsed / Math.max(1, aiCreditsLimit)) * 100),
-                        );
 
                         const apiReqsUsed = matchingUsage?.apiRequestsConsumed ?? 0;
                         const apiReqsLimit =
                           matchingUsage?.apiRequestsLimit ??
                           matchingPlan?.apiRequestMonthlyAllowance ??
                           500;
-                        const apiReqsPct = Math.min(
-                          100,
-                          Math.round((apiReqsUsed / Math.max(1, apiReqsLimit)) * 100),
-                        );
 
                         const isCancelPanelOpen = cancelDraftSubId === sub.id;
 
                         return (
                           <div
                             key={sub.id}
-                            className="space-y-5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+                            className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
                           >
                             <div className="flex flex-col gap-3 border-b border-[var(--color-divider)] pb-4 sm:flex-row sm:items-center sm:justify-between">
                               <div>
@@ -952,7 +958,7 @@ export function CommerceCheckoutView({
                                   <span className="text-base font-semibold text-[var(--color-text)]">
                                     {matchingPlan?.title ?? `Plan #${sub.planId}`}
                                   </span>
-                                  <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                                     {sub.status === 'active' ? (
                                       <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
                                     ) : (
@@ -960,41 +966,39 @@ export function CommerceCheckoutView({
                                     )}
                                     {sub.status}
                                   </span>
-                                  {sub.cancelAtPeriodEnd && sub.status === 'active' && (
-                                    <span className="inline-flex items-center gap-1 rounded border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--color-warning-ink)]">
+                                  {sub.cancelAtPeriodEnd && sub.status === 'active' ? (
+                                    <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--color-warning-ink)]">
                                       <Clock className="h-3 w-3" aria-hidden="true" />
                                       Cancels at period end
                                     </span>
-                                  )}
+                                  ) : null}
                                 </div>
                                 <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
                                   Subscription #{sub.id} · Current billing period ends{' '}
                                   <span className="font-medium text-[var(--color-text)]">
-                                    {new Date(sub.currentPeriodEndAt).toLocaleDateString()}
+                                    {formatUtcDate(sub.currentPeriodEndAt)}
                                   </span>
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  disabled={sub.status !== 'active' || cancellingSubId === sub.id}
-                                  onClick={() => {
-                                    setCancelDraftSubId(isCancelPanelOpen ? null : sub.id);
-                                    setConfirmCancelImmediate(false);
-                                  }}
-                                >
-                                  {isCancelPanelOpen ? 'Close Cancel Options' : 'Cancel Subscription'}
-                                </Button>
-                              </div>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={sub.status !== 'active' || cancellingSubId === sub.id}
+                                onClick={() => {
+                                  setCancelDraftSubId(isCancelPanelOpen ? null : sub.id);
+                                  setConfirmCancelImmediate(false);
+                                }}
+                              >
+                                {isCancelPanelOpen ? 'Close Cancel Options' : 'Cancel Subscription'}
+                              </Button>
                             </div>
 
-                            {isCancelPanelOpen && (
+                            {isCancelPanelOpen ? (
                               <div
                                 role="region"
                                 aria-label="Subscription Cancellation Confirmation"
-                                className="space-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+                                className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
                               >
                                 <p className="text-xs font-medium text-[var(--color-text)]">
                                   Choose how to cancel subscription #{sub.id}:
@@ -1029,78 +1033,37 @@ export function CommerceCheckoutView({
                                   </Button>
                                 </div>
                               </div>
-                            )}
+                            ) : null}
 
-                            {/* Usage Meters */}
+                            {/* Usage Meters with MasteryBar */}
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                              {/* AI Credits Meter */}
-                              <div className="space-y-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="flex items-center gap-1.5 font-semibold text-[var(--color-text)]">
-                                    <Sparkles
-                                      className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]"
-                                      aria-hidden="true"
-                                    />
-                                    AI Credits (Monthly Allowance)
-                                  </span>
-                                  <span className="font-mono text-[var(--color-text-muted)]">
-                                    {aiCreditsUsed} / {aiCreditsLimit} ({aiCreditsPct}%)
-                                  </span>
-                                </div>
-                                <div
-                                  role="progressbar"
-                                  aria-valuenow={aiCreditsPct}
-                                  aria-valuemin={0}
-                                  aria-valuemax={100}
-                                  aria-label="AI Credits consumed"
-                                  className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]"
-                                >
-                                  <div
-                                    className="h-full bg-[var(--color-brand-primary)] transition-all duration-300"
-                                    style={{ width: `${aiCreditsPct}%` }}
-                                  />
-                                </div>
+                              <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                                <MasteryBar
+                                  label="AI Credits (Monthly Allowance)"
+                                  value={aiCreditsUsed}
+                                  max={Math.max(1, aiCreditsLimit)}
+                                  meta={`${aiCreditsUsed}/${aiCreditsLimit}`}
+                                  tone="primary"
+                                />
                                 <p className="text-xs text-[var(--color-text-muted)]">
-                                  Dedicated AI credit usage ledger. Consumption does not affect
-                                  content access permissions.
+                                  Dedicated AI credit usage ledger. Consumption does not affect content access permissions.
                                 </p>
                               </div>
 
-                              {/* API Requests Meter */}
-                              <div className="space-y-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="flex items-center gap-1.5 font-semibold text-[var(--color-text)]">
-                                    <Zap
-                                      className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]"
-                                      aria-hidden="true"
-                                    />
-                                    API Requests (Monthly Allowance)
-                                  </span>
-                                  <span className="font-mono text-[var(--color-text-muted)]">
-                                    {apiReqsUsed} / {apiReqsLimit} ({apiReqsPct}%)
-                                  </span>
-                                </div>
-                                <div
-                                  role="progressbar"
-                                  aria-valuenow={apiReqsPct}
-                                  aria-valuemin={0}
-                                  aria-valuemax={100}
-                                  aria-label="API Requests consumed"
-                                  className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]"
-                                >
-                                  <div
-                                    className="h-full bg-[var(--color-brand-secondary)] transition-all duration-300"
-                                    style={{ width: `${apiReqsPct}%` }}
-                                  />
-                                </div>
+                              <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                                <MasteryBar
+                                  label="API Requests (Monthly Allowance)"
+                                  value={apiReqsUsed}
+                                  max={Math.max(1, apiReqsLimit)}
+                                  meta={`${apiReqsUsed}/${apiReqsLimit}`}
+                                  tone="secondary"
+                                />
                                 <p className="text-xs text-[var(--color-text-muted)]">
-                                  Dedicated API volume ledger. Independent of AI credits and library
-                                  access grants.
+                                  Dedicated API volume ledger. Independent of AI credits and library access grants.
                                 </p>
                               </div>
                             </div>
 
-                            {/* Usage simulation buttons */}
                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-divider)] pt-3 text-xs">
                               <span className="text-[var(--color-text-muted)]">
                                 Record discrete consumption units into separate usage ledger:
@@ -1124,18 +1087,17 @@ export function CommerceCheckoutView({
                 </div>
 
                 {/* Available Subscription Plans */}
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                   <div>
                     <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
                       <Layers
                         className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
                         aria-hidden="true"
                       />
-                      Available Subscription Plans
+                      <span>Available Subscription Plans</span>
                     </h2>
                     <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      Enrolling grants non-transferable access strictly to the included listings
-                      without blanket access to all platform content.
+                      Enrolling grants non-transferable access strictly to the included listings without blanket access to all platform content.
                     </p>
                   </div>
 
@@ -1150,16 +1112,16 @@ export function CommerceCheckoutView({
                       secondaryActionHref="/app/creator/payouts"
                     />
                   ) : (
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                       {plans.map((plan) => (
                         <div
                           key={plan.id}
-                          className="flex flex-col justify-between space-y-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+                          className="flex flex-col justify-between space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <h3 className="font-semibold text-[var(--color-text)]">{plan.title}</h3>
-                              <span className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                                 {plan.billingInterval}
                               </span>
                             </div>
@@ -1167,7 +1129,7 @@ export function CommerceCheckoutView({
                               {plan.description}
                             </p>
                             <div className="pt-2">
-                              <span className="text-2xl font-bold text-[var(--color-text)]">
+                              <span className="text-2xl font-bold text-[var(--color-text)] tabular-nums">
                                 {formatMinorUnitsToPrice(plan.priceMinorUnits, plan.currencyCode)}
                               </span>
                               <span className="font-mono text-xs text-[var(--color-text-muted)]">
@@ -1221,7 +1183,7 @@ export function CommerceCheckoutView({
             label: `Order History & Ledgers (${orders.length})`,
             content: (
               <div className="space-y-6">
-                <div className="space-y-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
@@ -1229,12 +1191,10 @@ export function CommerceCheckoutView({
                           className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
                           aria-hidden="true"
                         />
-                        Order History &amp; Append-Only Financial Ledgers
+                        <span>Order History &amp; Append-Only Financial Ledgers</span>
                       </h2>
                       <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                        Every transaction records immutable entries into Study Buddy&apos;s
-                        double-entry financial ledger. Full refunds trigger immediate dynamic
-                        entitlement revocation.
+                        Every transaction records immutable entries into Study Buddy&apos;s double-entry financial ledger. Full refunds trigger immediate dynamic entitlement revocation.
                       </p>
                     </div>
                     <Button
@@ -1250,10 +1210,10 @@ export function CommerceCheckoutView({
                     </Button>
                   </div>
 
-                  {orderActionError && (
+                  {orderActionError ? (
                     <div
                       role="alert"
-                      className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
+                      className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
                     >
                       <div className="flex items-start gap-2">
                         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -1286,7 +1246,7 @@ export function CommerceCheckoutView({
                         </Button>
                       </div>
                     </div>
-                  )}
+                  ) : null}
 
                   {orders.length === 0 ? (
                     <StateSurface
@@ -1310,7 +1270,7 @@ export function CommerceCheckoutView({
                         return (
                           <div
                             key={ord.id}
-                            className="space-y-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+                            className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
                           >
                             <div className="flex flex-col gap-3 border-b border-[var(--color-divider)] pb-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="space-y-0.5">
@@ -1318,7 +1278,7 @@ export function CommerceCheckoutView({
                                   <span className="font-mono text-sm font-semibold text-[var(--color-text)]">
                                     #{ord.id}
                                   </span>
-                                  <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                                     {ord.status === 'paid' ? (
                                       <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
                                     ) : ord.status === 'disputed_chargeback' ? (
@@ -1328,27 +1288,27 @@ export function CommerceCheckoutView({
                                     )}
                                     {formatOrderStatusLabel(ord.status)}
                                   </span>
-                                  {ord.couponCode && (
-                                    <span className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-brand-primary-ink)]">
+                                  {ord.couponCode ? (
+                                    <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-brand-primary-ink)]">
                                       <Tag className="h-3 w-3" aria-hidden="true" />
                                       Coupon: {ord.couponCode}
                                     </span>
-                                  )}
+                                  ) : null}
                                 </div>
                                 <p className="text-xs text-[var(--color-text-muted)]">
-                                  Ordered on {new Date(ord.createdAt).toLocaleString()} · Gateway:{' '}
+                                  Ordered on {formatUtcTimestamp(ord.createdAt)} · Gateway:{' '}
                                   {ord.gatewayProvider}
                                 </p>
                               </div>
 
                               <div className="flex items-center gap-2">
-                                <span className="text-lg font-bold text-[var(--color-text)]">
+                                <span className="text-lg font-bold text-[var(--color-text)] tabular-nums">
                                   {formatMinorUnitsToPrice(
                                     ord.netAmountMinorUnits,
                                     ord.currencyCode,
                                   )}
                                 </span>
-                                {ord.status === 'paid' && (
+                                {ord.status === 'paid' ? (
                                   <Button
                                     variant="secondary"
                                     size="sm"
@@ -1360,7 +1320,7 @@ export function CommerceCheckoutView({
                                   >
                                     Request Refund
                                   </Button>
-                                )}
+                                ) : null}
                               </div>
                             </div>
 
@@ -1382,7 +1342,7 @@ export function CommerceCheckoutView({
                                 <span className="block font-semibold text-[var(--color-text)]">
                                   List / Discount
                                 </span>
-                                <span className="font-mono">
+                                <span className="font-mono tabular-nums">
                                   {formatMinorUnitsToPrice(
                                     ord.serverListPriceMinorUnits,
                                     ord.currencyCode,
@@ -1398,7 +1358,7 @@ export function CommerceCheckoutView({
                                 <span className="block font-semibold text-[var(--color-text)]">
                                   Refunded / Grants
                                 </span>
-                                <span className="font-mono">
+                                <span className="font-mono tabular-nums">
                                   {formatMinorUnitsToPrice(
                                     ord.refundedMinorUnits,
                                     ord.currencyCode,
@@ -1424,9 +1384,9 @@ export function CommerceCheckoutView({
                                     : 'View Append-Only Ledger Trail'}
                               </Button>
 
-                              {isLedgerOpen && (
-                                <div className="mt-3 space-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-                                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text)]">
+                              {isLedgerOpen ? (
+                                <div className="mt-3 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                                  <h4 className="text-xs font-semibold text-[var(--color-text)]">
                                     Immutable Ledger Audit Records
                                   </h4>
                                   {entries.length === 0 ? (
@@ -1434,49 +1394,75 @@ export function CommerceCheckoutView({
                                       No ledger entries recorded for this order.
                                     </p>
                                   ) : (
-                                    <div className="overflow-x-auto">
-                                      <table className="w-full text-left text-xs">
-                                        <thead>
-                                          <tr className="border-b border-[var(--color-border)] font-medium text-[var(--color-text-muted)]">
-                                            <th className="py-1.5 pr-2">Entry ID</th>
-                                            <th className="px-2 py-1.5">Type</th>
-                                            <th className="px-2 py-1.5">Amount</th>
-                                            <th className="px-2 py-1.5">Note</th>
-                                            <th className="py-1.5 pl-2">Recorded At</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {entries.map((le) => (
-                                            <tr
-                                              key={le.id}
-                                              className="border-b border-[var(--color-divider)] font-mono"
-                                            >
-                                              <td className="py-1.5 pr-2 text-[var(--color-text)]">
-                                                {le.id}
-                                              </td>
-                                              <td className="px-2 py-1.5 text-[var(--color-text-muted)]">
+                                    <>
+                                      {/* Mobile Stacked Ledger Cards (< sm) */}
+                                      <ul className="space-y-2 sm:hidden">
+                                        {entries.map((le) => (
+                                          <li
+                                            key={`mob-${le.id}`}
+                                            className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-2.5 text-xs"
+                                          >
+                                            <div className="flex items-center justify-between gap-2 font-mono">
+                                              <span className="font-semibold text-[var(--color-text)]">
                                                 {formatLedgerEntryTypeLabel(le.entryType)}
-                                              </td>
-                                              <td className="px-2 py-1.5 font-medium text-[var(--color-text)]">
+                                              </span>
+                                              <span className="font-bold text-[var(--color-text)] tabular-nums">
                                                 {formatMinorUnitsToPrice(
                                                   le.amountMinorUnits,
                                                   le.currencyCode,
                                                 )}
-                                              </td>
-                                              <td className="px-2 py-1.5 font-sans text-[var(--color-text-muted)]">
-                                                {le.note}
-                                              </td>
-                                              <td className="py-1.5 pl-2 text-[var(--color-text-muted)]">
-                                                {new Date(le.recordedAt).toLocaleString()}
-                                              </td>
+                                              </span>
+                                            </div>
+                                            <p className="mt-1 text-[var(--color-text-muted)]">{le.note}</p>
+                                          </li>
+                                        ))}
+                                      </ul>
+
+                                      {/* Desktop/Tablet Ledger Table (sm+) */}
+                                      <div className="hidden overflow-x-auto sm:block">
+                                        <table className="w-full text-left text-xs">
+                                          <thead>
+                                            <tr className="border-b border-[var(--color-border)] font-medium text-[var(--color-text-muted)]">
+                                              <th className="py-1.5 pr-2">Entry ID</th>
+                                              <th className="px-2 py-1.5">Type</th>
+                                              <th className="px-2 py-1.5">Amount</th>
+                                              <th className="px-2 py-1.5">Note</th>
+                                              <th className="py-1.5 pl-2">Recorded At</th>
                                             </tr>
-                                          ))}
-                                        </tbody>
-                                      </table>
-                                    </div>
+                                          </thead>
+                                          <tbody>
+                                            {entries.map((le) => (
+                                              <tr
+                                                key={le.id}
+                                                className="border-b border-[var(--color-divider)] font-mono"
+                                              >
+                                                <td className="py-1.5 pr-2 text-[var(--color-text)]">
+                                                  {le.id}
+                                                </td>
+                                                <td className="px-2 py-1.5 text-[var(--color-text-muted)]">
+                                                  {formatLedgerEntryTypeLabel(le.entryType)}
+                                                </td>
+                                                <td className="px-2 py-1.5 font-medium text-[var(--color-text)] tabular-nums">
+                                                  {formatMinorUnitsToPrice(
+                                                    le.amountMinorUnits,
+                                                    le.currencyCode,
+                                                  )}
+                                                </td>
+                                                <td className="px-2 py-1.5 font-sans text-[var(--color-text-muted)]">
+                                                  {le.note}
+                                                </td>
+                                                <td className="py-1.5 pl-2 text-[var(--color-text-muted)]">
+                                                  {formatUtcTimestamp(le.recordedAt)}
+                                                </td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    </>
                                   )}
                                 </div>
-                              )}
+                              ) : null}
                             </div>
                           </div>
                         );
@@ -1484,87 +1470,109 @@ export function CommerceCheckoutView({
                     </div>
                   )}
                 </div>
-
-                {/* Refund Confirmation Form */}
-                {refundOrderId && (
-                  <div
-                    role="region"
-                    aria-label="Confirm Order Refund"
-                    className="space-y-4 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface)] p-6"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
-                        <RotateCcw
-                          className="h-5 w-5 text-[var(--color-danger-ink)]"
-                          aria-hidden="true"
-                        />
-                        Process Refund / Chargeback for #{refundOrderId}
-                      </h3>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setRefundOrderId(null);
-                          setConfirmRefundRevocation(false);
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Issuing a full refund reverses creator accrued revenue in the append-only
-                      ledger and immediately revokes associated ADR-0009 access entitlements.
-                    </p>
-
-                    <form onSubmit={handleRefundSubmit} className="space-y-4">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Select
-                          id="refund-reason-kind"
-                          label="Reason Kind"
-                          options={[
-                            { value: 'refund', label: 'Buyer Refund' },
-                            { value: 'chargeback', label: 'Disputed Chargeback' },
-                          ]}
-                          value={refundReasonKind}
-                          onChange={(e) =>
-                            setRefundReasonKind(e.target.value as 'refund' | 'chargeback')
-                          }
-                        />
-                        <Input
-                          id="refund-note"
-                          label="Note / Audit Reason"
-                          placeholder="e.g. Requested cancellation within window"
-                          value={refundNote}
-                          onChange={(e) => setRefundNote(e.target.value)}
-                        />
-                      </div>
-
-                      <Checkbox
-                        label="I understand a full refund immediately revokes access entitlements for this order."
-                        checked={confirmRefundRevocation}
-                        onChange={(e) => setConfirmRefundRevocation(e.target.checked)}
-                      />
-
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          type="submit"
-                          variant="danger"
-                          disabled={refundSubmitting || !confirmRefundRevocation}
-                          isLoading={refundSubmitting}
-                          loadingLabel="Processing..."
-                        >
-                          Confirm Full Refund
-                        </Button>
-                      </div>
-                    </form>
-                  </div>
-                )}
               </div>
             ),
           },
         ]}
       />
+
+      {/* Drawer 1: New Checkout Order */}
+      <ActionDrawerForm
+        open={isCheckoutDrawerOpen}
+        onClose={() => setIsCheckoutDrawerOpen(false)}
+        title="Server-Authoritative Checkout"
+        description="Prices and discounts are evaluated on the server. Entitlements unlock strictly for your authenticated account."
+        submitLabel="Complete Checkout"
+        isSubmitting={checkoutSubmitting}
+        submitDisabled={checkoutSubmitting || !checkoutItemId.trim()}
+        onSubmit={handleCheckoutSubmit}
+      >
+        <Select
+          id="checkout-item-kind"
+          label="Purchase Item Kind"
+          options={ITEM_KIND_OPTIONS}
+          value={checkoutItemKind}
+          onChange={(e) =>
+            setCheckoutItemKind(e.target.value as CommerceItemKindClient)
+          }
+        />
+        <Input
+          id="checkout-item-id"
+          label={`Target Resource ID (${checkoutItemKind})`}
+          placeholder={
+            checkoutItemKind === 'marketplace_listing'
+              ? 'e.g. lst_maths_revision'
+              : checkoutItemKind === 'bundle'
+                ? 'e.g. bnd_stem_mastery'
+                : 'e.g. sub_pro_monthly'
+          }
+          value={checkoutItemId}
+          onChange={(e) => setCheckoutItemId(e.target.value)}
+          required
+        />
+        <Input
+          id="checkout-coupon"
+          label="Promotional Coupon Code (Optional)"
+          placeholder="e.g. WELCOME20 or SCHOLAR50"
+          value={checkoutCouponCode}
+          onChange={(e) => setCheckoutCouponCode(e.target.value.toUpperCase())}
+        />
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]">
+          <p className="font-semibold text-[var(--color-text)]">
+            ADR-0009 Non-Transferable Access Licensing
+          </p>
+          <p className="mt-1">
+            Purchasing unlocks access strictly for{' '}
+            <code className="font-mono text-[var(--color-text)]">{userId}</code>
+            . Server-authoritative pricing applies; client prices are never
+            trusted.
+          </p>
+        </div>
+      </ActionDrawerForm>
+
+      {/* Drawer 2: Confirm Order Refund */}
+      <ActionDrawerForm
+        open={Boolean(refundOrderId)}
+        onClose={() => {
+          setRefundOrderId(null);
+          setConfirmRefundRevocation(false);
+        }}
+        title={
+          refundOrderId
+            ? `Process Refund / Chargeback for #${refundOrderId}`
+            : 'Process Refund'
+        }
+        description="Issuing a full refund reverses creator accrued revenue and immediately revokes associated ADR-0009 access entitlements."
+        submitLabel="Confirm Full Refund"
+        isSubmitting={refundSubmitting}
+        submitDisabled={refundSubmitting || !confirmRefundRevocation}
+        onSubmit={handleRefundSubmit}
+      >
+        <Select
+          id="refund-reason-kind"
+          label="Reason Kind"
+          options={[
+            { value: 'refund', label: 'Buyer Refund' },
+            { value: 'chargeback', label: 'Disputed Chargeback' },
+          ]}
+          value={refundReasonKind}
+          onChange={(e) =>
+            setRefundReasonKind(e.target.value as 'refund' | 'chargeback')
+          }
+        />
+        <Input
+          id="refund-note"
+          label="Note / Audit Reason"
+          placeholder="e.g. Requested cancellation within window"
+          value={refundNote}
+          onChange={(e) => setRefundNote(e.target.value)}
+        />
+        <Checkbox
+          label="I understand a full refund immediately revokes access entitlements for this order."
+          checked={confirmRefundRevocation}
+          onChange={(e) => setConfirmRefundRevocation(e.target.checked)}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }

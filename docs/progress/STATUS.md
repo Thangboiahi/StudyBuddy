@@ -2,8 +2,8 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Overall Status:** Phases 0–21 COMPLETE (`2026-12-06`, [`PHASE_21_ACCEPTANCE_AUDIT.md`](PHASE_21_ACCEPTANCE_AUDIT.md)); Phase 22 ACTIVE (`P22-01`–`P22-02` COMPLETE `2026-12-06`, [`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md); NEXT: `P22-03` Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign)  
-**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening (`ACTIVE`: `P22-01`–`P22-02` Complete; `P22-03` Next)
+**Overall Status:** Phases 0–21 COMPLETE (`2026-12-06`, [`PHASE_21_ACCEPTANCE_AUDIT.md`](PHASE_21_ACCEPTANCE_AUDIT.md)); Phase 22 ACTIVE (`P22-01`–`P22-03` COMPLETE `2026-12-06`, [`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md); NEXT: `P22-04` Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign)  
+**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening (`ACTIVE`: `P22-01`–`P22-03` Complete; `P22-04` Next)
 
 ## 1. Live Repository & Workspace Inspection Findings (Reconciled 2026-12-01)
 

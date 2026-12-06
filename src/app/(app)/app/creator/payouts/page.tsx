@@ -46,12 +46,15 @@ export default async function CreatorPayoutsPage() {
   let initialError: string | null = null;
 
   try {
-    const [balance, payouts, bundles, coupons, reconciliation] = await Promise.all([
-      getCreatorBalanceSummary(access.session.userId, 'USD'),
+    const [payouts, bundles, coupons] = await Promise.all([
       listPayoutsForCreator(access.session.userId),
       listBundlesForOwner(access.session.userId),
       listCouponsForOwner(access.session.userId),
-      runCommerceReconciliation('USD'),
+    ]);
+    const defaultCurrency = payouts[0]?.currencyCode ?? 'USD';
+    const [balance, reconciliation] = await Promise.all([
+      getCreatorBalanceSummary(access.session.userId, defaultCurrency),
+      runCommerceReconciliation(defaultCurrency),
     ]);
 
     initialBalanceSummary = balance as CreatorBalanceSummaryClient;

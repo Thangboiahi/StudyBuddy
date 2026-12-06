@@ -59,3 +59,29 @@ Real-browser visual and functional QA (`Maya Sen`, Demo Mode) passed across all 
 2. **Import Centre Label Wrapping (`ImportCentreView`):** Shortened `Expected artifact kind (optional)` to `Artifact kind (optional)` so paired field labels align cleanly on one line alongside `Idempotency key (optional)`.
 3. **Singular/Plural Grammar (`LearnerDashboardView`):** Fixed KPI tile captions to render singular `note` / `bookmark` when count is `1` and plural otherwise.
 4. **Native Select Chevron Inspection (`FormControls.tsx`):** Verified `<Select>` already applies `appearance-none` so only one custom chevron renders.
+
+---
+
+## `P22-03` Assessments, Marketplace, Commerce & Creator Studio Redesign QA (2026-12-06)
+
+### 1. Summary
+
+Real-browser visual and functional QA passed across all 8 redesigned routes (`/app/exams`, `/app/results`, `/app/question-bank`, `/app/tests`, `/app/discover`, `/app/checkout`, `/app/creator`, `/app/creator/payouts`) across 3 Demo Mode personas (**Maya Sen**, **Dr. Kavita Rao**, **Devika Nair**) in Desktop (`1440x900`) and Mobile Portrait (`390x844`), across Light and Dark themes, with `0` console errors (after post-QA hydration fixes), `0` failed HTTP requests (`>= 400`), and `0px` horizontal overflow (`bodyWidth 1424.8 <= 1440`, `375.2 <= 390` on all 8 routes).
+
+### 2. Route-by-Route Interactive & Layout Checks
+
+| Route & Persona | Key Checks Verified in Real Browser | Status |
+|---|---|---|
+| `/app/exams` (`Maya Sen`) | `WorkspacePageHeader`, 3 `MetricStatTile`s (`Available Tests`, `In-Progress Attempts`, `Submitted Attempts`), filter bar, Integrity Rules accordion, sticky active-attempt countdown bar, and mobile `Question Palette` toggle (`aria-expanded` `false -> true`) with `0` horizontal overflow. | PASS |
+| `/app/results` (`Maya Sen`) | `WorkspacePageHeader`, all 3 tabs (`My Scorecards & Analytics`, `Examiner Review & Release`, `Official Rankings`), `ProgressRing`, and `MasteryBar` bars; mobile tablist scrolls cleanly within container. | PASS |
+| `/app/discover` (`Maya Sen`) | Commercial storefront grid, category/visibility filters, `Open Share Link` (`ActionDrawerForm`) and `Inspect & Reviews` drawers opened cleanly and dismissed via `Escape` on desktop (`1440x900`) and mobile bottom sheet (`390x844`). | PASS |
+| `/app/checkout` (`Maya Sen`) | Prominent `ADR-0010` Payment Gateway banner, 4 KPI tiles separating entitlements vs metered AI credits, all 3 tabs, and `New Checkout Order` drawer opened & dismissed via `Escape`; post-QA UTC date fix eliminated initial hydration mismatch (`0` console errors). | PASS |
+| `/app/question-bank` (`Dr. Kavita Rao`) | 3 KPI tiles, bank pills, filter bar, `New Question`, `New Bank`, and `Import JSON Draft (0 Credits)` `ActionDrawerForm` drawers opened and dismissed cleanly via `Escape` on desktop and mobile (`390x844`). | PASS |
+| `/app/tests` (`Dr. Kavita Rao`) | Split workspace (`Your Tests` directory + `Sections & Rules`, `Immutable Snapshot History`, `Candidate-Safe Preview` tabs) and `New Test Draft` drawer opened & dismissed cleanly; post-QA UTC date fix eliminated initial hydration mismatch (`0` console errors). | PASS |
+| `/app/creator` (`Devika Nair`) | Zero-PII KPI strip (`Published Listings: 3`, `Active Enrollments: 161`, `Average Rating: 4.90`, `Pending Invites: 0`), creator profile card, listing grid, `Owner Analytics (Zero PII)` tab, and `Publish Listing` + `Send Invite` drawers on desktop & mobile. | PASS |
+| `/app/creator/payouts` (`Devika Nair`) | 4 payout KPI tiles matching settled `INR` currency (`Settled Payouts: ₹381.73` matching `1 historical disbursement(s)`), desktop `<table>` (`2` tables) vs mobile responsive cards (`0` visible tables on `390x844`), `Bundles & Coupons` / `Financial Reconciliation` tabs, and `Create Bundle` + `Settle Payout` drawers; post-QA UTC date fix eliminated initial hydration mismatch (`0` console errors). | PASS |
+
+### 3. Post-QA Fixes Applied & Re-Verified
+
+1. **Deterministic UTC Date Formatting (`commerceClientTypes.ts`, `TestBuilderView.tsx`, `CommerceCheckoutView.tsx`, `CreatorPayoutsView.tsx`):** Added deterministic UTC formatters (`formatUtcTimestamp`, `formatUtcDate`, ISO UTC slice) replacing client-locale `toLocaleString()` / `toLocaleDateString()` in initial SSR renders. Re-verified `/app/checkout`, `/app/tests`, and `/app/creator/payouts` in headless Chromium (`0` console errors across all routes).
+2. **Payout Summary Currency Alignment (`src/app/(app)/app/creator/payouts/page.tsx`, `CreatorPayoutsView.tsx`):** Derived `defaultCurrency` from the creator's first payout record (`payouts[0]?.currencyCode ?? 'USD'`) when loading balance summary and reconciliation, and initialized `payoutCurrency` from `initialBalanceSummary?.currencyCode ?? initialPayouts[0]?.currencyCode ?? 'USD'`. Re-verified `/app/creator/payouts` shows `Settled Payouts: ₹381.73` matching `payout_devika_nov`.

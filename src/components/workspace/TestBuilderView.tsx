@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  FileCheck2,
   Filter,
   Layers,
   Lock,
@@ -17,15 +16,22 @@ import {
   Trash2,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
-  Collapsible,
   Input,
+  MetricStatTile,
   Select,
+  Tabs,
   Textarea,
   useToast,
+  type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   CLIENT_LATE_ENTRY_POLICY_LABELS,
   CLIENT_RANKING_VISIBILITY_LABELS,
@@ -118,6 +124,9 @@ export function TestBuilderView({
   const [isSavingDraft, setIsSavingDraft] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
+  const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState<boolean>(false);
+  const [showPublishConfirm, setShowPublishConfirm] = useState<boolean>(false);
+  const [activeEditorTab, setActiveEditorTab] = useState<string>('sections');
 
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery);
   const [filterStatus, setFilterStatus] = useState<string>(initialFilterStatus);
@@ -267,6 +276,7 @@ export function TestBuilderView({
 
   function handleSelectTest(test: ClientTestDefinitionRecord) {
     setSelectedTestId(test.id);
+    setShowPublishConfirm(false);
     hydrateEditorFromTest(test);
   }
 
@@ -484,6 +494,7 @@ export function TestBuilderView({
       hydrateEditorFromTest(createdTest);
       setNewTitle('');
       setNewDescription('');
+      setIsCreateDrawerOpen(false);
       pushToast({
         title: 'Test draft created',
         description: `"${createdTest.title}" is ready for section & question configuration.`,
@@ -724,12 +735,14 @@ export function TestBuilderView({
         };
       });
 
+      setShowPublishConfirm(false);
       pushToast({
         title: `Published Snapshot v${publishedSnapshot.versionNumber}`,
         description: `Frozen ${publishedSnapshot.totalQuestions} question(s) (${publishedSnapshot.totalMarks} marks) in ${publishedSnapshot.id}.`,
         variant: 'success',
       });
 
+      setActiveEditorTab('preview');
       await handleLoadCandidateSafePreview(publishedSnapshot.id);
     } catch {
       setEditorActionError('Network error while publishing test snapshot.');
@@ -776,7 +789,7 @@ export function TestBuilderView({
 
   if (!persistenceAvailable) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <StateSurface
           variant="error"
           title="Assessment persistence is not configured"
@@ -788,56 +801,836 @@ export function TestBuilderView({
     );
   }
 
-  return (
-    <div className="space-y-8">
-      {/* Header & Blueprint Invariants Banner */}
-      <section
-        aria-labelledby="test-builder-heading"
-        className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6"
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-0.5 text-xs font-semibold text-brand-primary">
-                <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Phase 9 · Test Builder & Assessment Configuration
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-text-secondary">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Immutable Snapshot Freeze (v1, v2, …)
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-text-secondary">
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                Answer Keys & Rubrics Hidden Pre-Release
-              </span>
+  const publishedTestsCount = tests.filter(
+    (t) => t.status === 'published',
+  ).length;
+  const totalSnapshotsCount = Object.values(snapshotsByTestId).reduce(
+    (sum, list) => sum + list.length,
+    0,
+  );
+
+  const editorTabs: TabItem[] = selectedTest
+    ? [
+        {
+          id: 'sections',
+          label: `Sections & Rules (${editSections.length})`,
+          content: (
+            <div className="space-y-6">
+              {/* Core Metadata & Timing Policy Grid */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Input
+                  label="Test Title"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+                <Select
+                  label="Timing Mode"
+                  value={editTimingMode}
+                  onChange={(e) =>
+                    setEditTimingMode(e.target.value as ClientTestTimingMode)
+                  }
+                  options={Object.entries(CLIENT_TEST_TIMING_MODE_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                />
+                <Input
+                  label="Overall Duration (Minutes)"
+                  type="number"
+                  min={1}
+                  max={720}
+                  value={editOverallDurationMinutes}
+                  onChange={(e) =>
+                    setEditOverallDurationMinutes(e.target.value)
+                  }
+                />
+                <Select
+                  label="Discoverability (Visibility)"
+                  value={editVisibility}
+                  onChange={(e) =>
+                    setEditVisibility(e.target.value as ClientTestVisibility)
+                  }
+                  options={Object.entries(CLIENT_TEST_VISIBILITY_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                />
+                <Select
+                  label="Access Monetisation"
+                  value={editMonetizationKind}
+                  onChange={(e) =>
+                    setEditMonetizationKind(
+                      e.target.value as ClientTestMonetizationKind,
+                    )
+                  }
+                  options={Object.entries(CLIENT_TEST_MONETIZATION_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                />
+                <Select
+                  label="Evaluation Mode"
+                  value={editEvaluationMode}
+                  onChange={(e) =>
+                    setEditEvaluationMode(
+                      e.target.value as ClientTestEvaluationMode,
+                    )
+                  }
+                  options={Object.entries(
+                    CLIENT_TEST_EVALUATION_MODE_LABELS,
+                  ).map(([value, label]) => ({ value, label }))}
+                />
+                <Select
+                  label="Result Release Policy"
+                  value={editResultReleasePolicy}
+                  onChange={(e) =>
+                    setEditResultReleasePolicy(
+                      e.target.value as ClientResultReleasePolicy,
+                    )
+                  }
+                  options={Object.entries(
+                    CLIENT_RESULT_RELEASE_POLICY_LABELS,
+                  ).map(([value, label]) => ({ value, label }))}
+                />
+                <Select
+                  label="Ranking Visibility"
+                  value={editRankingVisibility}
+                  onChange={(e) =>
+                    setEditRankingVisibility(
+                      e.target.value as ClientRankingVisibility,
+                    )
+                  }
+                  options={Object.entries(
+                    CLIENT_RANKING_VISIBILITY_LABELS,
+                  ).map(([value, label]) => ({ value, label }))}
+                />
+                <Select
+                  label="Late Entry Policy"
+                  value={editLateEntryPolicy}
+                  onChange={(e) =>
+                    setEditLateEntryPolicy(
+                      e.target.value as ClientLateEntryPolicy,
+                    )
+                  }
+                  options={Object.entries(CLIENT_LATE_ENTRY_POLICY_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                />
+                <Input
+                  label="Pre-Test Lobby Countdown (Sec)"
+                  type="number"
+                  min={0}
+                  max={3600}
+                  value={editPreTestCountdownSeconds}
+                  onChange={(e) =>
+                    setEditPreTestCountdownSeconds(e.target.value)
+                  }
+                />
+                <Input
+                  label="Max Attempts Allowed"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={editMaxAttempts}
+                  onChange={(e) => setEditMaxAttempts(e.target.value)}
+                />
+                <Input
+                  label="Grace Window (Minutes)"
+                  type="number"
+                  min={0}
+                  max={180}
+                  value={editGraceWindowMinutes}
+                  onChange={(e) => setEditGraceWindowMinutes(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Textarea
+                  label="Candidate Instructions"
+                  rows={2}
+                  value={editInstructions}
+                  onChange={(e) => setEditInstructions(e.target.value)}
+                  placeholder="Instructions displayed in the pre-test lobby and during the attempt."
+                />
+                <Textarea
+                  label="Waiting Lobby Message"
+                  rows={2}
+                  value={editWaitingLobbyMessage}
+                  onChange={(e) => setEditWaitingLobbyMessage(e.target.value)}
+                  placeholder="Message displayed while candidates wait for the countdown to complete."
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+                <input
+                  id="official-ranking-first-attempt-checkbox"
+                  type="checkbox"
+                  checked={editOfficialRankingFirstAttemptOnly}
+                  onChange={(e) =>
+                    setEditOfficialRankingFirstAttemptOnly(e.target.checked)
+                  }
+                  className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-primary)]"
+                />
+                <label
+                  htmlFor="official-ranking-first-attempt-checkbox"
+                  className="text-xs font-medium text-[var(--color-text)]"
+                >
+                  First eligible attempt governs official rankings; later
+                  attempts remain available for personal practice (Master
+                  Blueprint §4 / §14)
+                </label>
+              </div>
+
+              {/* Configurable Sections Editor */}
+              <div className="space-y-4 border-t border-[var(--color-divider)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-semibold text-[var(--color-text)]">
+                      Configurable Test Sections ({editSections.length})
+                    </h3>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Configure sectional time limits, shuffle rules, revisit
+                      locks, and Question Bank references with optional scoring
+                      overrides.
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleAddSection}
+                  >
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Add Section</span>
+                  </Button>
+                </div>
+
+                {/* Question Picker Bar */}
+                <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
+                  <div className="text-xs font-semibold text-[var(--color-text)]">
+                    Question Bank Picker (Select an item below, then click
+                    &ldquo;Add Selected Question&rdquo; on any section)
+                  </div>
+                  {availableBanks.length === 0 ? (
+                    <div className="space-y-2">
+                      <StateSurface
+                        variant="empty"
+                        title="No accessible Question Banks available"
+                        description="Create or import reusable questions in the Question Bank workspace before assigning questions to test sections."
+                      />
+                      <div className="flex items-center justify-end">
+                        <a
+                          href="/app/question-bank"
+                          className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--color-brand-primary-ink)] transition-colors hover:bg-[var(--color-surface)]"
+                        >
+                          Open Question Bank (/app/question-bank)
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <Select
+                        label="Question Bank"
+                        value={pickerBankId}
+                        onChange={(e) =>
+                          void handleBankSelectionChange(e.target.value)
+                        }
+                        options={availableBanks.map((bank) => ({
+                          value: bank.id,
+                          label: `${bank.title} (${bank.scope})`,
+                        }))}
+                      />
+                      <Select
+                        label="Question Item"
+                        value={pickerQuestionId}
+                        onChange={(e) => setPickerQuestionId(e.target.value)}
+                        options={
+                          (questionsByBankId[pickerBankId] ?? []).length > 0
+                            ? (questionsByBankId[pickerBankId] ?? []).map(
+                                (q) => ({
+                                  value: q.id,
+                                  label: `[v${q.versionNumber} · ${q.marks}m] ${q.stemRichText.slice(0, 55)}`,
+                                }),
+                              )
+                            : [
+                                {
+                                  value: '',
+                                  label: 'No questions in this bank',
+                                },
+                              ]
+                        }
+                      />
+                      <Input
+                        label="Marks Override (Optional)"
+                        type="number"
+                        min={0.5}
+                        step="0.5"
+                        value={pickerMarksOverride}
+                        onChange={(e) =>
+                          setPickerMarksOverride(e.target.value)
+                        }
+                        placeholder="Default from question"
+                      />
+                      <Input
+                        label="Negative Marks Override"
+                        type="number"
+                        min={0}
+                        step="0.25"
+                        value={pickerNegativeOverride}
+                        onChange={(e) =>
+                          setPickerNegativeOverride(e.target.value)
+                        }
+                        placeholder="Default from question"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Section Cards */}
+                <div className="space-y-4">
+                  {editSections.map((section, idx) => (
+                    <div
+                      key={section.id}
+                      className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-[var(--radius-sm)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--color-brand-primary-ink)]">
+                            Section {idx + 1}
+                          </span>
+                          <span className="text-sm font-semibold text-[var(--color-text)]">
+                            {section.title}
+                          </span>
+                          <span className="text-xs text-[var(--color-text-muted)]">
+                            ({section.questionRefs.length} question
+                            {section.questionRefs.length === 1 ? '' : 's'})
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              handleAddQuestionToSection(section.id)
+                            }
+                            disabled={!pickerBankId || !pickerQuestionId}
+                          >
+                            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Add Selected Question</span>
+                          </Button>
+                          {editSections.length > 1 ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveSection(section.id)}
+                            >
+                              <Trash2
+                                className="h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>Remove Section</span>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <Input
+                          label="Section Title"
+                          value={section.title}
+                          onChange={(e) =>
+                            handleUpdateSectionField(section.id, {
+                              title: e.target.value,
+                            })
+                          }
+                        />
+                        <Input
+                          label={
+                            editTimingMode === 'sectional' ||
+                            editTimingMode === 'combined'
+                              ? 'Section Time Limit (Min · Required)'
+                              : 'Section Time Limit (Min · Optional)'
+                          }
+                          type="number"
+                          min={1}
+                          max={600}
+                          value={
+                            section.timeLimitMinutes !== null
+                              ? String(section.timeLimitMinutes)
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const raw = e.target.value.trim();
+                            handleUpdateSectionField(section.id, {
+                              timeLimitMinutes:
+                                raw.length > 0
+                                  ? Number.parseInt(raw, 10) || null
+                                  : null,
+                            });
+                          }}
+                          placeholder="No section timer"
+                        />
+                        <Input
+                          label="Section Instructions"
+                          value={section.instructions}
+                          onChange={(e) =>
+                            handleUpdateSectionField(section.id, {
+                              instructions: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      {/* Section Behavior Toggles */}
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-muted)]">
+                        <label className="inline-flex min-h-9 items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={section.shuffleQuestions}
+                            onChange={(e) =>
+                              handleUpdateSectionField(section.id, {
+                                shuffleQuestions: e.target.checked,
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--color-brand-primary)]"
+                          />
+                          <span>Shuffle Questions</span>
+                        </label>
+                        <label className="inline-flex min-h-9 items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={section.shuffleOptions}
+                            onChange={(e) =>
+                              handleUpdateSectionField(section.id, {
+                                shuffleOptions: e.target.checked,
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--color-brand-primary)]"
+                          />
+                          <span>Shuffle Options</span>
+                        </label>
+                        <label className="inline-flex min-h-9 items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={section.allowRevisit}
+                            onChange={(e) =>
+                              handleUpdateSectionField(section.id, {
+                                allowRevisit: e.target.checked,
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--color-brand-primary)]"
+                          />
+                          <span>Allow Revisit</span>
+                        </label>
+                        <label className="inline-flex min-h-9 items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={section.lockOnExit}
+                            onChange={(e) =>
+                              handleUpdateSectionField(section.id, {
+                                lockOnExit: e.target.checked,
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--color-brand-primary)]"
+                          />
+                          <span>Lock Section on Exit</span>
+                        </label>
+                      </div>
+
+                      {/* Referenced Questions List */}
+                      {section.questionRefs.length === 0 ? (
+                        <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-3 text-xs text-[var(--color-text-muted)]">
+                          No questions assigned to this section yet. Select a
+                          question in the picker above and click &ldquo;Add
+                          Selected Question&rdquo;.
+                        </div>
+                      ) : (
+                        <ul className="divide-y divide-[var(--color-divider)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+                          {section.questionRefs.map((qRef, qIdx) => {
+                            const resolvedQ = allQuestionsMap.get(
+                              qRef.questionId,
+                            );
+                            return (
+                              <li
+                                key={`${qRef.bankId}-${qRef.questionId}`}
+                                className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
+                              >
+                                <div className="space-y-0.5">
+                                  <div className="font-medium text-[var(--color-text)]">
+                                    Q{qIdx + 1}:{' '}
+                                    {resolvedQ
+                                      ? resolvedQ.stemRichText
+                                      : `Question ID: ${qRef.questionId} (Bank: ${qRef.bankId})`}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2 text-[var(--color-text-muted)]">
+                                    <span>
+                                      Source Version:{' '}
+                                      {resolvedQ
+                                        ? `v${resolvedQ.versionNumber}`
+                                        : 'latest'}
+                                    </span>
+                                    <span>·</span>
+                                    <span>
+                                      Marks:{' '}
+                                      {qRef.marksOverride ??
+                                        resolvedQ?.marks ??
+                                        section.marksPerQuestionDefault}
+                                    </span>
+                                    <span>·</span>
+                                    <span>
+                                      Negative:{' '}
+                                      {qRef.negativeMarksOverride ??
+                                        resolvedQ?.negativeMarks ??
+                                        section.negativeMarksDefault}
+                                    </span>
+                                    <span>·</span>
+                                    <span>
+                                      {qRef.mandatory
+                                        ? 'Mandatory'
+                                        : 'Optional'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    handleRemoveQuestionFromSection(
+                                      section.id,
+                                      qRef.questionId,
+                                    )
+                                  }
+                                >
+                                  Remove
+                                </Button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-            <h1
-              id="test-builder-heading"
-              className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl"
-            >
-              Test Builder, Configurable Sections & Immutable Published
-              Snapshots
-            </h1>
-            <p className="max-w-3xl text-sm text-text-secondary">
-              Assemble personal, institutional, or public test series from
-              reusable Question Banks. Publishing freezes an immutable
-              point-in-time snapshot of every question, section timer, marking
-              rule, and rubric so future Question Bank or draft edits never
-              alter historical or active examinations.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          ),
+        },
+        {
+          id: 'snapshots',
+          label: `Immutable Snapshot History (${snapshotsForSelectedTest.length})`,
+          content: (
+            <div className="space-y-4">
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Each published version freezes an append-only{' '}
+                <code className="font-mono text-[var(--color-text)]">
+                  PublishedTestSnapshot
+                </code>{' '}
+                containing deep-frozen question stems, options, answer keys,
+                rubrics, and timing configuration.
+              </p>
+
+              {snapshotsForSelectedTest.length === 0 ? (
+                <StateSurface
+                  variant="empty"
+                  title="No published snapshots yet"
+                  description="Assign at least one question to a section, save your draft, and click Publish Immutable Snapshot to freeze v1."
+                />
+              ) : (
+                <ul
+                  className="space-y-3"
+                  aria-label="Published test snapshots"
+                >
+                  {snapshotsForSelectedTest.map((snap) => (
+                    <li
+                      key={snap.id}
+                      className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-primary-ink)]">
+                            <CheckCircle2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              Snapshot v{snap.versionNumber} ({snap.id})
+                            </span>
+                          </span>
+                          <span className="text-xs font-semibold text-[var(--color-text)]">
+                            {snap.title}
+                          </span>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setActiveEditorTab('preview');
+                            void handleLoadCandidateSafePreview(snap.id);
+                          }}
+                          disabled={isLoadingPreview}
+                        >
+                          <Eye
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>Load Candidate-Safe Preview</span>
+                        </Button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                        <span>
+                          Questions: <strong className="text-[var(--color-text)]">{snap.totalQuestions}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Total Marks: <strong className="text-[var(--color-text)]">{snap.totalMarks}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Timing:{' '}
+                          <strong className="text-[var(--color-text)]">
+                            {CLIENT_TEST_TIMING_MODE_LABELS[snap.timingMode]} (
+                            {snap.overallDurationMinutes} min)
+                          </strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Published:{' '}
+                          {Number.isNaN(new Date(snap.publishedAt).getTime())
+                            ? snap.publishedAt
+                            : `${new Date(snap.publishedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: 'preview',
+          label: 'Candidate-Safe Preview',
+          content: (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-divider)] pb-3">
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-success-ink)]">
+                    <ShieldCheck
+                      className="h-3.5 w-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Candidate-Safe Preview · Answer Keys, Rubrics &amp;
+                      Explanations Stripped Pre-Release
+                    </span>
+                  </span>
+                  <h3 className="mt-2 text-base font-bold text-[var(--color-text)]">
+                    Pre-Release Candidate Lobby &amp; Section Preview
+                  </h3>
+                </div>
+              </div>
+
+              {previewError ? (
+                <StateSurface
+                  variant="error"
+                  title="Candidate-Safe Preview Unavailable"
+                  description={previewError}
+                  actionLabel="Retry preview"
+                  onAction={() =>
+                    void handleLoadCandidateSafePreview(
+                      lastPreviewSnapshotId ||
+                        snapshotsForSelectedTest[0]?.id ||
+                        '',
+                    )
+                  }
+                />
+              ) : isLoadingPreview ? (
+                <SkeletonCard />
+              ) : !activePreview ? (
+                <StateSurface
+                  variant="empty"
+                  title="No snapshot loaded in Candidate-Safe Preview"
+                  description="Publish a snapshot or click Load Candidate-Safe Preview in Immutable Snapshot History to inspect the sanitized candidate view."
+                />
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-base font-bold text-[var(--color-text)]">
+                        {activePreview.title} (v{activePreview.versionNumber})
+                      </h4>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-text-muted)]">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {activePreview.overallDurationMinutes} min ·{' '}
+                          {activePreview.totalMarks} marks ·{' '}
+                          {activePreview.totalQuestions} question(s)
+                        </span>
+                      </span>
+                    </div>
+                    {activePreview.waitingLobbyMessage ? (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        <strong className="text-[var(--color-text)]">
+                          Waiting Lobby:
+                        </strong>{' '}
+                        {activePreview.waitingLobbyMessage} (Countdown:{' '}
+                        {activePreview.preTestCountdownSeconds}s)
+                      </p>
+                    ) : null}
+                    {activePreview.instructions ? (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        <strong className="text-[var(--color-text)]">
+                          Instructions:
+                        </strong>{' '}
+                        {activePreview.instructions}
+                      </p>
+                    ) : null}
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Official Ranking Policy:{' '}
+                      {activePreview.officialRankingFirstAttemptOnly
+                        ? 'First eligible attempt governs official leaderboard rankings; subsequent attempts up to maxAttempts remain available for personal practice.'
+                        : 'Best attempt governs rankings.'}{' '}
+                      · Max Attempts: {activePreview.maxAttempts}
+                    </p>
+                  </div>
+
+                  {activePreview.sections.map((sec) => (
+                    <div
+                      key={sec.id}
+                      className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-bold text-[var(--color-text)]">
+                          Section {sec.order}: {sec.title}
+                        </h4>
+                        <span className="text-xs text-[var(--color-text-muted)]">
+                          {sec.timeLimitMinutes
+                            ? `Section Timer: ${sec.timeLimitMinutes} min`
+                            : 'Uses Overall Test Timer'}
+                        </span>
+                      </div>
+                      {sec.instructions ? (
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          {sec.instructions}
+                        </p>
+                      ) : null}
+
+                      <ol className="space-y-3">
+                        {sec.questions.map((q, qIdx) => (
+                          <li
+                            key={q.snapshotId}
+                            className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-[var(--color-text)]">
+                                Question {qIdx + 1} (Source v
+                                {q.sourceVersionNumber})
+                              </span>
+                              <span className="text-[var(--color-text-muted)]">
+                                +{q.marks} / -{q.negativeMarks} marks ·{' '}
+                                {q.mandatory ? 'Mandatory' : 'Optional'}
+                              </span>
+                            </div>
+                            {q.passageText ? (
+                              <blockquote className="rounded-[var(--radius-sm)] border-l-2 border-[var(--color-brand-primary)] bg-[var(--color-surface)] p-2 text-xs text-[var(--color-text-muted)]">
+                                {q.passageText}
+                              </blockquote>
+                            ) : null}
+                            <p className="text-sm text-[var(--color-text)]">
+                              {q.stemRichText}
+                            </p>
+                            {q.options.length > 0 ? (
+                              <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {q.options.map((opt) => (
+                                  <li
+                                    key={opt.id}
+                                    className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+                                  >
+                                    <strong>{opt.label}.</strong> {opt.text}
+                                    {opt.matchTarget
+                                      ? ` → ${opt.matchTarget}`
+                                      : ''}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ),
+        },
+      ]
+    : [];
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="Assessments & Mastery"
+        title="Test Builder & Immutable Snapshots"
+        subtitle="Assemble personal, institutional, or public assessments from Question Banks. Publishing freezes an immutable point-in-time snapshot of stems, timers, and rubrics while hiding answer keys pre-release."
+        badges={
+          <>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
+              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Immutable Snapshot Freeze</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-success-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-success-ink)]">
+              <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Keys Stripped Pre-Release</span>
+            </span>
+          </>
+        }
+        actions={
+          <>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => void handleReloadWorkspace()}
               disabled={isLoadingTests}
             >
-              <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {isLoadingTests ? 'Refreshing…' : 'Refresh Tests'}
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isLoadingTests ? 'Refreshing…' : 'Refresh Tests'}</span>
             </Button>
-          </div>
-        </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsCreateDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>New Test Draft</span>
+            </Button>
+          </>
+        }
+      />
+
+      {/* Crisp KPI Strip */}
+      <section
+        aria-label="Test builder overview"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+      >
+        <MetricStatTile
+          label="Authored Tests"
+          value={tests.length}
+          caption="Draft, published & archived definitions"
+          icon={<WorkspaceIcon id="sliders" />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Published Tests"
+          value={publishedTestsCount}
+          caption="Active tests accepting lobby entry"
+          icon={<WorkspaceIcon id="timer" />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Frozen Snapshots"
+          value={totalSnapshotsCount}
+          caption="Immutable write-once test versions"
+          icon={<WorkspaceIcon id="shield" />}
+          tone="secondary"
+        />
       </section>
 
       {errorMessage ? (
@@ -850,171 +1643,74 @@ export function TestBuilderView({
         />
       ) : null}
 
-      {/* Create Test Draft Collapsible */}
-      <Collapsible
-        title="Create New Test Draft"
-        description="Configure scope, timing mode (overall / sectional / combined), discoverability vs. monetisation, and initial section"
-        defaultOpen={tests.length === 0}
-      >
-        <form onSubmit={handleCreateTestDraft} className="space-y-4 pt-2">
-          {createActionError ? (
-            <div
-              role="alert"
-              className="flex items-start justify-between gap-2 rounded-lg border border-status-error/30 bg-status-error/10 p-3 text-xs text-status-error"
-            >
-              <div className="flex items-start gap-2">
-                <AlertTriangle
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{createActionError}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateActionError(null)}
-                className="shrink-0 font-semibold underline hover:no-underline"
-              >
-                Dismiss
-              </button>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Input
-              label="Test Title"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="e.g., JEE Advanced Electromagnetism Mock Test 1"
-              required
-            />
-            <Select
-              label="Test Workspace Scope"
-              value={newScope}
-              onChange={(e) => setNewScope(e.target.value as ClientTestScope)}
-              options={[
-                { value: 'personal', label: CLIENT_TEST_SCOPE_LABELS.personal },
-                {
-                  value: 'institution',
-                  label: activeTenantId
-                    ? `${CLIENT_TEST_SCOPE_LABELS.institution} (${activeTenantId})`
-                    : `${CLIENT_TEST_SCOPE_LABELS.institution} (Requires Active Membership)`,
-                },
-                { value: 'public', label: CLIENT_TEST_SCOPE_LABELS.public },
-              ]}
-            />
-            <Select
-              label="Timing Mode"
-              value={newTimingMode}
-              onChange={(e) =>
-                setNewTimingMode(e.target.value as ClientTestTimingMode)
-              }
-              options={Object.entries(CLIENT_TEST_TIMING_MODE_LABELS).map(
-                ([value, label]) => ({ value, label }),
-              )}
-            />
-            <Input
-              label="Overall Duration (Minutes)"
-              type="number"
-              min={1}
-              max={720}
-              value={newOverallDuration}
-              onChange={(e) => setNewOverallDuration(e.target.value)}
-              required
-            />
-            <Select
-              label="Discoverability / Visibility"
-              value={newVisibility}
-              onChange={(e) =>
-                setNewVisibility(e.target.value as ClientTestVisibility)
-              }
-              options={Object.entries(CLIENT_TEST_VISIBILITY_LABELS).map(
-                ([value, label]) => ({ value, label }),
-              )}
-            />
-            <Select
-              label="Access Monetisation"
-              value={newMonetizationKind}
-              onChange={(e) =>
-                setNewMonetizationKind(
-                  e.target.value as ClientTestMonetizationKind,
-                )
-              }
-              options={Object.entries(CLIENT_TEST_MONETIZATION_LABELS).map(
-                ([value, label]) => ({ value, label }),
-              )}
-            />
-            <Input
-              label="Subject Tag"
-              value={newSubjectTag}
-              onChange={(e) => setNewSubjectTag(e.target.value)}
-              placeholder="e.g., physics"
-            />
-            <Input
-              label="Category Tag"
-              value={newCategoryTag}
-              onChange={(e) => setNewCategoryTag(e.target.value)}
-              placeholder="e.g., mock_exam"
-            />
-            <Input
-              label="Initial Section Title"
-              value={newSectionTitle}
-              onChange={(e) => setNewSectionTitle(e.target.value)}
-              required
-            />
-            {newTimingMode === 'sectional' || newTimingMode === 'combined' ? (
-              <Input
-                label="Initial Section Time Limit (Minutes)"
-                type="number"
-                min={1}
-                max={600}
-                value={newSectionTimeLimit}
-                onChange={(e) => setNewSectionTimeLimit(e.target.value)}
-                required
-              />
-            ) : null}
+      {createActionError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3.5 text-xs text-[var(--color-danger-ink)]"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{createActionError}</span>
           </div>
-
-          <Textarea
-            label="Test Description"
-            rows={2}
-            value={newDescription}
-            onChange={(e) => setNewDescription(e.target.value)}
-            placeholder="Describe syllabus coverage, candidate prerequisites, and evaluation rules."
-          />
-
-          <div className="flex items-center justify-end gap-2">
-            <Button type="submit" variant="primary" disabled={isCreatingTest}>
-              <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {isCreatingTest ? 'Creating Draft…' : 'Create Test Draft'}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsCreateDrawerOpen(true)}
+            >
+              Open Draft Drawer
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setCreateActionError(null)}
+            >
+              Dismiss
             </Button>
           </div>
-        </form>
-      </Collapsible>
+        </div>
+      ) : null}
 
-      {/* Main Two-Column Grid: Left Directory & Filters, Right Configuration / Publish / Preview */}
+      {/* Main Split Workspace: Left 4 cols Directory, Right 8 cols Tabbed Configurator */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Owned Tests Directory */}
         <aside
           aria-label="Test definitions directory"
           className="space-y-4 lg:col-span-4"
         >
-          <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
+          <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                 <Layers
-                  className="h-4 w-4 text-brand-primary"
+                  className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
                   aria-hidden="true"
                 />
                 <span>Your Tests ({tests.length})</span>
               </h2>
-              <span className="text-xs text-text-muted">Owner: {userId}</span>
+              <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                {userId}
+              </span>
             </div>
 
             {/* Filter Controls */}
-            <div className="space-y-3 rounded-xl border border-border bg-surface-subtle p-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
-                <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Filter Tests</span>
+            <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-text-muted)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Filter Tests</span>
+                </span>
+                {searchQuery || filterStatus !== 'all' || filterScope !== 'all' ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleResetFilters}
+                  >
+                    Reset filters
+                  </Button>
+                ) : null}
               </div>
               <Input
                 label="Search by title or subject"
@@ -1066,11 +1762,12 @@ export function TestBuilderView({
               <StateSurface
                 variant="empty"
                 title="No test drafts created yet"
-                description="Use the Create New Test Draft panel above to author your first personal, institutional, or public assessment."
+                description="Create your first personal, institutional, or public assessment draft to configure sections and publish snapshots."
                 actionLabel="Create Test Draft"
-                onAction={() =>
-                  setNewTitle((prev) => prev || 'Practice Assessment Draft 1')
-                }
+                onAction={() => {
+                  setNewTitle((prev) => prev || 'Practice Assessment Draft 1');
+                  setIsCreateDrawerOpen(true);
+                }}
               />
             ) : filteredTests.length === 0 ? (
               <StateSurface
@@ -1091,35 +1788,35 @@ export function TestBuilderView({
                         type="button"
                         onClick={() => handleSelectTest(test)}
                         aria-current={isSelected ? 'true' : undefined}
-                        className={`w-full rounded-xl border p-3.5 text-left transition ${
+                        className={`w-full rounded-[var(--radius-md)] border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                           isSelected
-                            ? 'border-brand-primary bg-brand-primary/5 shadow-sm'
-                            : 'border-border bg-surface hover:border-brand-primary/40 hover:bg-surface-subtle'
+                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-raised)]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-sm text-text-primary">
+                          <span className="text-sm font-semibold text-[var(--color-text)]">
                             {test.title}
                           </span>
-                          <span className="shrink-0 rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text-secondary">
+                          <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
                             {CLIENT_TEST_STATUS_LABELS[test.status]} · v
                             {test.currentVersionNumber}
                           </span>
                         </div>
                         {test.description ? (
-                          <p className="mt-1 line-clamp-2 text-xs text-text-secondary">
+                          <p className="mt-1 line-clamp-2 text-xs text-[var(--color-text-muted)]">
                             {test.description}
                           </p>
                         ) : null}
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-                          <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
                             Scope: {CLIENT_TEST_SCOPE_LABELS[test.workspaceScope]}
                           </span>
-                          <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5">
+                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
                             Discoverability:{' '}
                             {CLIENT_TEST_VISIBILITY_LABELS[test.visibility]}
                           </span>
-                          <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5">
+                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
                             Monetisation:{' '}
                             {
                               CLIENT_TEST_MONETIZATION_LABELS[
@@ -1127,7 +1824,7 @@ export function TestBuilderView({
                               ]
                             }
                           </span>
-                          <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5">
+                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
                             {test.sections.length} section(s) ·{' '}
                             {testSnapshots.length} snapshot(s)
                           </span>
@@ -1141,848 +1838,258 @@ export function TestBuilderView({
           </div>
         </aside>
 
-        {/* Right Column: Configuration, Sections, Publish & Candidate-Safe Preview */}
+        {/* Right Column: Focused Configuration Tabs */}
         <div className="space-y-6 lg:col-span-8">
           {!selectedTest ? (
-            <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
               <StateSurface
                 variant="empty"
                 title="Select or create a test to configure sections and publish snapshots"
-                description="Choose a test from the left directory or create a new draft above."
+                description="Choose a test from the left directory or click New Test Draft to create one."
+                actionLabel="New Test Draft"
+                onAction={() => setIsCreateDrawerOpen(true)}
               />
             </div>
           ) : (
-            <>
-              {/* Configuration & Sections Editor Card */}
-              <section
-                aria-labelledby="selected-test-editor-heading"
-                className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6 space-y-6"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-brand-primary/30 bg-brand-primary/10 px-2 py-0.5 text-xs font-semibold text-brand-primary">
-                        {CLIENT_TEST_STATUS_LABELS[selectedTest.status]}
-                      </span>
-                      <span className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary">
-                        Published Version: v{selectedTest.currentVersionNumber}
-                      </span>
-                      <span className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary">
-                        {CLIENT_TEST_SCOPE_LABELS[selectedTest.workspaceScope]}
-                      </span>
-                    </div>
-                    <h2
-                      id="selected-test-editor-heading"
-                      className="mt-1.5 text-lg font-bold text-text-primary"
-                    >
-                      Configure Test & Sections: {selectedTest.title}
-                    </h2>
+            <section
+              aria-labelledby="selected-test-editor-heading"
+              className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
+            >
+              <div className="flex flex-col gap-3 border-b border-[var(--color-divider)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+                      {CLIENT_TEST_STATUS_LABELS[selectedTest.status]}
+                    </span>
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+                      Published Version: v{selectedTest.currentVersionNumber}
+                    </span>
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+                      {CLIENT_TEST_SCOPE_LABELS[selectedTest.workspaceScope]}
+                    </span>
                   </div>
+                  <h2
+                    id="selected-test-editor-heading"
+                    className="mt-1.5 text-lg font-bold text-[var(--color-text)]"
+                  >
+                    {selectedTest.title}
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleSaveDraftConfiguration()}
+                    disabled={isSavingDraft}
+                  >
+                    {isSavingDraft
+                      ? 'Saving Draft…'
+                      : 'Save Draft Configuration'}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setShowPublishConfirm(true)}
+                    disabled={isPublishing}
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Publish Immutable Snapshot (v
+                      {selectedTest.currentVersionNumber + 1})
+                    </span>
+                  </Button>
+                </div>
+              </div>
+
+              {showPublishConfirm ? (
+                <div
+                  role="alertdialog"
+                  aria-labelledby="confirm-publish-snapshot-heading"
+                  className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] p-4 text-xs"
+                >
+                  <h3
+                    id="confirm-publish-snapshot-heading"
+                    className="text-sm font-semibold text-[var(--color-brand-primary-ink)]"
+                  >
+                    Confirm Immutable Snapshot Publish (v
+                    {selectedTest.currentVersionNumber + 1})
+                  </h3>
+                  <p className="text-[var(--color-text)]">
+                    Publishing freezes an append-only, write-once{' '}
+                    <code className="font-mono">PublishedTestSnapshot</code> of
+                    all sections, timers, marking overrides, and rubrics. Prior
+                    published versions and active attempts remain immutable.
+                  </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
-                      variant="secondary"
                       size="sm"
-                      onClick={() => void handleSaveDraftConfiguration()}
-                      disabled={isSavingDraft}
-                    >
-                      {isSavingDraft
-                        ? 'Saving Draft…'
-                        : 'Save Draft Configuration'}
-                    </Button>
-                    <Button
                       variant="primary"
-                      size="sm"
+                      isLoading={isPublishing}
+                      loadingLabel="Publishing Snapshot…"
                       onClick={() => void handlePublishSnapshot()}
-                      disabled={isPublishing}
                     >
-                      <Sparkles
-                        className="mr-1.5 h-4 w-4"
-                        aria-hidden="true"
-                      />
-                      {isPublishing
-                        ? 'Publishing Snapshot…'
-                        : `Publish Immutable Snapshot (v${selectedTest.currentVersionNumber + 1})`}
+                      Confirm &amp; Publish Snapshot
                     </Button>
-                  </div>
-                </div>
-
-                {editorActionError ? (
-                  <div
-                    role="alert"
-                    className="flex items-start justify-between gap-2 rounded-lg border border-status-error/30 bg-status-error/10 p-3 text-xs text-status-error"
-                  >
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{editorActionError}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditorActionError(null)}
-                      className="shrink-0 font-semibold underline hover:no-underline"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                ) : null}
-
-                {/* Core Metadata & Timing Policy Grid */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <Input
-                    label="Test Title"
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                  />
-                  <Select
-                    label="Timing Mode"
-                    value={editTimingMode}
-                    onChange={(e) =>
-                      setEditTimingMode(
-                        e.target.value as ClientTestTimingMode,
-                      )
-                    }
-                    options={Object.entries(CLIENT_TEST_TIMING_MODE_LABELS).map(
-                      ([value, label]) => ({ value, label }),
-                    )}
-                  />
-                  <Input
-                    label="Overall Duration (Minutes)"
-                    type="number"
-                    min={1}
-                    max={720}
-                    value={editOverallDurationMinutes}
-                    onChange={(e) =>
-                      setEditOverallDurationMinutes(e.target.value)
-                    }
-                  />
-                  <Select
-                    label="Discoverability (Visibility)"
-                    value={editVisibility}
-                    onChange={(e) =>
-                      setEditVisibility(e.target.value as ClientTestVisibility)
-                    }
-                    options={Object.entries(CLIENT_TEST_VISIBILITY_LABELS).map(
-                      ([value, label]) => ({ value, label }),
-                    )}
-                  />
-                  <Select
-                    label="Access Monetisation"
-                    value={editMonetizationKind}
-                    onChange={(e) =>
-                      setEditMonetizationKind(
-                        e.target.value as ClientTestMonetizationKind,
-                      )
-                    }
-                    options={Object.entries(
-                      CLIENT_TEST_MONETIZATION_LABELS,
-                    ).map(([value, label]) => ({ value, label }))}
-                  />
-                  <Select
-                    label="Evaluation Mode"
-                    value={editEvaluationMode}
-                    onChange={(e) =>
-                      setEditEvaluationMode(
-                        e.target.value as ClientTestEvaluationMode,
-                      )
-                    }
-                    options={Object.entries(
-                      CLIENT_TEST_EVALUATION_MODE_LABELS,
-                    ).map(([value, label]) => ({ value, label }))}
-                  />
-                  <Select
-                    label="Result Release Policy"
-                    value={editResultReleasePolicy}
-                    onChange={(e) =>
-                      setEditResultReleasePolicy(
-                        e.target.value as ClientResultReleasePolicy,
-                      )
-                    }
-                    options={Object.entries(
-                      CLIENT_RESULT_RELEASE_POLICY_LABELS,
-                    ).map(([value, label]) => ({ value, label }))}
-                  />
-                  <Select
-                    label="Ranking Visibility"
-                    value={editRankingVisibility}
-                    onChange={(e) =>
-                      setEditRankingVisibility(
-                        e.target.value as ClientRankingVisibility,
-                      )
-                    }
-                    options={Object.entries(
-                      CLIENT_RANKING_VISIBILITY_LABELS,
-                    ).map(([value, label]) => ({ value, label }))}
-                  />
-                  <Select
-                    label="Late Entry Policy"
-                    value={editLateEntryPolicy}
-                    onChange={(e) =>
-                      setEditLateEntryPolicy(
-                        e.target.value as ClientLateEntryPolicy,
-                      )
-                    }
-                    options={Object.entries(
-                      CLIENT_LATE_ENTRY_POLICY_LABELS,
-                    ).map(([value, label]) => ({ value, label }))}
-                  />
-                  <Input
-                    label="Pre-Test Lobby Countdown (Sec)"
-                    type="number"
-                    min={0}
-                    max={3600}
-                    value={editPreTestCountdownSeconds}
-                    onChange={(e) =>
-                      setEditPreTestCountdownSeconds(e.target.value)
-                    }
-                  />
-                  <Input
-                    label="Max Attempts Allowed"
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={editMaxAttempts}
-                    onChange={(e) => setEditMaxAttempts(e.target.value)}
-                  />
-                  <Input
-                    label="Grace Window (Minutes)"
-                    type="number"
-                    min={0}
-                    max={180}
-                    value={editGraceWindowMinutes}
-                    onChange={(e) => setEditGraceWindowMinutes(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Textarea
-                    label="Candidate Instructions"
-                    rows={2}
-                    value={editInstructions}
-                    onChange={(e) => setEditInstructions(e.target.value)}
-                    placeholder="Instructions displayed in the pre-test lobby and during the attempt."
-                  />
-                  <Textarea
-                    label="Waiting Lobby Message"
-                    rows={2}
-                    value={editWaitingLobbyMessage}
-                    onChange={(e) => setEditWaitingLobbyMessage(e.target.value)}
-                    placeholder="Message displayed while candidates wait for the countdown to complete."
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-subtle p-3">
-                  <input
-                    id="official-ranking-first-attempt-checkbox"
-                    type="checkbox"
-                    checked={editOfficialRankingFirstAttemptOnly}
-                    onChange={(e) =>
-                      setEditOfficialRankingFirstAttemptOnly(e.target.checked)
-                    }
-                    className="h-4 w-4 rounded border-border text-brand-primary focus:ring-brand-primary"
-                  />
-                  <label
-                    htmlFor="official-ranking-first-attempt-checkbox"
-                    className="text-xs font-medium text-text-primary"
-                  >
-                    First eligible attempt governs official rankings; later
-                    attempts remain available for personal practice (Master
-                    Blueprint §4 / §14)
-                  </label>
-                </div>
-
-                {/* Configurable Sections Editor */}
-                <div className="space-y-4 border-t border-border pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-semibold text-text-primary">
-                        Configurable Test Sections ({editSections.length})
-                      </h3>
-                      <p className="text-xs text-text-secondary">
-                        Configure sectional time limits, shuffle rules, revisit
-                        locks, and Question Bank references with optional
-                        scoring overrides.
-                      </p>
-                    </div>
                     <Button
-                      variant="secondary"
                       size="sm"
-                      onClick={handleAddSection}
+                      variant="secondary"
+                      disabled={isPublishing}
+                      onClick={() => setShowPublishConfirm(false)}
                     >
-                      <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                      Add Section
+                      Cancel
                     </Button>
                   </div>
-
-                  {/* Question Picker Bar */}
-                  <div className="rounded-xl border border-border bg-surface-subtle p-3.5 space-y-3">
-                    <div className="text-xs font-semibold text-text-primary">
-                      Question Bank Picker (Select an item below, then click
-                      &ldquo;Add Selected Question&rdquo; on any section)
-                    </div>
-                    {availableBanks.length === 0 ? (
-                      <div className="space-y-2">
-                        <StateSurface
-                          variant="empty"
-                          title="No accessible Question Banks available"
-                          description="Create or import reusable questions in the Question Bank workspace before assigning questions to test sections."
-                        />
-                        <div className="flex items-center justify-end">
-                          <a
-                            href="/app/question-bank"
-                            className="inline-flex items-center rounded-lg border border-brand-primary/30 bg-brand-primary/10 px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-brand-primary/20"
-                          >
-                            Open Question Bank (/app/question-bank)
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <Select
-                          label="Question Bank"
-                          value={pickerBankId}
-                          onChange={(e) =>
-                            void handleBankSelectionChange(e.target.value)
-                          }
-                          options={availableBanks.map((bank) => ({
-                            value: bank.id,
-                            label: `${bank.title} (${bank.scope})`,
-                          }))}
-                        />
-                        <Select
-                          label="Question Item"
-                          value={pickerQuestionId}
-                          onChange={(e) => setPickerQuestionId(e.target.value)}
-                          options={
-                            (questionsByBankId[pickerBankId] ?? []).length > 0
-                              ? (questionsByBankId[pickerBankId] ?? []).map(
-                                  (q) => ({
-                                    value: q.id,
-                                    label: `[v${q.versionNumber} · ${q.marks}m] ${q.stemRichText.slice(0, 55)}`,
-                                  }),
-                                )
-                              : [
-                                  {
-                                    value: '',
-                                    label: 'No questions in this bank',
-                                  },
-                                ]
-                          }
-                        />
-                        <Input
-                          label="Marks Override (Optional)"
-                          type="number"
-                          min={0.5}
-                          step="0.5"
-                          value={pickerMarksOverride}
-                          onChange={(e) =>
-                            setPickerMarksOverride(e.target.value)
-                          }
-                          placeholder="Default from question"
-                        />
-                        <Input
-                          label="Negative Marks Override"
-                          type="number"
-                          min={0}
-                          step="0.25"
-                          value={pickerNegativeOverride}
-                          onChange={(e) =>
-                            setPickerNegativeOverride(e.target.value)
-                          }
-                          placeholder="Default from question"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Section Cards */}
-                  <div className="space-y-4">
-                    {editSections.map((section, idx) => (
-                      <div
-                        key={section.id}
-                        className="rounded-xl border border-border bg-surface p-4 space-y-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-md bg-brand-primary/10 px-2 py-0.5 text-xs font-bold text-brand-primary">
-                              Section {idx + 1}
-                            </span>
-                            <span className="text-sm font-semibold text-text-primary">
-                              {section.title}
-                            </span>
-                            <span className="text-xs text-text-muted">
-                              ({section.questionRefs.length} question
-                              {section.questionRefs.length === 1 ? '' : 's'})
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() =>
-                                handleAddQuestionToSection(section.id)
-                              }
-                              disabled={!pickerBankId || !pickerQuestionId}
-                            >
-                              <Plus
-                                className="mr-1 h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              Add Selected Question
-                            </Button>
-                            {editSections.length > 1 ? (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleRemoveSection(section.id)}
-                              >
-                                <Trash2
-                                  className="mr-1 h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                                Remove Section
-                              </Button>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                          <Input
-                            label="Section Title"
-                            value={section.title}
-                            onChange={(e) =>
-                              handleUpdateSectionField(section.id, {
-                                title: e.target.value,
-                              })
-                            }
-                          />
-                          <Input
-                            label={
-                              editTimingMode === 'sectional' ||
-                              editTimingMode === 'combined'
-                                ? 'Section Time Limit (Min · Required)'
-                                : 'Section Time Limit (Min · Optional)'
-                            }
-                            type="number"
-                            min={1}
-                            max={600}
-                            value={
-                              section.timeLimitMinutes !== null
-                                ? String(section.timeLimitMinutes)
-                                : ''
-                            }
-                            onChange={(e) => {
-                              const raw = e.target.value.trim();
-                              handleUpdateSectionField(section.id, {
-                                timeLimitMinutes:
-                                  raw.length > 0
-                                    ? Number.parseInt(raw, 10) || null
-                                    : null,
-                              });
-                            }}
-                            placeholder="No section timer"
-                          />
-                          <Input
-                            label="Section Instructions"
-                            value={section.instructions}
-                            onChange={(e) =>
-                              handleUpdateSectionField(section.id, {
-                                instructions: e.target.value,
-                              })
-                            }
-                          />
-                        </div>
-
-                        {/* Section Behavior Toggles */}
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-text-secondary">
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={section.shuffleQuestions}
-                              onChange={(e) =>
-                                handleUpdateSectionField(section.id, {
-                                  shuffleQuestions: e.target.checked,
-                                })
-                              }
-                            />
-                            <span>Shuffle Questions</span>
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={section.shuffleOptions}
-                              onChange={(e) =>
-                                handleUpdateSectionField(section.id, {
-                                  shuffleOptions: e.target.checked,
-                                })
-                              }
-                            />
-                            <span>Shuffle Options</span>
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={section.allowRevisit}
-                              onChange={(e) =>
-                                handleUpdateSectionField(section.id, {
-                                  allowRevisit: e.target.checked,
-                                })
-                              }
-                            />
-                            <span>Allow Revisit</span>
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={section.lockOnExit}
-                              onChange={(e) =>
-                                handleUpdateSectionField(section.id, {
-                                  lockOnExit: e.target.checked,
-                                })
-                              }
-                            />
-                            <span>Lock Section on Exit</span>
-                          </label>
-                        </div>
-
-                        {/* Referenced Questions List */}
-                        {section.questionRefs.length === 0 ? (
-                          <div className="rounded-lg border border-dashed border-border p-3 text-xs text-text-muted">
-                            No questions assigned to this section yet. Select a
-                            question in the picker above and click &ldquo;Add
-                            Selected Question&rdquo;.
-                          </div>
-                        ) : (
-                          <ul className="divide-y divide-border rounded-lg border border-border bg-surface-subtle">
-                            {section.questionRefs.map((qRef, qIdx) => {
-                              const resolvedQ = allQuestionsMap.get(
-                                qRef.questionId,
-                              );
-                              return (
-                                <li
-                                  key={`${qRef.bankId}-${qRef.questionId}`}
-                                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-xs"
-                                >
-                                  <div className="space-y-0.5">
-                                    <div className="font-medium text-text-primary">
-                                      Q{qIdx + 1}:{' '}
-                                      {resolvedQ
-                                        ? resolvedQ.stemRichText
-                                        : `Question ID: ${qRef.questionId} (Bank: ${qRef.bankId})`}
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-2 text-text-muted">
-                                      <span>
-                                        Source Version:{' '}
-                                        {resolvedQ
-                                          ? `v${resolvedQ.versionNumber}`
-                                          : 'latest'}
-                                      </span>
-                                      <span>·</span>
-                                      <span>
-                                        Marks:{' '}
-                                        {qRef.marksOverride ??
-                                          resolvedQ?.marks ??
-                                          section.marksPerQuestionDefault}
-                                      </span>
-                                      <span>·</span>
-                                      <span>
-                                        Negative:{' '}
-                                        {qRef.negativeMarksOverride ??
-                                          resolvedQ?.negativeMarks ??
-                                          section.negativeMarksDefault}
-                                      </span>
-                                      <span>·</span>
-                                      <span>
-                                        {qRef.mandatory
-                                          ? 'Mandatory'
-                                          : 'Optional'}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() =>
-                                      handleRemoveQuestionFromSection(
-                                        section.id,
-                                        qRef.questionId,
-                                      )
-                                    }
-                                  >
-                                    Remove
-                                  </Button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
                 </div>
-              </section>
+              ) : null}
 
-              {/* Immutable Published Snapshots History Panel */}
-              <section
-                aria-labelledby="published-snapshots-heading"
-                className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6 space-y-4"
-              >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2
-                      id="published-snapshots-heading"
-                      className="text-base font-bold text-text-primary flex items-center gap-2"
-                    >
-                      <Lock
-                        className="h-4 w-4 text-brand-primary"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Immutable Published Snapshots (
-                        {snapshotsForSelectedTest.length})
-                      </span>
-                    </h2>
-                    <p className="text-xs text-text-secondary">
-                      Each published version freezes an append-only{' '}
-                      <code>PublishedTestSnapshot</code> containing deep-frozen
-                      question stems, options, answer keys, rubrics, and timing
-                      configuration.
-                    </p>
-                  </div>
-                </div>
-
-                {snapshotsForSelectedTest.length === 0 ? (
-                  <StateSurface
-                    variant="empty"
-                    title="No published snapshots yet"
-                    description="Assign at least one question to a section, save your draft, and click Publish Immutable Snapshot to freeze v1."
-                  />
-                ) : (
-                  <ul
-                    className="space-y-3"
-                    aria-label="Published test snapshots"
-                  >
-                    {snapshotsForSelectedTest.map((snap) => (
-                      <li
-                        key={snap.id}
-                        className="rounded-xl border border-border bg-surface-subtle p-4 space-y-2"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-md border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-0.5 text-xs font-bold text-brand-primary">
-                              <CheckCircle2
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              Snapshot v{snap.versionNumber} ({snap.id})
-                            </span>
-                            <span className="text-xs font-semibold text-text-primary">
-                              {snap.title}
-                            </span>
-                          </div>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              void handleLoadCandidateSafePreview(snap.id)
-                            }
-                            disabled={isLoadingPreview}
-                          >
-                            <Eye
-                              className="mr-1.5 h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            Load Candidate-Safe Preview
-                          </Button>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary">
-                          <span>
-                            Questions: <strong>{snap.totalQuestions}</strong>
-                          </span>
-                          <span>·</span>
-                          <span>
-                            Total Marks: <strong>{snap.totalMarks}</strong>
-                          </span>
-                          <span>·</span>
-                          <span>
-                            Timing:{' '}
-                            <strong>
-                              {CLIENT_TEST_TIMING_MODE_LABELS[snap.timingMode]}{' '}
-                              ({snap.overallDurationMinutes} min)
-                            </strong>
-                          </span>
-                          <span>·</span>
-                          <span>
-                            Published:{' '}
-                            {new Date(snap.publishedAt).toLocaleString()}
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {/* Candidate-Safe Preview Panel */}
-              <section
-                aria-labelledby="candidate-safe-preview-heading"
-                className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-status-success/30 bg-status-success/10 px-2.5 py-0.5 text-xs font-semibold text-status-success">
-                        <ShieldCheck
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        Candidate-Safe Preview · Answer Keys, Rubrics &
-                        Explanations Stripped Pre-Release
-                      </span>
-                    </div>
-                    <h2
-                      id="candidate-safe-preview-heading"
-                      className="mt-1.5 text-base font-bold text-text-primary"
-                    >
-                      Pre-Release Candidate Lobby & Section Preview
-                    </h2>
-                  </div>
-                </div>
-
-                {previewError ? (
-                  <div className="space-y-2">
-                    <StateSurface
-                      variant="error"
-                      title="Candidate-Safe Preview Unavailable"
-                      description={previewError}
-                      actionLabel="Retry preview"
-                      onAction={() =>
-                        void handleLoadCandidateSafePreview(
-                          lastPreviewSnapshotId ||
-                            snapshotsForSelectedTest[0]?.id ||
-                            '',
-                        )
-                      }
+              {editorActionError ? (
+                <div
+                  role="alert"
+                  className="flex items-start justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
                     />
+                    <span>{editorActionError}</span>
                   </div>
-                ) : isLoadingPreview ? (
-                  <SkeletonCard />
-                ) : !activePreview ? (
-                  <StateSurface
-                    variant="empty"
-                    title="No snapshot loaded in Candidate-Safe Preview"
-                    description="Publish a snapshot or click Load Candidate-Safe Preview on any snapshot above to inspect the sanitized candidate view."
-                  />
-                ) : (
-                  <div className="space-y-4">
-                    <div className="rounded-xl border border-border bg-surface-subtle p-4 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-base font-bold text-text-primary">
-                          {activePreview.title} (v{activePreview.versionNumber})
-                        </h3>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-text-secondary">
-                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                          {activePreview.overallDurationMinutes} min ·{' '}
-                          {activePreview.totalMarks} marks ·{' '}
-                          {activePreview.totalQuestions} question(s)
-                        </span>
-                      </div>
-                      {activePreview.waitingLobbyMessage ? (
-                        <p className="text-xs text-text-secondary">
-                          <strong>Waiting Lobby:</strong>{' '}
-                          {activePreview.waitingLobbyMessage} (Countdown:{' '}
-                          {activePreview.preTestCountdownSeconds}s)
-                        </p>
-                      ) : null}
-                      {activePreview.instructions ? (
-                        <p className="text-xs text-text-secondary">
-                          <strong>Instructions:</strong>{' '}
-                          {activePreview.instructions}
-                        </p>
-                      ) : null}
-                      <p className="text-xs text-text-muted">
-                        Official Ranking Policy:{' '}
-                        {activePreview.officialRankingFirstAttemptOnly
-                          ? 'First eligible attempt governs official leaderboard rankings; subsequent attempts up to maxAttempts remain available for personal practice.'
-                          : 'Best attempt governs rankings.'}{' '}
-                        · Max Attempts: {activePreview.maxAttempts}
-                      </p>
-                    </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditorActionError(null)}
+                    className="shrink-0 font-semibold underline hover:no-underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              ) : null}
 
-                    {activePreview.sections.map((sec) => (
-                      <div
-                        key={sec.id}
-                        className="rounded-xl border border-border bg-surface p-4 space-y-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-text-primary">
-                            Section {sec.order}: {sec.title}
-                          </h4>
-                          <span className="text-xs text-text-secondary">
-                            {sec.timeLimitMinutes
-                              ? `Section Timer: ${sec.timeLimitMinutes} min`
-                              : 'Uses Overall Test Timer'}
-                          </span>
-                        </div>
-                        {sec.instructions ? (
-                          <p className="text-xs text-text-secondary">
-                            {sec.instructions}
-                          </p>
-                        ) : null}
-
-                        <ol className="space-y-3">
-                          {sec.questions.map((q, qIdx) => (
-                            <li
-                              key={q.snapshotId}
-                              className="rounded-lg border border-border bg-surface-subtle p-3 space-y-2"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="font-semibold text-text-primary">
-                                  Question {qIdx + 1} (Source v
-                                  {q.sourceVersionNumber})
-                                </span>
-                                <span className="text-text-secondary">
-                                  +{q.marks} / -{q.negativeMarks} marks ·{' '}
-                                  {q.mandatory ? 'Mandatory' : 'Optional'}
-                                </span>
-                              </div>
-                              {q.passageText ? (
-                                <blockquote className="rounded border-l-2 border-brand-primary bg-surface p-2 text-xs text-text-secondary">
-                                  {q.passageText}
-                                </blockquote>
-                              ) : null}
-                              <p className="text-sm text-text-primary">
-                                {q.stemRichText}
-                              </p>
-                              {q.options.length > 0 ? (
-                                <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                  {q.options.map((opt) => (
-                                    <li
-                                      key={opt.id}
-                                      className="rounded border border-border bg-surface px-2.5 py-1.5 text-xs text-text-primary"
-                                    >
-                                      <strong>{opt.label}.</strong> {opt.text}
-                                      {opt.matchTarget
-                                        ? ` → ${opt.matchTarget}`
-                                        : ''}
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
+              <Tabs
+                ariaLabel="Test configuration, snapshot history, and candidate preview"
+                value={activeEditorTab}
+                onValueChange={setActiveEditorTab}
+                items={editorTabs}
+              />
+            </section>
           )}
         </div>
       </div>
+
+      {/* Progressive-Disclosure New Test Draft Drawer */}
+      <ActionDrawerForm
+        open={isCreateDrawerOpen}
+        onClose={() => setIsCreateDrawerOpen(false)}
+        title="Create New Test Draft"
+        description="Configure scope, timing mode (overall / sectional / combined), discoverability vs. monetisation, and initial section."
+        submitLabel="Create Test Draft"
+        isSubmitting={isCreatingTest}
+        onSubmit={(e) => void handleCreateTestDraft(e)}
+        className="sm:max-w-xl"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            label="Test Title"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="e.g., JEE Advanced Electromagnetism Mock Test 1"
+            required
+          />
+          <Select
+            label="Test Workspace Scope"
+            value={newScope}
+            onChange={(e) => setNewScope(e.target.value as ClientTestScope)}
+            options={[
+              { value: 'personal', label: CLIENT_TEST_SCOPE_LABELS.personal },
+              {
+                value: 'institution',
+                label: activeTenantId
+                  ? `${CLIENT_TEST_SCOPE_LABELS.institution} (${activeTenantId})`
+                  : `${CLIENT_TEST_SCOPE_LABELS.institution} (Requires Active Membership)`,
+              },
+              { value: 'public', label: CLIENT_TEST_SCOPE_LABELS.public },
+            ]}
+          />
+          <Select
+            label="Timing Mode"
+            value={newTimingMode}
+            onChange={(e) =>
+              setNewTimingMode(e.target.value as ClientTestTimingMode)
+            }
+            options={Object.entries(CLIENT_TEST_TIMING_MODE_LABELS).map(
+              ([value, label]) => ({ value, label }),
+            )}
+          />
+          <Input
+            label="Overall Duration (Minutes)"
+            type="number"
+            min={1}
+            max={720}
+            value={newOverallDuration}
+            onChange={(e) => setNewOverallDuration(e.target.value)}
+            required
+          />
+          <Select
+            label="Discoverability / Visibility"
+            value={newVisibility}
+            onChange={(e) =>
+              setNewVisibility(e.target.value as ClientTestVisibility)
+            }
+            options={Object.entries(CLIENT_TEST_VISIBILITY_LABELS).map(
+              ([value, label]) => ({ value, label }),
+            )}
+          />
+          <Select
+            label="Access Monetisation"
+            value={newMonetizationKind}
+            onChange={(e) =>
+              setNewMonetizationKind(
+                e.target.value as ClientTestMonetizationKind,
+              )
+            }
+            options={Object.entries(CLIENT_TEST_MONETIZATION_LABELS).map(
+              ([value, label]) => ({ value, label }),
+            )}
+          />
+          <Input
+            label="Subject Tag"
+            value={newSubjectTag}
+            onChange={(e) => setNewSubjectTag(e.target.value)}
+            placeholder="e.g., physics"
+          />
+          <Input
+            label="Category Tag"
+            value={newCategoryTag}
+            onChange={(e) => setNewCategoryTag(e.target.value)}
+            placeholder="e.g., mock_exam"
+          />
+          <Input
+            label="Initial Section Title"
+            value={newSectionTitle}
+            onChange={(e) => setNewSectionTitle(e.target.value)}
+            required
+          />
+          {newTimingMode === 'sectional' || newTimingMode === 'combined' ? (
+            <Input
+              label="Initial Section Time Limit (Minutes)"
+              type="number"
+              min={1}
+              max={600}
+              value={newSectionTimeLimit}
+              onChange={(e) => setNewSectionTimeLimit(e.target.value)}
+              required
+            />
+          ) : null}
+        </div>
+
+        <Textarea
+          label="Test Description"
+          rows={2}
+          value={newDescription}
+          onChange={(e) => setNewDescription(e.target.value)}
+          placeholder="Describe syllabus coverage, candidate prerequisites, and evaluation rules."
+        />
+      </ActionDrawerForm>
     </div>
   );
 }
