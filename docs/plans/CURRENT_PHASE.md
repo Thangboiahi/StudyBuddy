@@ -2,23 +2,30 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **`ACTIVE (P22-01–P22-02 COMPLETE; NEXT: P22-03)`**  
+**Active Phase:** Phase 23 — Role-Based Onboarding Wizards, Interactive Spotlight Product Tours & Contextual Help Center (`ACTIVE — NEXT: P23-01`)  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)) — **COMPLETE (`2026-12-06`, `P21-01`–`P21-02`, [`../progress/PHASE_21_ACCEPTANCE_AUDIT.md`](../progress/PHASE_21_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE (`2026-12-06`); **`P22-01`–`P22-02` COMPLETE (`2026-12-06`)** with redesigned Core Daily Learner Loop across `/app` Today Hub, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, and `/app/imports` using `P22-01` primitives (`WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, `MetricStatTile`, `WorkspaceIcon`), `35` Vitest suites (`395/395` tests passing), `52/52` static pages, and real-browser Light/Dark QA across Desktop (`1440x900`) and Phone Portrait (`390x844`) ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)). Next step: **`P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign**.
+**Previous Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **COMPLETE (`2026-12-06`, `P22-01`–`P22-05`, [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–22 (`P0-01`–`P22-05`) COMPLETE (`2026-12-06`), closing Phase 22 with `tests/unit/phase22-ux-audit.test.ts` (`38` Vitest suites, `414/414` tests passing), `52/52` static pages, 4-viewport (`1440x900`, `768x1024`, `390x844`, `844x390`) Light/Dark & keyboard/focus real-browser QA sweep (`CommandPalette` Phone Landscape fix verified), and [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md). Next step: **`P23-01` — Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center**.
 
 ## Active Phase Objective
 
-Redesign authenticated workspace navigation and information architecture across `/app/*`, `/institution`, `/creator`, and `/admin` for real human ergonomics (`AppShell`, role-adaptive collapsible nav groups, global `Cmd/Ctrl+K` Command Palette, shared data-viz & drawer primitives, and automated accessibility/responsive hardening) without weakening `ADR-0002`–`ADR-0013` boundaries.
+Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight product tours, and a searchable contextual help center tailored to learners, teachers, institution admins, creators, developers, guardians, and platform operators while preserving `ADR-0002`–`ADR-0013` boundaries.
 
-## Phase 22 Task Tracker (`ACTIVE`)
+## Phase 23 Task Tracker (`ACTIVE — NEXT`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P23-01` | Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center | **NEXT** |
+
+## Phase 22 Task Tracker (`COMPLETE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
 | `P22-01` | Role-adaptive `AppShell` IA (`src/components/layout/{workspace-nav,WorkspaceIcons,CommandPalette,AppShell}.ts*`), 5 grouped collapsible sections with `getDefaultExpandedGroups()`, `localStorage`-persisted `68px` compact icon rail, global `Cmd/Ctrl+K` `CommandPalette`, safe-area Mobile Bottom Quick-Bar (`Today`, `Planner`, `Exams`, `Progress`, `More`) + `ToastViewport` `bottom-20 lg:bottom-4`, `(app)/(institution)/(creator)/(admin)` `userDisplayName` wiring, `DataViz` (`ProgressRing`, `MasteryBar`, `MetricStatTile`) & `WorkspaceChrome` (`WorkspacePageHeader`, `ActionDrawerForm`), `tests/unit/workspace-shell-ia.test.ts` (`5` tests; `34` files, `392/392` passing), and real-browser Light/Dark Desktop/Portrait/Landscape QA ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)) | **COMPLETE (`2026-12-06`)** |
 | `P22-02` | Core Daily Learner Loop Redesign (`/app` Today Hub `LearnerDashboardView` + `/app` SSR notes/bookmarks hydration, `/app/planner` `LearningPlannerView`, `/app/progress` `LearningProgressView`, `/app/syllabus` `SyllabusManagerView`, `/app/resources` `ResourceLibraryView`, `/app/prompt-studio` `PromptStudioView`, `/app/imports` `ImportCentreView`, `tests/unit/daily-learner-redesign.test.ts` `3` tests; `35` files, `395/395` passing, real-browser Light/Dark Desktop & Mobile QA + post-QA polish) | **COMPLETE (`2026-12-06`)** |
-| `P22-03` | Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign | **NEXT** |
-| `P22-04` | Automated Playwright Visual, Accessibility & Responsive Verification + Phase 22 Exit Audit | **PLANNED** |
+| `P22-03` | Assessments, Marketplace, Commerce & Creator Studio Redesign (`/app/exams` `ExamWorkspaceView`, `/app/results` `ResultsAnalyticsView`, `/app/question-bank` `QuestionBankView`, `/app/tests` `TestBuilderView`, `/app/discover` `MarketplaceDiscoveryView`, `/app/checkout` `CommerceCheckoutView`, `/app/creator` `CreatorWorkspaceView`, `/app/creator/payouts` `CreatorPayoutsView` + `commerceClientTypes` UTC formatters & payout currency alignment; `tests/unit/assessments-marketplace-redesign.test.ts` `6` tests; `36` suites, `401/401` passing; real-browser Light/Dark Desktop & Mobile QA across 3 personas) | **COMPLETE (`2026-12-06`)** |
+| `P22-04` | Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign (`/app/institutions` `InstitutionWorkspaceView`, `/app/assignments` `AssignmentsWorkspaceView`, `/app/live` `LiveLearningWorkspaceView`, `/app/developers` `DeveloperPortalView`, `/app/integrations` `IntegrationsPortalView`, `/app/platform-ops` `PlatformOpsWorkspaceView` + `runtimeMode`, `/app/account` `AccountPreferencesPanel` + `FormControls.tsx` `Select` single-arrow & `WorkspaceChrome.tsx` `WorkspacePageHeader` wrapping fixes; `tests/unit/operations-and-account-redesign.test.ts` `9` tests; `37` suites, `410/410` passing; real-browser Light/Dark QA across 5 personas) | **COMPLETE (`2026-12-06`)** |
+| `P22-05` | Multi-Breakpoint Visual & Accessibility Sweep + Phase 22 Acceptance Audit (`CommandPalette` Phone Landscape `844x390` vertical-fit fix, 4-viewport Light/Dark & 7-persona sweep, keyboard/focus & reduced-motion audit, `tests/unit/phase22-ux-audit.test.ts` `4` tests; `38` suites, `414/414` passing, and [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md)) | **COMPLETE (`2026-12-06`)** |
 
 ## Phase 21 Task Tracker (`COMPLETE`)
 

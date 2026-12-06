@@ -4,7 +4,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
-import { AlertCircle, Check, ChevronDown } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 interface FieldWrapperProps {
@@ -170,6 +170,7 @@ export function Select({
   id,
   className,
   disabled,
+  style,
   ...rest
 }: SelectProps) {
   const generatedId = useId();
@@ -186,14 +187,15 @@ export function Select({
       >
         {label}
       </label>
-      <div className="relative">
+      <div>
         <select
           id={fieldId}
           disabled={disabled}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
+          style={style}
           className={cn(
-            'min-h-11 w-full appearance-none rounded-[var(--radius-md)] border bg-[var(--color-surface)] py-2 pr-10 pl-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-text)]',
+            'min-h-11 w-full rounded-[var(--radius-md)] border bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-text)]',
             error ? 'border-[var(--color-danger)]' : 'border-[var(--color-border)]',
             className,
           )}
@@ -210,10 +212,6 @@ export function Select({
             </option>
           ))}
         </select>
-        <ChevronDown
-          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
-          aria-hidden="true"
-        />
       </div>
       {hint ? <FieldHint id={hintId} hint={hint} /> : null}
       {error ? <FieldError id={errorId} error={error} /> : null}

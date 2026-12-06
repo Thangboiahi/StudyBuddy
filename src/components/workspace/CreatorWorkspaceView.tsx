@@ -13,13 +13,16 @@ import {
   Send,
   ShieldCheck,
   UserCheck,
+  Wallet,
   X,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Collapsible,
   Input,
+  MetricStatTile,
   Select,
   Tabs,
   Textarea,
@@ -27,6 +30,10 @@ import {
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   ACCESS_MODEL_LABELS,
   CONTENT_TYPE_LABELS,
@@ -197,6 +204,11 @@ export function CreatorWorkspaceView({
   const [grantError, setGrantError] = useState<string | null>(null);
   const [lastGrantReceipt, setLastGrantReceipt] = useState<string | null>(null);
 
+  // Progressive-disclosure drawers
+  const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
+  const [isListingDrawerOpen, setIsListingDrawerOpen] = useState(false);
+  const [isGrantDrawerOpen, setIsGrantDrawerOpen] = useState(false);
+
   async function refreshCreatorWorkspace() {
     setIsRefreshing(true);
     setWorkspaceError(null);
@@ -278,6 +290,7 @@ export function CreatorWorkspaceView({
 
       setProfile(payload.profile);
       setHandleInput(payload.profile.handle);
+      setIsProfileDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Creator profile saved',
@@ -446,6 +459,7 @@ export function CreatorWorkspaceView({
         setGrantListingId(saved.id);
       }
       resetListingForm();
+      setIsListingDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: editingListingId ? 'Listing updated' : 'Listing draft created',
@@ -552,6 +566,7 @@ export function CreatorWorkspaceView({
       );
       setTargetUserIdInput('');
       setExpiresAtInput('');
+      setIsGrantDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: payload.alreadyGranted
@@ -593,94 +608,602 @@ export function CreatorWorkspaceView({
     label: `${item.title} (${CONTENT_TYPE_LABELS[item.contentType]} · ${item.status})`,
   }));
 
-  const profilePanel = (
-    <section
-      aria-labelledby="creator-profile-heading"
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <UserCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <div>
-            <h2
-              id="creator-profile-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Creator Profile &amp; Public Handle
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Create or update your Study Buddy creator profile on your
-              Universal Account ({userId}).
-            </p>
-          </div>
-        </div>
-        {profile ? (
-          <span className="text-xs font-medium text-[var(--color-text)]">
-            Status: {VERIFICATION_LABELS[profile.verificationStatus]}
-          </span>
-        ) : null}
-      </div>
+  const publishedCount =
+    analytics?.publishedListings ??
+    listings.filter((l) => l.status === 'published').length;
+  const activeEnrollmentsCount = analytics?.totalActiveGrants ?? 0;
+  const avgRatingDisplay =
+    analytics?.averageRatingAcrossListings !== null &&
+    analytics?.averageRatingAcrossListings !== undefined
+      ? analytics.averageRatingAcrossListings.toFixed(2)
+      : '—';
+  const inviteOnlyOrDraftCount = listings.filter(
+    (l) => l.visibility === 'invite_only' || l.status === 'draft',
+  ).length;
 
-      <div
-        role="note"
-        className="mt-4 flex items-start gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]"
-      >
-        <ShieldCheck
-          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
+  const listingsPanel = (
+    <div className="space-y-6">
+      {!profile ? (
+        <StateSurface
+          variant="empty"
+          badgeLabel="Profile required"
+          title="Create your creator profile before authoring listings"
+          description="Set your unique creator handle and display name in your Creator Profile to unlock listing authoring and publishing."
+          actionLabel="Create Creator Profile"
+          onAction={() => setIsProfileDrawerOpen(true)}
+          secondaryActionLabel="Explore Community Discovery"
+          secondaryActionHref="/app/discover"
+        />
+      ) : (
+        <>
+          {/* Profile Summary Card */}
+          <section
+            aria-labelledby="creator-profile-heading"
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text)]">
+                    <UserCheck
+                      className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
+                      aria-hidden="true"
+                    />
+                    <span id="creator-profile-heading">
+                      {profile.displayName} (@{profile.handle})
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text)]">
+                    <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{VERIFICATION_LABELS[profile.verificationStatus]}</span>
+                  </span>
+                </div>
+                {profile.headline ? (
+                  <p className="text-xs font-medium text-[var(--color-text-muted)]">
+                    {profile.headline}
+                  </p>
+                ) : null}
+                {profile.bio ? (
+                  <p className="max-w-3xl text-xs leading-5 text-[var(--color-text-muted)]">
+                    {profile.bio}
+                  </p>
+                ) : null}
+                {profile.expertiseTags.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {profile.expertiseTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setIsProfileDrawerOpen(true)}
+              >
+                Edit Profile
+              </Button>
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 border-t border-[var(--color-divider)] pt-2.5 text-xs text-[var(--color-text-muted)]">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-secondary-ink)]"
+                aria-hidden="true"
+              />
+              <span>
+                Principle 15 Anti-Auto-Verification: new creator profiles start
+                as Unverified Creator and verification badges cannot be
+                self-assigned.
+              </span>
+            </p>
+          </section>
+
+          {lastGrantReceipt ? (
+            <div
+              role="status"
+              className="rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] p-3 text-xs font-medium text-[var(--color-success-ink)]"
+            >
+              {lastGrantReceipt}
+            </div>
+          ) : null}
+
+          <section
+            aria-labelledby="creator-listings-heading"
+            className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  id="creator-listings-heading"
+                  className="text-base font-semibold text-[var(--color-text)]"
+                >
+                  Your Marketplace Listings ({listings.length})
+                </h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Creator ownership and non-redistribution (
+                  <code className="font-mono">redistributionAllowed: false</code>
+                  ) are enforced on every listing.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  resetListingForm();
+                  setIsListingDrawerOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>New Listing</span>
+              </Button>
+            </div>
+
+            {listings.length === 0 ? (
+              <StateSurface
+                compact
+                variant="empty"
+                badgeLabel="No listings yet"
+                title="No marketplace listings created yet"
+                description="Publish your first listing as public, unlisted, private, or invite-only."
+                actionLabel="Publish Listing"
+                onAction={() => {
+                  resetListingForm();
+                  setIsListingDrawerOpen(true);
+                }}
+                secondaryActionLabel="Explore Community Discovery"
+                secondaryActionHref="/app/discover"
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {listings.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="rounded-[var(--radius-sm)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 font-semibold text-[var(--color-brand-primary-ink)]">
+                          {CONTENT_TYPE_LABELS[item.contentType]}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-0.5 font-semibold ${
+                            item.status === 'published'
+                              ? 'bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
+                              : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
+                          }`}
+                        >
+                          {item.status === 'published' ? (
+                            <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          ) : null}
+                          <span className="capitalize">{item.status}</span>
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                        {item.title}
+                      </h3>
+
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[var(--color-text-muted)]">
+                          {VISIBILITY_LABELS[item.visibility]}
+                        </span>
+                        <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-medium text-[var(--color-text)] tabular-nums">
+                          {ACCESS_MODEL_LABELS[item.accessModel]}
+                          {item.listPriceMinorUnits !== null
+                            ? ` (${formatListPrice(item.listPriceMinorUnits, item.currencyCode)})`
+                            : ''}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Licence: {LICENCE_KIND_LABELS[item.licenceKind]} ·{' '}
+                        {item.attributionText}
+                      </p>
+
+                      {item.visibility === 'unlisted' &&
+                      item.unlistedShareToken ? (
+                        <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs">
+                          <KeyRound
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-primary-ink)]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-[var(--color-text)]">
+                            Owner-only unlisted share token:
+                          </span>
+                          <code className="break-all font-mono text-[var(--color-text)]">
+                            {item.unlistedShareToken}
+                          </code>
+                          <span className="text-[var(--color-text-muted)]">
+                            (Listing ID:{' '}
+                            <code className="font-mono">{item.id}</code>)
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-divider)] pt-3">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          populateListingForEdit(item);
+                          setIsListingDrawerOpen(true);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      {item.status !== 'published' ? (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          isLoading={publishingListingId === item.id}
+                          loadingLabel="Publishing..."
+                          onClick={() => void handlePublishListing(item.id)}
+                        >
+                          Publish
+                        </Button>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+
+  const analyticsPanel = (
+    <section
+      aria-labelledby="creator-analytics-heading"
+      className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+    >
+      <div className="flex items-start gap-2.5">
+        <BarChart3
+          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
           aria-hidden="true"
         />
-        <span>
-          Principle 15 Anti-Auto-Verification: new creator profiles always start
-          as <strong className="text-[var(--color-text)]">Unverified Creator</strong>.
-          Verification badges are never self-assigned through profile edits.
-        </span>
+        <div>
+          <h2
+            id="creator-analytics-heading"
+            className="text-base font-semibold text-[var(--color-text)]"
+          >
+            Owner-Only Creator Analytics (Zero Learner PII)
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            Aggregated counts across your owned listings only. Private learner
+            emails, notes, and personal goals are never exposed.
+          </p>
+        </div>
       </div>
 
-      {profileError ? (
+      {!analytics ? (
+        <div className="mt-4">
+          <StateSurface
+            compact
+            variant="empty"
+            badgeLabel="No creator profile"
+            title="Creator analytics will appear once your profile is active"
+            description="Create your profile and publish a listing to track aggregated views, previews, active grants, and verified ratings."
+            actionLabel="Create Creator Profile"
+            onAction={() => setIsProfileDrawerOpen(true)}
+            secondaryActionLabel="Explore Community Discovery"
+            secondaryActionHref="/app/discover"
+          />
+        </div>
+      ) : (
+        <div className="mt-5 space-y-6">
+          {analytics.listings.length === 0 ? (
+            <StateSurface
+              compact
+              variant="empty"
+              badgeLabel="No listings yet"
+              title="Per-listing metrics will populate once you add listings"
+              description="Author your first listing to track aggregated performance."
+              actionLabel="Publish Listing"
+              onAction={() => {
+                resetListingForm();
+                setIsListingDrawerOpen(true);
+              }}
+              secondaryActionLabel="Explore Community Discovery"
+              secondaryActionHref="/app/discover"
+            />
+          ) : (
+            <>
+              <ul className="space-y-2.5 sm:hidden">
+                {analytics.listings.map((row) => (
+                  <li
+                    key={`mob-${row.listingId}`}
+                    className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
+                  >
+                    <p className="font-semibold text-[var(--color-text)]">
+                      {row.title}
+                    </p>
+                    <p className="mt-1 text-[var(--color-text-muted)]">
+                      {row.status} · {VISIBILITY_LABELS[row.visibility]}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-3 font-mono text-[var(--color-text)] tabular-nums">
+                      <span>Views: {row.viewCount}</span>
+                      <span>Previews: {row.previewCount}</span>
+                      <span>Grants: {row.grantCount}</span>
+                      <span>
+                        Rating:{' '}
+                        {row.averageRating !== null
+                          ? `${row.averageRating.toFixed(2)} (${row.reviewCount})`
+                          : '—'}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="hidden overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] sm:block">
+                <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]">
+                      <th className="px-3 py-2.5 font-medium">Listing</th>
+                      <th className="px-3 py-2.5 font-medium">Status</th>
+                      <th className="px-3 py-2.5 font-medium">Visibility</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Views</th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Previews
+                      </th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Grants
+                      </th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Rating
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-divider)]">
+                    {analytics.listings.map((row) => (
+                      <tr key={row.listingId}>
+                        <td className="px-3 py-2.5 font-medium text-[var(--color-text)]">
+                          {row.title}
+                        </td>
+                        <td className="px-3 py-2.5 text-[var(--color-text-muted)]">
+                          {row.status}
+                        </td>
+                        <td className="px-3 py-2.5 text-[var(--color-text-muted)]">
+                          {VISIBILITY_LABELS[row.visibility]}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
+                          {row.viewCount}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
+                          {row.previewCount}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
+                          {row.grantCount}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
+                          {row.averageRating !== null
+                            ? `${row.averageRating.toFixed(2)} (${row.reviewCount})`
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  const tabItems: readonly TabItem[] = [
+    {
+      id: 'listings',
+      label: 'Listings & Publishing',
+      content: listingsPanel,
+    },
+    {
+      id: 'analytics',
+      label: 'Owner Analytics (Zero PII)',
+      content: analyticsPanel,
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      {workspaceError ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-[var(--color-danger-ink)]"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2.5">
             <AlertCircle
-              className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
+              className="mt-0.5 h-4 w-4 shrink-0"
               aria-hidden="true"
             />
-            <span>{profileError}</span>
+            <p className="text-sm">{workspaceError}</p>
           </div>
           <div className="flex items-center gap-2">
             <Button
               size="sm"
               variant="secondary"
-              onClick={() =>
-                void handleSaveProfile({
-                  preventDefault: () => {},
-                } as FormEvent<HTMLFormElement>)
-              }
+              onClick={() => void refreshCreatorWorkspace()}
             >
               Retry
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              aria-label="Dismiss profile error"
-              onClick={() => setProfileError(null)}
+              aria-label="Dismiss workspace error"
+              onClick={() => setWorkspaceError(null)}
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
               <span>Dismiss</span>
             </Button>
           </div>
         </div>
       ) : null}
 
-      <form
-        onSubmit={(event) => void handleSaveProfile(event)}
-        className="mt-4 grid gap-4 sm:grid-cols-2"
-        noValidate
+      <WorkspacePageHeader
+        groupLabel="Marketplace & Creator"
+        title={
+          profile
+            ? `${profile.displayName} (@${profile.handle})`
+            : 'Creator Workspace'
+        }
+        subtitle="Publish study plans, tests, question banks, and resources with clear ownership and licensing, issue scoped invite or complimentary grants, and track aggregated zero-PII metrics."
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              isLoading={isRefreshing}
+              loadingLabel="Refreshing..."
+              onClick={() => void refreshCreatorWorkspace()}
+            >
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Refresh</span>
+            </Button>
+            <Link
+              href="/app/discover"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Community Discovery</span>
+            </Link>
+            <Link
+              href="/app/creator/payouts"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Payouts</span>
+            </Link>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsGrantDrawerOpen(true)}
+            >
+              <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Send Invite</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                if (!profile) {
+                  setIsProfileDrawerOpen(true);
+                  return;
+                }
+                resetListingForm();
+                setIsListingDrawerOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Publish Listing</span>
+            </Button>
+          </>
+        }
+      />
+
+      {/* Top Zero-PII Creator Analytics Strip */}
+      <section
+        aria-label="Zero-PII creator analytics"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
+        <MetricStatTile
+          label="Published Listings"
+          value={publishedCount}
+          caption={`of ${listings.length} total · Zero learner PII exposed`}
+          icon={<WorkspaceIcon id="layers" />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Active Enrollments"
+          value={activeEnrollmentsCount}
+          caption="Scoped ADR-0009 grants · Aggregate only"
+          icon={<WorkspaceIcon id="shield" />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Average Rating"
+          value={avgRatingDisplay}
+          caption={`${analytics?.totalReviews ?? 0} verified review(s)`}
+          icon={<WorkspaceIcon id="award" />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Pending Invites"
+          value={inviteOnlyOrDraftCount}
+          caption={`${analytics?.totalViews ?? 0} views · ${analytics?.totalPreviews ?? 0} previews`}
+          icon={<WorkspaceIcon id="chart" />}
+          tone="accent"
+        />
+      </section>
+
+      <Tabs
+        ariaLabel="Creator workspace sections"
+        items={tabItems}
+        value={activeTab}
+        onValueChange={setActiveTab}
+      />
+
+      <Collapsible
+        title="Creator Ownership, Privacy & Monetisation Boundaries"
+        description="Core Phase 13 invariants protecting creators and learners."
+      >
+        <ul className="list-disc space-y-1.5 pl-5 text-xs leading-5 text-[var(--color-text-muted)]">
+          <li>
+            Unlisted share tokens are displayed strictly inside the owner&apos;s
+            Creator Workspace and omitted from all public discovery and preview
+            responses.
+          </li>
+          <li>
+            Creator analytics expose zero learner PII—only aggregate views,
+            previews, active grants, and verified ratings.
+          </li>
+          <li>
+            Your creator role runs concurrently on your Universal Account without
+            merging or exposing your personal learner records.
+          </li>
+        </ul>
+      </Collapsible>
+
+      {/* Drawer 1: Creator Profile (Principle 15 Anti-Auto-Verification) */}
+      <ActionDrawerForm
+        open={isProfileDrawerOpen}
+        onClose={() => setIsProfileDrawerOpen(false)}
+        title="Creator Profile & Public Handle"
+        description={`Universal Account (${userId}) · Verification badges cannot be self-assigned.`}
+        submitLabel={profile ? 'Update Creator Profile' : 'Create Creator Profile'}
+        isSubmitting={isSavingProfile}
+        onSubmit={(event) => void handleSaveProfile(event)}
+      >
+        <div
+          role="note"
+          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]"
+        >
+          <ShieldCheck
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
+            aria-hidden="true"
+          />
+          <span>
+            Principle 15 Anti-Auto-Verification: new creator profiles start as{' '}
+            <strong className="text-[var(--color-text)]">Unverified Creator</strong>.
+          </span>
+        </div>
+
+        {profileError ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+          >
+            {profileError}
+          </div>
+        ) : null}
+
         <Input
           label="Creator handle"
           name="creatorHandle"
@@ -710,870 +1233,277 @@ export function CreatorWorkspaceView({
           value={expertiseTagsInput}
           onChange={(event) => setExpertiseTagsInput(event.target.value)}
         />
-        <div className="sm:col-span-2">
-          <Textarea
-            label="Creator bio"
-            name="creatorBio"
-            rows={3}
-            placeholder="Share your teaching approach and content focus."
-            value={bioInput}
-            onChange={(event) => setBioInput(event.target.value)}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSavingProfile}
-            loadingLabel="Saving profile..."
-          >
-            {profile ? 'Update Creator Profile' : 'Create Creator Profile'}
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
-
-  const listingsPanel = (
-    <div className="space-y-6">
-      {!profile ? (
-        <StateSurface
-          variant="empty"
-          badgeLabel="Profile required"
-          title="Create your creator profile before authoring listings"
-          description="Set your unique creator handle and display name in the Creator Profile tab to unlock listing authoring and publishing."
-          actionLabel="Go to Creator Profile"
-          onAction={() => setActiveTab('profile')}
-          secondaryActionLabel="Explore Community Discovery"
-          secondaryActionHref="/app/discover"
+        <Textarea
+          label="Creator bio"
+          name="creatorBio"
+          rows={3}
+          placeholder="Share your teaching approach and content focus."
+          value={bioInput}
+          onChange={(event) => setBioInput(event.target.value)}
         />
-      ) : (
-        <>
-          <section
-            aria-labelledby="listing-authoring-heading"
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+      </ActionDrawerForm>
+
+      {/* Drawer 2: Publish / Edit Listing */}
+      <ActionDrawerForm
+        open={isListingDrawerOpen}
+        onClose={() => setIsListingDrawerOpen(false)}
+        title={
+          editingListingId
+            ? 'Edit Marketplace Listing'
+            : 'Create Marketplace Listing Draft'
+        }
+        description="Creator ownership and non-redistribution (redistributionAllowed: false) are enforced on every listing."
+        submitLabel={
+          editingListingId ? 'Save Listing Changes' : 'Save Listing Draft'
+        }
+        isSubmitting={isSavingListing}
+        onSubmit={(event) => void handleSaveListing(event)}
+        className="sm:max-w-xl"
+      >
+        {listingError ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="listing-authoring-heading"
-                  className="text-base font-semibold text-[var(--color-text)]"
-                >
-                  {editingListingId
-                    ? 'Edit Marketplace Listing'
-                    : 'Create Marketplace Listing Draft'}
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                  Creator ownership and non-redistribution (
-                  <code className="font-mono">redistributionAllowed: false</code>
-                  ) are enforced on every listing.
-                </p>
-              </div>
-              {editingListingId ? (
-                <Button size="sm" variant="ghost" onClick={resetListingForm}>
-                  Cancel edit
-                </Button>
-              ) : null}
-            </div>
+            {listingError}
+          </div>
+        ) : null}
 
-            {listingError ? (
-              <div
-                role="alert"
-                className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text)]"
-              >
-                <div className="flex items-center gap-2">
-                  <AlertCircle
-                    className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
-                    aria-hidden="true"
-                  />
-                  <span>{listingError}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      void handleSaveListing({
-                        preventDefault: () => {},
-                      } as FormEvent<HTMLFormElement>)
-                    }
-                  >
-                    Retry
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label="Dismiss listing error"
-                    onClick={() => setListingError(null)}
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Dismiss</span>
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
-            <form
-              onSubmit={(event) => void handleSaveListing(event)}
-              className="mt-4 grid gap-4 sm:grid-cols-2"
-              noValidate
-            >
-              <Select
-                label="Content type"
-                name="listingContentType"
-                options={CONTENT_TYPE_OPTIONS}
-                disabled={Boolean(editingListingId)}
-                value={contentType}
-                onChange={(event) =>
-                  setContentType(
-                    event.target.value as MarketplaceContentTypeClient,
-                  )
-                }
-              />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Content type"
+            name="listingContentType"
+            options={CONTENT_TYPE_OPTIONS}
+            disabled={Boolean(editingListingId)}
+            value={contentType}
+            onChange={(event) =>
+              setContentType(
+                event.target.value as MarketplaceContentTypeClient,
+              )
+            }
+          />
+          <Input
+            label="Source resource ID"
+            name="listingSourceResourceId"
+            disabled={Boolean(editingListingId)}
+            placeholder="e.g. plan-calculus-101"
+            value={sourceResourceId}
+            onChange={(event) => setSourceResourceId(event.target.value)}
+          />
+          <Input
+            label="Listing title"
+            name="listingTitle"
+            placeholder="e.g. 6-Week Classical Mechanics Study Plan"
+            value={titleInput}
+            onChange={(event) => setTitleInput(event.target.value)}
+          />
+          <Input
+            label="Source version number"
+            name="listingSourceVersion"
+            type="number"
+            min={1}
+            value={sourceVersionNumber}
+            onChange={(event) => setSourceVersionNumber(event.target.value)}
+          />
+          <Input
+            label="Subject tag"
+            name="listingSubjectTag"
+            placeholder="e.g. Physics"
+            value={subjectTagInput}
+            onChange={(event) => setSubjectTagInput(event.target.value)}
+          />
+          <Input
+            label="Exam or goal tag"
+            name="listingExamOrGoalTag"
+            placeholder="e.g. AP Physics 1"
+            value={examOrGoalTagInput}
+            onChange={(event) => setExamOrGoalTagInput(event.target.value)}
+          />
+          <Select
+            label="Visibility (discoverability)"
+            name="listingVisibility"
+            options={VISIBILITY_OPTIONS}
+            value={visibilityInput}
+            onChange={(event) =>
+              setVisibilityInput(
+                event.target.value as MarketplaceVisibilityClient,
+              )
+            }
+          />
+          <Select
+            label="Access model (monetisation)"
+            name="listingAccessModel"
+            options={ACCESS_MODEL_OPTIONS}
+            value={accessModelInput}
+            onChange={(event) =>
+              setAccessModelInput(
+                event.target.value as MarketplaceAccessModelClient,
+              )
+            }
+          />
+          {accessModelInput !== 'free' ? (
+            <>
               <Input
-                label="Source resource ID"
-                name="listingSourceResourceId"
-                disabled={Boolean(editingListingId)}
-                placeholder="e.g. plan-calculus-101 or test-phys-01"
-                value={sourceResourceId}
-                onChange={(event) => setSourceResourceId(event.target.value)}
-              />
-              <Input
-                label="Listing title"
-                name="listingTitle"
-                placeholder="e.g. 6-Week Classical Mechanics Study Plan"
-                value={titleInput}
-                onChange={(event) => setTitleInput(event.target.value)}
-              />
-              <Input
-                label="Source version number"
-                name="listingSourceVersion"
+                label="List price (minor units)"
+                name="listingPriceMinorUnits"
                 type="number"
-                min={1}
-                value={sourceVersionNumber}
-                onChange={(event) => setSourceVersionNumber(event.target.value)}
-              />
-              <Input
-                label="Subject tag"
-                name="listingSubjectTag"
-                placeholder="e.g. Physics"
-                value={subjectTagInput}
-                onChange={(event) => setSubjectTagInput(event.target.value)}
-              />
-              <Input
-                label="Exam or goal tag"
-                name="listingExamOrGoalTag"
-                placeholder="e.g. AP Physics 1"
-                value={examOrGoalTagInput}
-                onChange={(event) => setExamOrGoalTagInput(event.target.value)}
-              />
-              <Select
-                label="Visibility (discoverability)"
-                name="listingVisibility"
-                options={VISIBILITY_OPTIONS}
-                value={visibilityInput}
+                min={0}
+                placeholder="e.g. 1999 for 19.99"
+                value={priceMinorUnitsInput}
                 onChange={(event) =>
-                  setVisibilityInput(
-                    event.target.value as MarketplaceVisibilityClient,
-                  )
-                }
-              />
-              <Select
-                label="Access model (monetisation)"
-                name="listingAccessModel"
-                options={ACCESS_MODEL_OPTIONS}
-                value={accessModelInput}
-                onChange={(event) =>
-                  setAccessModelInput(
-                    event.target.value as MarketplaceAccessModelClient,
-                  )
-                }
-              />
-              {accessModelInput !== 'free' ? (
-                <>
-                  <Input
-                    label="List price (minor units, display only)"
-                    name="listingPriceMinorUnits"
-                    type="number"
-                    min={0}
-                    placeholder="e.g. 1999 for 19.99"
-                    hint="Display metadata only in Phase 13; payment checkout arrives in Phase 14."
-                    value={priceMinorUnitsInput}
-                    onChange={(event) =>
-                      setPriceMinorUnitsInput(event.target.value)
-                    }
-                  />
-                  <Input
-                    label="Currency code (3-letter ISO)"
-                    name="listingCurrencyCode"
-                    maxLength={3}
-                    placeholder="USD"
-                    value={currencyCodeInput}
-                    onChange={(event) =>
-                      setCurrencyCodeInput(event.target.value.toUpperCase())
-                    }
-                  />
-                </>
-              ) : null}
-
-              {activeInstitutions.length > 0 && !editingListingId ? (
-                <>
-                  <Select
-                    label="Workspace scope"
-                    name="listingWorkspaceScope"
-                    options={[
-                      { value: 'personal', label: 'Personal Creator' },
-                      { value: 'institution', label: 'Institution Scoped' },
-                    ]}
-                    value={workspaceScope}
-                    onChange={(event) =>
-                      setWorkspaceScope(
-                        event.target.value as MarketplaceWorkspaceScopeClient,
-                      )
-                    }
-                  />
-                  {workspaceScope === 'institution' ? (
-                    <Select
-                      label="Institution tenant"
-                      name="listingTenantId"
-                      options={activeInstitutions.map((inst) => ({
-                        value: inst.institutionId,
-                        label: `${inst.institutionName} (${inst.institutionId})`,
-                      }))}
-                      value={tenantId}
-                      onChange={(event) => setTenantId(event.target.value)}
-                    />
-                  ) : null}
-                </>
-              ) : null}
-
-              <Select
-                label="Content licence"
-                name="listingLicenceKind"
-                options={LICENCE_OPTIONS}
-                value={licenceKindInput}
-                onChange={(event) =>
-                  setLicenceKindInput(
-                    event.target.value as ContentLicenceKindClient,
-                  )
+                  setPriceMinorUnitsInput(event.target.value)
                 }
               />
               <Input
-                label="Attribution notice (required)"
-                name="listingAttributionText"
-                placeholder="© 2026 Dr. Maya Rao — Personal study use only"
-                value={attributionTextInput}
+                label="Currency code (3-letter ISO)"
+                name="listingCurrencyCode"
+                maxLength={3}
+                placeholder="USD"
+                value={currencyCodeInput}
                 onChange={(event) =>
-                  setAttributionTextInput(event.target.value)
+                  setCurrencyCodeInput(event.target.value.toUpperCase())
                 }
               />
-              <Input
-                label="Tags (comma-separated)"
-                name="listingTags"
-                placeholder="mechanics, kinematics, practice"
-                value={tagsInput}
-                onChange={(event) => setTagsInput(event.target.value)}
-              />
-              <div className="sm:col-span-2">
-                <Textarea
-                  label="Catalog summary"
-                  name="listingSummary"
-                  rows={2}
-                  placeholder="Concise summary displayed on discovery cards."
-                  value={summaryInput}
-                  onChange={(event) => setSummaryInput(event.target.value)}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Textarea
-                  label="Candidate-safe preview description"
-                  name="listingPreviewDescription"
-                  rows={3}
-                  placeholder="Describe structure, coverage, and expectations without exposing protected answer keys."
-                  value={previewDescriptionInput}
-                  onChange={(event) =>
-                    setPreviewDescriptionInput(event.target.value)
-                  }
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Textarea
-                  label="Preview sample highlights (one per line)"
-                  name="listingPreviewHighlights"
-                  rows={3}
-                  placeholder={'Week 1: Kinematics fundamentals\nWeek 2: Newton laws drill set'}
-                  value={previewHighlightsInput}
-                  onChange={(event) =>
-                    setPreviewHighlightsInput(event.target.value)
-                  }
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  isLoading={isSavingListing}
-                  loadingLabel="Saving listing..."
-                >
-                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    {editingListingId ? 'Save Listing Changes' : 'Save Listing Draft'}
-                  </span>
-                </Button>
-              </div>
-            </form>
-          </section>
-
-          <section
-            aria-labelledby="creator-listings-heading"
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-          >
-            <h2
-              id="creator-listings-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Your Marketplace Listings ({listings.length})
-            </h2>
-
-            {listings.length === 0 ? (
-              <div className="mt-4">
-                <StateSurface
-                  compact
-                  variant="empty"
-                  badgeLabel="No listings yet"
-                  title="No marketplace listings created yet"
-                  description="Save your first draft above, then publish it as public, unlisted, private, or invite-only."
-                  secondaryActionLabel="Explore Community Discovery"
-                  secondaryActionHref="/app/discover"
-                />
-              </div>
-            ) : (
-              <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-                {listings.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          {CONTENT_TYPE_LABELS[item.contentType]} · Status:{' '}
-                          <span className="font-semibold text-[var(--color-text)]">
-                            {item.status}
-                          </span>{' '}
-                          · {VISIBILITY_LABELS[item.visibility]} ·{' '}
-                          {ACCESS_MODEL_LABELS[item.accessModel]}
-                          {item.listPriceMinorUnits !== null
-                            ? ` (${formatListPrice(item.listPriceMinorUnits, item.currencyCode)})`
-                            : ''}
-                        </p>
-                        <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          Licence: {LICENCE_KIND_LABELS[item.licenceKind]} ·{' '}
-                          {item.attributionText}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => populateListingForEdit(item)}
-                        >
-                          Edit
-                        </Button>
-                        {item.status !== 'published' ? (
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            isLoading={publishingListingId === item.id}
-                            loadingLabel="Publishing..."
-                            onClick={() => void handlePublishListing(item.id)}
-                          >
-                            Publish
-                          </Button>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-success-ink)]">
-                            <CheckCircle2
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            <span>Published</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {item.visibility === 'unlisted' && item.unlistedShareToken ? (
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs">
-                        <KeyRound
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-primary-ink)]"
-                          aria-hidden="true"
-                        />
-                        <span className="font-medium text-[var(--color-text)]">
-                          Owner-only unlisted share token:
-                        </span>
-                        <code className="break-all font-mono text-[var(--color-text)]">
-                          {item.unlistedShareToken}
-                        </code>
-                        <span className="text-[var(--color-text-muted)]">
-                          (Listing ID: <code className="font-mono">{item.id}</code>)
-                        </span>
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
-    </div>
-  );
-
-  const grantsPanel = (
-    <section
-      aria-labelledby="creator-grants-heading"
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-    >
-      <div className="flex items-start gap-2.5">
-        <Send
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-          aria-hidden="true"
-        />
-        <div>
-          <h2
-            id="creator-grants-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Issue Invite or Complimentary Access Grants
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            Grant scoped access to an owned listing via Study Buddy&apos;s
-            central entitlement engine (no Phase 14 payment execution).
-          </p>
-        </div>
-      </div>
-
-      <div
-        role="note"
-        className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]"
-      >
-        <strong className="text-[var(--color-text)]">
-          ADR-0009 Non-Transitivity Notice:
-        </strong>{' '}
-        Granting access to a study plan or syllabus listing never automatically
-        unlocks referenced paid tests, question banks, or private resources.
-        Ownership and redistribution restrictions remain unchanged.
-      </div>
-
-      {listings.length === 0 ? (
-        <div className="mt-4">
-          <StateSurface
-            compact
-            variant="empty"
-            badgeLabel="No listings available"
-            title="Create a listing before issuing access grants"
-            description="Once you author a listing in the Listings tab, you can invite learners or issue complimentary access here."
-            actionLabel="Go to Listings & Publishing"
-            onAction={() => setActiveTab('listings')}
-            secondaryActionLabel="Explore Community Discovery"
-            secondaryActionHref="/app/discover"
-          />
-        </div>
-      ) : (
-        <>
-          {grantError ? (
-            <div
-              role="alert"
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text)]"
-            >
-              <div className="flex items-center gap-2">
-                <AlertCircle
-                  className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
-                  aria-hidden="true"
-                />
-                <span>{grantError}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    void handleIssueGrant({
-                      preventDefault: () => {},
-                    } as FormEvent<HTMLFormElement>)
-                  }
-                >
-                  Retry
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Dismiss grant error"
-                  onClick={() => setGrantError(null)}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dismiss</span>
-                </Button>
-              </div>
-            </div>
+            </>
           ) : null}
 
-          {lastGrantReceipt ? (
-            <div
-              role="status"
-              className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs font-medium text-[var(--color-success-ink)]"
-            >
-              {lastGrantReceipt}
-            </div>
+          {activeInstitutions.length > 0 && !editingListingId ? (
+            <>
+              <Select
+                label="Workspace scope"
+                name="listingWorkspaceScope"
+                options={[
+                  { value: 'personal', label: 'Personal Creator' },
+                  { value: 'institution', label: 'Institution Scoped' },
+                ]}
+                value={workspaceScope}
+                onChange={(event) =>
+                  setWorkspaceScope(
+                    event.target.value as MarketplaceWorkspaceScopeClient,
+                  )
+                }
+              />
+              {workspaceScope === 'institution' ? (
+                <Select
+                  label="Institution tenant"
+                  name="listingTenantId"
+                  options={activeInstitutions.map((inst) => ({
+                    value: inst.institutionId,
+                    label: `${inst.institutionName} (${inst.institutionId})`,
+                  }))}
+                  value={tenantId}
+                  onChange={(event) => setTenantId(event.target.value)}
+                />
+              ) : null}
+            </>
           ) : null}
 
-          <form
-            onSubmit={(event) => void handleIssueGrant(event)}
-            className="mt-4 grid gap-4 sm:grid-cols-2"
-            noValidate
-          >
-            <Select
-              label="Owned listing"
-              name="grantListingId"
-              options={listingSelectOptions}
-              value={grantListingId}
-              onChange={(event) => setGrantListingId(event.target.value)}
-            />
-            <Select
-              label="Grant mode"
-              name="grantMode"
-              options={GRANT_MODE_OPTIONS}
-              value={grantMode}
-              onChange={(event) =>
-                setGrantMode(
-                  event.target.value as
-                    | 'creator_invite'
-                    | 'creator_complimentary',
-                )
-              }
-            />
-            <Input
-              label="Target learner account ID"
-              name="grantTargetUserId"
-              placeholder="e.g. user-learner-42"
-              value={targetUserIdInput}
-              onChange={(event) => setTargetUserIdInput(event.target.value)}
-            />
-            <Input
-              label="Optional expiration (ISO-8601 UTC)"
-              name="grantExpiresAt"
-              placeholder="e.g. 2027-06-30T23:59:59.000Z"
-              value={expiresAtInput}
-              onChange={(event) => setExpiresAtInput(event.target.value)}
-            />
-            <div className="sm:col-span-2">
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={isIssuingGrant}
-                loadingLabel="Issuing grant..."
-              >
-                Issue Scoped Access Grant
-              </Button>
-            </div>
-          </form>
-        </>
-      )}
-    </section>
-  );
-
-  const analyticsPanel = (
-    <section
-      aria-labelledby="creator-analytics-heading"
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-    >
-      <div className="flex items-start gap-2.5">
-        <BarChart3
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-          aria-hidden="true"
-        />
-        <div>
-          <h2
-            id="creator-analytics-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Owner-Only Creator Analytics (Zero Learner PII)
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            Aggregated counts across your owned listings only. Private learner
-            emails, notes, and personal goals are never exposed.
-          </p>
-        </div>
-      </div>
-
-      {!analytics ? (
-        <div className="mt-4">
-          <StateSurface
-            compact
-            variant="empty"
-            badgeLabel="No creator profile"
-            title="Creator analytics will appear once your profile is active"
-            description="Create your profile and publish a listing to track aggregated views, previews, active grants, and verified ratings."
-            actionLabel="Go to Creator Profile"
-            onAction={() => setActiveTab('profile')}
-            secondaryActionLabel="Explore Community Discovery"
-            secondaryActionHref="/app/discover"
+          <Select
+            label="Content licence"
+            name="listingLicenceKind"
+            options={LICENCE_OPTIONS}
+            value={licenceKindInput}
+            onChange={(event) =>
+              setLicenceKindInput(
+                event.target.value as ContentLicenceKindClient,
+              )
+            }
+          />
+          <Input
+            label="Attribution notice (required)"
+            name="listingAttributionText"
+            placeholder="© 2026 Dr. Maya Rao — Personal study use only"
+            value={attributionTextInput}
+            onChange={(event) => setAttributionTextInput(event.target.value)}
           />
         </div>
-      ) : (
-        <div className="mt-5 space-y-6">
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Total listings
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.totalListings}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Published
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.publishedListings}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Total views
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.totalViews}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Previews
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.totalPreviews}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Active grants
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.totalActiveGrants}
-              </dd>
-            </div>
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-              <dt className="text-xs text-[var(--color-text-muted)]">
-                Avg rating ({analytics.totalReviews})
-              </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {analytics.averageRatingAcrossListings !== null
-                  ? analytics.averageRatingAcrossListings.toFixed(2)
-                  : '—'}
-              </dd>
-            </div>
-          </dl>
 
-          {analytics.listings.length === 0 ? (
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="No listings yet"
-              title="Per-listing metrics will populate once you add listings"
-              description="Author your first listing in the Listings tab to track aggregated performance."
-              actionLabel="Go to Listings & Publishing"
-              onAction={() => setActiveTab('listings')}
-              secondaryActionLabel="Explore Community Discovery"
-              secondaryActionHref="/app/discover"
-            />
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-[var(--color-border)]">
-              <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]">
-                    <th className="px-3 py-2.5 font-medium">Listing</th>
-                    <th className="px-3 py-2.5 font-medium">Status</th>
-                    <th className="px-3 py-2.5 font-medium">Visibility</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Views</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      Previews
-                    </th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      Grants
-                    </th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      Rating
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--color-divider)]">
-                  {analytics.listings.map((row) => (
-                    <tr key={row.listingId}>
-                      <td className="px-3 py-2.5 font-medium text-[var(--color-text)]">
-                        {row.title}
-                      </td>
-                      <td className="px-3 py-2.5 text-[var(--color-text-muted)]">
-                        {row.status}
-                      </td>
-                      <td className="px-3 py-2.5 text-[var(--color-text-muted)]">
-                        {VISIBILITY_LABELS[row.visibility]}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
-                        {row.viewCount}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
-                        {row.previewCount}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
-                        {row.grantCount}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[var(--color-text)]">
-                        {row.averageRating !== null
-                          ? `${row.averageRating.toFixed(2)} (${row.reviewCount})`
-                          : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
+        <Input
+          label="Tags (comma-separated)"
+          name="listingTags"
+          placeholder="mechanics, kinematics, practice"
+          value={tagsInput}
+          onChange={(event) => setTagsInput(event.target.value)}
+        />
+        <Textarea
+          label="Catalog summary"
+          name="listingSummary"
+          rows={2}
+          placeholder="Concise summary displayed on discovery cards."
+          value={summaryInput}
+          onChange={(event) => setSummaryInput(event.target.value)}
+        />
+        <Textarea
+          label="Candidate-safe preview description"
+          name="listingPreviewDescription"
+          rows={3}
+          placeholder="Describe structure and coverage without exposing answer keys."
+          value={previewDescriptionInput}
+          onChange={(event) => setPreviewDescriptionInput(event.target.value)}
+        />
+        <Textarea
+          label="Preview sample highlights (one per line)"
+          name="listingPreviewHighlights"
+          rows={3}
+          placeholder={'Week 1: Kinematics fundamentals\nWeek 2: Newton laws drill set'}
+          value={previewHighlightsInput}
+          onChange={(event) => setPreviewHighlightsInput(event.target.value)}
+        />
+      </ActionDrawerForm>
 
-  const tabItems: readonly TabItem[] = [
-    {
-      id: 'listings',
-      label: 'Listings & Publishing',
-      content: listingsPanel,
-    },
-    {
-      id: 'profile',
-      label: 'Creator Profile',
-      content: profilePanel,
-    },
-    {
-      id: 'grants',
-      label: 'Access Grants',
-      content: grantsPanel,
-    },
-    {
-      id: 'analytics',
-      label: 'Owner Analytics',
-      content: analyticsPanel,
-    },
-  ];
-
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {workspaceError ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-danger)] bg-[var(--color-surface)] p-4"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
-              aria-hidden="true"
-            />
-            <p className="text-sm text-[var(--color-text)]">{workspaceError}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void refreshCreatorWorkspace()}
-            >
-              Retry
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Dismiss workspace error"
-              onClick={() => setWorkspaceError(null)}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      <section
-        aria-labelledby="creator-workspace-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6"
+      {/* Drawer 3: Send Invite / Complimentary Access Grant */}
+      <ActionDrawerForm
+        open={isGrantDrawerOpen}
+        onClose={() => setIsGrantDrawerOpen(false)}
+        title="Issue Invite or Complimentary Access Grant"
+        description="Grant scoped access to an owned listing via Study Buddy's central entitlement engine (ADR-0009 non-transitive)."
+        submitLabel="Issue Scoped Access Grant"
+        isSubmitting={isIssuingGrant}
+        submitDisabled={listings.length === 0}
+        onSubmit={(event) => void handleIssueGrant(event)}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-xs font-medium text-[var(--color-brand-primary-ink)]">
-              Marketplace Creator Workspace
-            </p>
-            <h1
-              id="creator-workspace-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              {profile ? `${profile.displayName} (@${profile.handle})` : 'Creator Workspace'}
-            </h1>
-            <p className="max-w-3xl text-sm text-[var(--color-text-muted)]">
-              Publish study plans, tests, question banks, and resources with
-              clear ownership and licensing, issue scoped invite or complimentary
-              grants, and track aggregated metrics without exposing learner PII.
-            </p>
+        {grantError ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+          >
+            {grantError}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void refreshCreatorWorkspace()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-            <Link
-              href="/app/discover"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Community Discovery</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+        ) : null}
 
-      <Tabs
-        ariaLabel="Creator workspace sections"
-        items={tabItems}
-        value={activeTab}
-        onValueChange={setActiveTab}
-      />
-
-      <Collapsible
-        title="Creator Ownership, Privacy & Monetisation Boundaries"
-        description="Core Phase 13 invariants protecting creators and learners."
-      >
-        <ul className="list-disc space-y-1.5 pl-5 text-xs leading-5 text-[var(--color-text-muted)]">
-          <li>
-            Unlisted share tokens are displayed strictly inside the owner&apos;s
-            Creator Workspace and omitted from all public discovery and preview
-            responses.
-          </li>
-          <li>
-            Pricing fields store display metadata only in Phase 13; payment
-            checkout, coupons, and payouts are delivered in Phase 14.
-          </li>
-          <li>
-            Your creator role runs concurrently on your Universal Account without
-            merging or exposing your personal learner records.
-          </li>
-        </ul>
-      </Collapsible>
+        <Select
+          label="Owned listing"
+          name="grantListingId"
+          options={listingSelectOptions}
+          value={grantListingId}
+          onChange={(event) => setGrantListingId(event.target.value)}
+        />
+        <Select
+          label="Grant mode"
+          name="grantMode"
+          options={GRANT_MODE_OPTIONS}
+          value={grantMode}
+          onChange={(event) =>
+            setGrantMode(
+              event.target.value as 'creator_invite' | 'creator_complimentary',
+            )
+          }
+        />
+        <Input
+          label="Target learner account ID"
+          name="grantTargetUserId"
+          placeholder="e.g. user-learner-42"
+          value={targetUserIdInput}
+          onChange={(event) => setTargetUserIdInput(event.target.value)}
+        />
+        <Input
+          label="Optional expiration (ISO-8601 UTC)"
+          name="grantExpiresAt"
+          placeholder="e.g. 2027-06-30T23:59:59.000Z"
+          value={expiresAtInput}
+          onChange={(event) => setExpiresAtInput(event.target.value)}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }

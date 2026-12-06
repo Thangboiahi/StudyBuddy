@@ -20,6 +20,7 @@ import {
   getActiveInstitutionRepository,
   listInstitutionsForUser,
 } from '@/server/institutions/institution-service';
+import { getRuntimePersistenceMode } from '@/server/config/env';
 import {
   getActivePlatformOpsRepository,
   getEffectiveDataResidencyPolicy,
@@ -158,6 +159,7 @@ export default async function PlatformOpsPage() {
       <PlatformOpsWorkspaceView
         userId={actorUserId}
         isOperator={operator}
+        runtimeMode={getRuntimePersistenceMode()}
         institutions={institutions}
         initialHealthProbe={initialHealthProbe}
         initialResidencyPolicy={initialResidencyPolicy}

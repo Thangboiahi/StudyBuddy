@@ -25,11 +25,11 @@ export function WorkspacePageHeader({
   return (
     <header
       className={cn(
-        'flex flex-col gap-4 border-b border-[var(--color-divider)] pb-5 sm:flex-row sm:items-end sm:justify-between',
+        'flex flex-col gap-4 border-b border-[var(--color-divider)] pb-5 xl:flex-row xl:items-end xl:justify-between',
         className,
       )}
     >
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-1.5">
         {groupLabel || badges ? (
           <div className="flex flex-wrap items-center gap-2">
             {groupLabel ? (
@@ -53,7 +53,7 @@ export function WorkspacePageHeader({
       </div>
 
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-[54%] xl:justify-end">
           {actions}
         </div>
       ) : null}

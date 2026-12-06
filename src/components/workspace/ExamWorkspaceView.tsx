@@ -5,9 +5,12 @@ import {
   AlertTriangle,
   Bookmark,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Flag,
   HelpCircle,
+  LayoutGrid,
   Lock,
   Play,
   RefreshCw,
@@ -16,14 +19,17 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Collapsible,
   Input,
+  MetricStatTile,
   Select,
   Textarea,
   useToast,
 } from '@/components/ui';
+import { WorkspacePageHeader } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 import {
   CLIENT_ATTEMPT_MODE_LABELS,
@@ -192,6 +198,7 @@ export function ExamWorkspaceView({
     string | null
   >(null);
   const [isCheckingFeedback, setIsCheckingFeedback] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [isSubmittingAttempt, setIsSubmittingAttempt] = useState(false);
 
@@ -746,8 +753,103 @@ export function ExamWorkspaceView({
         ).length
     : 0;
 
+  const inProgressAttemptsCount = attempts.filter(
+    (att) => att.status === 'in_progress' || att.status === 'waiting_lobby',
+  ).length;
+  const submittedAttemptsCount = attempts.filter(
+    (att) =>
+      att.status === 'submitted' || att.status === 'auto_submitted_expired',
+  ).length;
+
+  const hasDirectoryFilters =
+    testSearchQuery.trim().length > 0 ||
+    modeFilter !== 'all' ||
+    statusFilter !== 'all';
+
+  const activeSectionQuestions = activeSectionPreview?.questions ?? [];
+  const activeQuestionIndex = activeQuestionPreview
+    ? activeSectionQuestions.findIndex(
+        (q) => q.snapshotId === activeQuestionPreview.snapshotId,
+      )
+    : -1;
+  const prevQuestionSnapshotId =
+    activeQuestionIndex > 0
+      ? activeSectionQuestions[activeQuestionIndex - 1]?.snapshotId ?? null
+      : null;
+  const nextQuestionSnapshotId =
+    activeQuestionIndex >= 0 &&
+    activeQuestionIndex < activeSectionQuestions.length - 1
+      ? activeSectionQuestions[activeQuestionIndex + 1]?.snapshotId ?? null
+      : null;
+
+  const activeSectionConfig = activeSectionPreview;
+  const activeQuestionSavedRecord =
+    activeView && activeQuestionPreview
+      ? activeView.answersByQuestionSnapshotId[activeQuestionPreview.snapshotId]
+      : undefined;
+  const hasUnsavedCurrentDraft = Boolean(
+    activeQuestionPreview &&
+      hasAnswerContent(currentQuestionDraft) &&
+      JSON.stringify(currentQuestionDraft) !==
+        JSON.stringify(activeQuestionSavedRecord?.value ?? {}),
+  );
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="Assessments & Mastery"
+        title="Examinations, Timed Lobby & Practice Runner"
+        subtitle="Bind attempts to immutable published snapshots with server-authoritative timers. Official Examination mode keeps keys sealed until release; Practice and Revision offer on-demand feedback without impacting first-attempt rankings."
+        badges={
+          <>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
+              Account: {userId}
+              {activeTenantId ? ` · Tenant: ${activeTenantId}` : ' · Personal'}
+            </span>
+          </>
+        }
+        actions={
+          <Button
+            size="sm"
+            variant="secondary"
+            isLoading={isRefreshingAttempts}
+            loadingLabel="Refreshing..."
+            onClick={() => void handleRefreshAttempts()}
+          >
+            <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Refresh Attempts</span>
+          </Button>
+        }
+      />
+
+      {/* Crisp KPI Strip */}
+      <section
+        aria-label="Examination and practice summary"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+      >
+        <MetricStatTile
+          label="Available Tests"
+          value={publishedTests.length}
+          caption="Immutable published snapshots ready for lobby entry"
+          icon={<WorkspaceIcon id="timer" />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="In-Progress Attempts"
+          value={inProgressAttemptsCount}
+          caption="Active timed exams or waiting lobby sessions"
+          icon={<WorkspaceIcon id="history" />}
+          tone="warning"
+        />
+        <MetricStatTile
+          label="Submitted Attempts"
+          value={submittedAttemptsCount}
+          caption="Finalized attempts locked against snapshot versions"
+          icon={<WorkspaceIcon id="award" />}
+          tone="success"
+        />
+      </section>
+
       {isOffline ? (
         <StateSurface
           compact
@@ -767,7 +869,7 @@ export function ExamWorkspaceView({
       {workspaceError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4 text-sm text-[var(--color-danger-ink)]"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle
@@ -795,75 +897,15 @@ export function ExamWorkspaceView({
         </div>
       ) : null}
 
-      <section
-        aria-labelledby="exam-workspace-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span className="font-semibold text-[var(--color-brand-primary-ink)]">
-                Examination Delivery, Practice &amp; Revision Modes
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono">
-                Account: {userId}
-                {activeTenantId ? ` · Tenant: ${activeTenantId}` : ' · Personal Scope'}
-              </span>
-            </div>
-            <h1
-              id="exam-workspace-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              Examinations, Timed Lobby &amp; Practice Runner
-            </h1>
-            <p className="max-w-3xl text-sm text-[var(--color-text-muted)]">
-              Every attempt binds to an immutable{' '}
-              <code className="font-mono text-xs text-[var(--color-text)]">
-                PublishedTestSnapshot
-              </code>
-              . Official{' '}
-              <strong className="font-semibold text-[var(--color-text)]">
-                Examination Mode
-              </strong>{' '}
-              enforces waiting lobby countdowns, server-authoritative deadlines,
-              and withholds answer keys until release.{' '}
-              <strong className="font-semibold text-[var(--color-text)]">
-                Practice
-              </strong>{' '}
-              and{' '}
-              <strong className="font-semibold text-[var(--color-text)]">
-                Revision
-              </strong>{' '}
-              modes provide on-demand explanations without affecting official
-              first-attempt rankings.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshingAttempts}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshAttempts()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh Attempts</span>
-            </Button>
-          </div>
-        </div>
-      </section>
-
       {activeView ? (
         <section
           aria-labelledby="active-attempt-runner-heading"
-          className="space-y-5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
+          className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-6"
         >
           {runnerError ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3.5 text-xs text-[var(--color-danger-ink)]"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3.5 text-xs text-[var(--color-danger-ink)]"
             >
               <div className="flex items-start gap-2">
                 <AlertTriangle
@@ -907,7 +949,7 @@ export function ExamWorkspaceView({
           ) : null}
 
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-divider)] pb-4">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
                   {CLIENT_ATTEMPT_MODE_LABELS[activeView.attempt.mode]}
@@ -948,6 +990,82 @@ export function ExamWorkspaceView({
                 }
               </p>
             </div>
+          </div>
+
+          {/* Compact Sticky Exam Status Bar */}
+          <div
+            role="region"
+            aria-label="Server-authoritative timer status"
+            className="sticky top-[calc(var(--header-height)+var(--sb-demo-bar-height,0px))] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-3 shadow-[var(--shadow-sm)]"
+          >
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="flex items-center gap-2">
+                <Clock
+                  className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-[11px] font-medium text-[var(--color-text-muted)]">
+                    Overall Remaining (Server Clock)
+                  </p>
+                  <p className="font-mono text-sm font-bold text-[var(--color-text)] tabular-nums sm:text-base">
+                    {activeView.attempt.status === 'waiting_lobby'
+                      ? `Lobby Countdown: ${formatSecondsToClock(activeView.timer.lobbyRemainingSeconds)}`
+                      : formatSecondsToClock(
+                          activeView.timer.overallRemainingSeconds,
+                        )}
+                  </p>
+                </div>
+              </div>
+
+              {activeView.timer.activeSectionRemainingSeconds !== null ? (
+                <div className="border-l border-[var(--color-divider)] pl-3 sm:pl-4">
+                  <p className="text-[11px] font-medium text-[var(--color-text-muted)]">
+                    Active Section Timer
+                  </p>
+                  <p className="font-mono text-sm font-bold text-[var(--color-brand-secondary-ink)] tabular-nums sm:text-base">
+                    {formatSecondsToClock(
+                      activeView.timer.activeSectionRemainingSeconds,
+                    )}
+                  </p>
+                </div>
+              ) : null}
+
+              {activeSectionConfig ? (
+                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-text)]">
+                  {activeSectionConfig.lockOnExit ||
+                  !activeSectionConfig.allowRevisit ? (
+                    <Lock
+                      className="h-3.5 w-3.5 text-[var(--color-warning-ink)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span>{activeSectionConfig.title}</span>
+                </span>
+              ) : null}
+
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium',
+                  hasUnsavedCurrentDraft
+                    ? 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]',
+                )}
+              >
+                {hasUnsavedCurrentDraft
+                  ? 'Unsaved local draft'
+                  : activeQuestionSavedRecord
+                    ? `Synced rev #${activeQuestionSavedRecord.saveRevision}`
+                    : 'Synced'}
+              </span>
+
+              {activeView.timer.inGraceWindow ? (
+                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-warning-ink)]">
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Grace Window Active — Submit Immediately</span>
+                </span>
+              ) : null}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -960,64 +1078,27 @@ export function ExamWorkspaceView({
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Sync Server Clock</span>
               </Button>
+              {activeView.attempt.status === 'in_progress' ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setShowSubmitConfirm(true)}
+                >
+                  <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Submit Exam</span>
+                </Button>
+              ) : null}
             </div>
           </div>
 
-          {/* Server-Authoritative Timer Bar */}
-          <div
-            role="region"
-            aria-label="Server-authoritative timer status"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-          >
-            <div className="flex flex-wrap items-center gap-4">
-              <div>
-                <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                  Overall Remaining (Server Clock)
-                </p>
-                <p className="font-mono text-base font-semibold text-[var(--color-text)] tabular-nums">
-                  {activeView.attempt.status === 'waiting_lobby'
-                    ? `Lobby Countdown: ${formatSecondsToClock(activeView.timer.lobbyRemainingSeconds)}`
-                    : formatSecondsToClock(
-                        activeView.timer.overallRemainingSeconds,
-                      )}
-                </p>
-              </div>
-
-              {activeView.timer.activeSectionRemainingSeconds !== null ? (
-                <div className="border-l border-[var(--color-divider)] pl-4">
-                  <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                    Active Section Timer
-                  </p>
-                  <p className="font-mono text-base font-semibold text-[var(--color-brand-secondary-ink)] tabular-nums">
-                    {formatSecondsToClock(
-                      activeView.timer.activeSectionRemainingSeconds,
-                    )}
-                  </p>
-                </div>
-              ) : null}
-
-              {activeView.timer.inGraceWindow ? (
-                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-warning-ink)]">
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Grace Window Active — Submit Immediately</span>
-                </span>
-              ) : null}
-            </div>
-
-            <div className="text-right text-xs text-[var(--color-text-muted)]">
-              <p className="font-semibold text-[var(--color-text)]">
-                Server clock is authoritative ({activeView.timer.serverNowIso})
-              </p>
-              <p>
-                Client disconnects or page reloads never silently extend
-                deadlines.
-              </p>
-            </div>
-          </div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Server clock is authoritative ({activeView.timer.serverNowIso}).
+            Client disconnects or page reloads never silently extend deadlines.
+          </p>
 
           {/* WAITING LOBBY STATE */}
           {activeView.attempt.status === 'waiting_lobby' ? (
-            <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+            <div className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1027,13 +1108,13 @@ export function ExamWorkspaceView({
                   {activeView.candidatePreview.waitingLobbyMessage ||
                     'Review instructions carefully before starting your attempt.'}
                 </h3>
-                <p className="text-sm leading-6 text-[var(--color-text-muted)]">
+                <p className="max-w-3xl text-sm leading-6 text-[var(--color-text-muted)]">
                   {activeView.candidatePreview.instructions ||
                     'Once started, the server records your official deadline and activates Section 1.'}
                 </p>
               </div>
 
-              <dl className="grid gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs sm:grid-cols-4">
+              <dl className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <dt className="text-[var(--color-text-muted)]">
                     Lobby Countdown Remaining
@@ -1075,6 +1156,43 @@ export function ExamWorkspaceView({
                 </div>
               </dl>
 
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[var(--color-text)]">
+                  Section Breakdown
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {activeView.candidatePreview.sections.map((sec) => (
+                    <div
+                      key={sec.id}
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium text-[var(--color-text)]">
+                        {sec.order}. {sec.title}
+                      </span>
+                      <span className="font-mono text-[var(--color-text-muted)] tabular-nums">
+                        {sec.questions.length} Qs
+                        {sec.timeLimitMinutes ? ` · ${sec.timeLimitMinutes}m` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                role="note"
+                className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text-muted)]"
+              >
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  Pre-release protection active: answer keys, scoring rubrics,
+                  and post-exam explanations remain withheld until authorized
+                  release.
+                </span>
+              </div>
+
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   variant="primary"
@@ -1105,7 +1223,7 @@ export function ExamWorkspaceView({
           activeView.attempt.status === 'auto_submitted_expired' ? (
             <div
               role="status"
-              className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+              className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <CheckCircle2
@@ -1146,7 +1264,7 @@ export function ExamWorkspaceView({
             <div className="space-y-5">
               {/* Section Switcher */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wide text-[var(--color-text-muted)] uppercase">
+                <p className="text-xs font-semibold text-[var(--color-text-muted)]">
                   Sections &amp; Navigation Rules
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1176,7 +1294,7 @@ export function ExamWorkspaceView({
                             : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:bg-[var(--color-surface)]',
                         )}
                       >
-                        {isLocked ? (
+                        {isLocked || sec.lockOnExit || !sec.allowRevisit ? (
                           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         ) : null}
                         <span>
@@ -1197,449 +1315,531 @@ export function ExamWorkspaceView({
               </div>
 
               {activeSectionPreview ? (
-                <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
-                  {/* Question Palette */}
-                  <aside
-                    aria-label="Section question palette"
-                    className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
-                  >
-                    <div className="space-y-0.5">
-                      <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                        {activeSectionPreview.title}
-                      </h3>
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        {activeSectionPreview.questions.length} items ·{' '}
-                        {answeredCount} answered overall
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
-                      {activeSectionPreview.questions.map((q, index) => {
-                        const savedRec =
-                          activeView.answersByQuestionSnapshotId[q.snapshotId];
-                        const draftVal =
-                          draftAnswersByQuestionId[q.snapshotId] ??
-                          savedRec?.value;
-                        const isAnswered = hasAnswerContent(draftVal);
-                        const isFlagged = Boolean(draftVal?.flaggedForReview);
-                        const isBookmarked = Boolean(draftVal?.bookmarked);
-                        const isCurrent =
-                          activeQuestionPreview?.snapshotId === q.snapshotId;
-
-                        return (
-                          <button
-                            key={q.snapshotId}
-                            type="button"
-                            onClick={() =>
-                              setActiveQuestionSnapshotId(q.snapshotId)
-                            }
-                            aria-current={isCurrent ? 'step' : undefined}
-                            className={cn(
-                              'flex min-h-11 flex-col items-start justify-between rounded-[var(--radius-md)] border p-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                              isCurrent
-                                ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]',
-                            )}
-                          >
-                            <span className="font-mono font-semibold">
-                              Q{index + 1} {q.mandatory ? '*' : ''}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  {/* Active Question Canvas (8 cols on desktop) */}
+                  <div className="space-y-4 lg:col-span-8">
+                    {activeQuestionPreview ? (
+                      <div className="space-y-5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-divider)] pb-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+                              Q{activeQuestionIndex + 1} / {activeSectionQuestions.length}
                             </span>
-                            <span className="text-[11px] text-[var(--color-text-muted)]">
-                              {isAnswered ? '[Answered]' : '[Blank]'}
-                              {isFlagged ? ' [Flag]' : ''}
-                              {isBookmarked ? ' [Save]' : ''}
+                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-text)]">
+                              {activeQuestionPreview.questionType}
                             </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </aside>
-
-                  {/* Active Question Card */}
-                  {activeQuestionPreview ? (
-                    <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-divider)] pb-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-text)]">
-                            {activeQuestionPreview.questionType}
-                          </span>
-                          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
-                            +{activeQuestionPreview.marks} marks / -
-                            {activeQuestionPreview.negativeMarks} neg
-                          </span>
-                          {activeQuestionPreview.mandatory ? (
-                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning-ink)]">
-                              Mandatory
+                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
+                              +{activeQuestionPreview.marks} marks / -
+                              {activeQuestionPreview.negativeMarks} neg
                             </span>
-                          ) : null}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant={
-                              currentQuestionDraft.flaggedForReview
-                                ? 'primary'
-                                : 'secondary'
-                            }
-                            aria-pressed={Boolean(
-                              currentQuestionDraft.flaggedForReview,
-                            )}
-                            disabled={
-                              activeView.attempt.status !== 'in_progress'
-                            }
-                            onClick={() =>
-                              updateCurrentQuestionDraft({
-                                flaggedForReview:
-                                  !currentQuestionDraft.flaggedForReview,
-                              })
-                            }
-                          >
-                            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {currentQuestionDraft.flaggedForReview
-                                ? 'Flagged for Review'
-                                : 'Flag for Review'}
-                            </span>
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant={
-                              currentQuestionDraft.bookmarked
-                                ? 'primary'
-                                : 'secondary'
-                            }
-                            aria-pressed={Boolean(
-                              currentQuestionDraft.bookmarked,
-                            )}
-                            disabled={
-                              activeView.attempt.status !== 'in_progress'
-                            }
-                            onClick={() =>
-                              updateCurrentQuestionDraft({
-                                bookmarked: !currentQuestionDraft.bookmarked,
-                              })
-                            }
-                          >
-                            <Bookmark
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {currentQuestionDraft.bookmarked
-                                ? 'Bookmarked'
-                                : 'Bookmark'}
-                            </span>
-                          </Button>
-                        </div>
-                      </div>
-
-                      {activeQuestionPreview.passageText ? (
-                        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs leading-6 text-[var(--color-text)]">
-                          <p className="mb-1 font-semibold text-[var(--color-text-muted)] uppercase">
-                            Case / Passage Context
-                          </p>
-                          <p>{activeQuestionPreview.passageText}</p>
-                        </div>
-                      ) : null}
-
-                      <div className="space-y-2">
-                        <p className="text-base font-medium leading-7 text-[var(--color-text)]">
-                          {activeQuestionPreview.stemRichText}
-                        </p>
-                      </div>
-
-                      {/* Response Input Controls */}
-                      {activeQuestionPreview.options.length > 0 ? (
-                        <fieldset
-                          disabled={activeView.attempt.status !== 'in_progress'}
-                          className="space-y-2.5"
-                        >
-                          <legend className="text-xs font-semibold text-[var(--color-text-muted)]">
-                            {activeQuestionPreview.questionType ===
-                            'multiple_choice_mcq'
-                              ? 'Select all options that apply:'
-                              : 'Select one option:'}
-                          </legend>
-                          {activeQuestionPreview.options.map((opt) => {
-                            const selectedIds =
-                              currentQuestionDraft.selectedOptionIds ?? [];
-                            const isSelected = selectedIds.includes(opt.id);
-                            const isMulti =
-                              activeQuestionPreview.questionType ===
-                              'multiple_choice_mcq';
-
-                            return (
-                              <label
-                                key={opt.id}
-                                className={cn(
-                                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-3 text-sm transition-colors',
-                                  isSelected
-                                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                                    : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:bg-[var(--color-surface)]',
-                                )}
-                              >
-                                <input
-                                  type={isMulti ? 'checkbox' : 'radio'}
-                                  name={`question-${activeQuestionPreview.snapshotId}`}
-                                  checked={isSelected}
-                                  onChange={() => {
-                                    if (isMulti) {
-                                      const nextIds = isSelected
-                                        ? selectedIds.filter(
-                                            (id) => id !== opt.id,
-                                          )
-                                        : [...selectedIds, opt.id];
-                                      updateCurrentQuestionDraft({
-                                        selectedOptionIds: nextIds,
-                                      });
-                                    } else {
-                                      updateCurrentQuestionDraft({
-                                        selectedOptionIds: [opt.id],
-                                      });
-                                    }
-                                  }}
-                                  className="h-4 w-4 accent-[var(--color-brand-primary)]"
-                                />
-                                <span className="font-mono text-xs font-bold">
-                                  {opt.label}.
-                                </span>
-                                <span className="flex-1">{opt.text}</span>
-                              </label>
-                            );
-                          })}
-                        </fieldset>
-                      ) : activeQuestionPreview.questionType === 'numerical' ? (
-                        <Input
-                          label="Numerical response"
-                          type="number"
-                          step="any"
-                          disabled={activeView.attempt.status !== 'in_progress'}
-                          value={
-                            typeof currentQuestionDraft.numericAnswer ===
-                            'number'
-                              ? String(currentQuestionDraft.numericAnswer)
-                              : ''
-                          }
-                          onChange={(event) => {
-                            const raw = event.target.value.trim();
-                            if (raw.length === 0) {
-                              updateCurrentQuestionDraft({
-                                numericAnswer: null,
-                              });
-                              return;
-                            }
-                            const parsed = Number.parseFloat(raw);
-                            if (Number.isFinite(parsed)) {
-                              updateCurrentQuestionDraft({
-                                numericAnswer: parsed,
-                              });
-                            }
-                          }}
-                          placeholder="Enter numeric value..."
-                        />
-                      ) : (
-                        <Textarea
-                          label="Written / Descriptive response"
-                          rows={5}
-                          disabled={activeView.attempt.status !== 'in_progress'}
-                          value={currentQuestionDraft.textAnswer ?? ''}
-                          onChange={(event) =>
-                            updateCurrentQuestionDraft({
-                              textAnswer: event.target.value,
-                            })
-                          }
-                          placeholder="Write your derivation, explanation, or short answer here..."
-                        />
-                      )}
-
-                      {/* Save Answer & Practice Feedback Bar */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-divider)] pt-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {activeView.attempt.status === 'in_progress' ? (
-                            <Button
-                              variant="primary"
-                              isLoading={isSavingAnswer}
-                              loadingLabel="Saving answer..."
-                              onClick={() => void handleSaveAnswer()}
-                            >
-                              <span>Save Answer</span>
-                            </Button>
-                          ) : null}
-
-                          {activeView.attempt.mode === 'practice' ||
-                          activeView.attempt.mode === 'revision' ? (
-                            <Button
-                              variant="secondary"
-                              isLoading={isCheckingFeedback}
-                              loadingLabel="Checking..."
-                              onClick={() =>
-                                void handleCheckPracticeFeedback()
-                              }
-                            >
-                              <Sparkles
-                                className="h-4 w-4 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>Check Answer &amp; Explanation</span>
-                            </Button>
-                          ) : null}
-                        </div>
-
-                        <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                          {activeView.answersByQuestionSnapshotId[
-                            activeQuestionPreview.snapshotId
-                          ]
-                            ? `Saved revision #${activeView.answersByQuestionSnapshotId[activeQuestionPreview.snapshotId]?.saveRevision}`
-                            : 'Not yet saved to server'}
-                        </span>
-                      </div>
-
-                      {/* Mode-Specific Feedback vs Examination Protection Notice */}
-                      {activeView.attempt.mode === 'examination' ? (
-                        <div
-                          role="note"
-                          className="flex items-start gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]"
-                        >
-                          <ShieldCheck
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            <strong className="font-semibold text-[var(--color-text)]">
-                              Examination Mode Protection:
-                            </strong>{' '}
-                            Answer keys, rubrics, and explanations are strictly
-                            withheld on the server during official examination
-                            attempts and before result release.
-                          </span>
-                        </div>
-                      ) : practiceFeedbackByQuestionId[
-                          activeQuestionPreview.snapshotId
-                        ] ? (
-                        <div
-                          role="region"
-                          aria-label="Immediate practice and revision feedback"
-                          className="space-y-2 rounded-lg border border-[var(--color-brand-secondary)] bg-[var(--color-brand-secondary-subtle)] p-4 text-xs text-[var(--color-brand-secondary-ink)]"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold">
-                              {practiceFeedbackByQuestionId[
-                                activeQuestionPreview.snapshotId
-                              ]?.isCorrect === true
-                                ? 'Result: Correct Response'
-                                : practiceFeedbackByQuestionId[
-                                      activeQuestionPreview.snapshotId
-                                    ]?.isCorrect === false
-                                  ? 'Result: Needs Review'
-                                  : 'Reference Rubric & Guided Solution'}
-                            </span>
-                            {practiceFeedbackByQuestionId[
-                              activeQuestionPreview.snapshotId
-                            ]?.sourceAttribution ? (
-                              <span className="font-mono">
-                                Source:{' '}
-                                {
-                                  practiceFeedbackByQuestionId[
-                                    activeQuestionPreview.snapshotId
-                                  ]?.sourceAttribution
-                                }
+                            {activeQuestionPreview.mandatory ? (
+                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning-ink)]">
+                                Mandatory
                               </span>
                             ) : null}
                           </div>
-                          {practiceFeedbackByQuestionId[
-                            activeQuestionPreview.snapshotId
-                          ]!.acceptedAnswers.length > 0 ? (
-                            <p className="font-mono">
-                              Accepted Answer Key:{' '}
-                              {practiceFeedbackByQuestionId[
-                                activeQuestionPreview.snapshotId
-                              ]!.acceptedAnswers.join(' | ')}
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant={
+                                currentQuestionDraft.flaggedForReview
+                                  ? 'primary'
+                                  : 'secondary'
+                              }
+                              aria-pressed={Boolean(
+                                currentQuestionDraft.flaggedForReview,
+                              )}
+                              disabled={
+                                activeView.attempt.status !== 'in_progress'
+                              }
+                              onClick={() =>
+                                updateCurrentQuestionDraft({
+                                  flaggedForReview:
+                                    !currentQuestionDraft.flaggedForReview,
+                                })
+                              }
+                            >
+                              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {currentQuestionDraft.flaggedForReview
+                                  ? 'Flagged for Review'
+                                  : 'Flag for Review'}
+                              </span>
+                            </Button>
+
+                            <Button
+                              size="sm"
+                              variant={
+                                currentQuestionDraft.bookmarked
+                                  ? 'primary'
+                                  : 'secondary'
+                              }
+                              aria-pressed={Boolean(
+                                currentQuestionDraft.bookmarked,
+                              )}
+                              disabled={
+                                activeView.attempt.status !== 'in_progress'
+                              }
+                              onClick={() =>
+                                updateCurrentQuestionDraft({
+                                  bookmarked: !currentQuestionDraft.bookmarked,
+                                })
+                              }
+                            >
+                              <Bookmark
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {currentQuestionDraft.bookmarked
+                                  ? 'Bookmarked'
+                                  : 'Bookmark'}
+                              </span>
+                            </Button>
+                          </div>
+                        </div>
+
+                        {activeQuestionPreview.passageText ? (
+                          <div className="max-w-3xl rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-sm leading-6 text-[var(--color-text)]">
+                            <p className="mb-1 text-xs font-semibold text-[var(--color-text-muted)]">
+                              Case / Passage Context
                             </p>
-                          ) : null}
-                          <p className="leading-5">
-                            {
-                              practiceFeedbackByQuestionId[
-                                activeQuestionPreview.snapshotId
-                              ]?.explanation
-                            }
+                            <p>{activeQuestionPreview.passageText}</p>
+                          </div>
+                        ) : null}
+
+                        <div className="max-w-3xl space-y-2">
+                          <p className="text-base font-medium leading-7 text-[var(--color-text)]">
+                            {activeQuestionPreview.stemRichText}
                           </p>
                         </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
 
-              {/* Confirmation-Gated Submission Panel */}
-              {activeView.attempt.status === 'in_progress' ? (
-                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-                  {!showSubmitConfirm ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-xs text-[var(--color-text-muted)]">
-                        <p className="font-semibold text-[var(--color-text)]">
-                          Ready to finalize your attempt?
-                        </p>
-                        <p>
-                          Answered {answeredCount} of{' '}
-                          {activeView.candidatePreview.totalQuestions} questions
-                          ({mandatoryUnansweredCount} mandatory unanswered).
-                        </p>
+                        {/* Response Input Controls */}
+                        {activeQuestionPreview.options.length > 0 ? (
+                          <fieldset
+                            disabled={activeView.attempt.status !== 'in_progress'}
+                            className="max-w-3xl space-y-2.5"
+                          >
+                            <legend className="text-xs font-semibold text-[var(--color-text-muted)]">
+                              {activeQuestionPreview.questionType ===
+                              'multiple_choice_mcq'
+                                ? 'Select all options that apply:'
+                                : 'Select one option:'}
+                            </legend>
+                            {activeQuestionPreview.options.map((opt) => {
+                              const selectedIds =
+                                currentQuestionDraft.selectedOptionIds ?? [];
+                              const isSelected = selectedIds.includes(opt.id);
+                              const isMulti =
+                                activeQuestionPreview.questionType ===
+                                'multiple_choice_mcq';
+
+                              return (
+                                <label
+                                  key={opt.id}
+                                  className={cn(
+                                    'flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-3.5 text-sm transition-colors',
+                                    isSelected
+                                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:bg-[var(--color-surface)]',
+                                  )}
+                                >
+                                  <input
+                                    type={isMulti ? 'checkbox' : 'radio'}
+                                    name={`question-${activeQuestionPreview.snapshotId}`}
+                                    checked={isSelected}
+                                    onChange={() => {
+                                      if (isMulti) {
+                                        const nextIds = isSelected
+                                          ? selectedIds.filter(
+                                              (id) => id !== opt.id,
+                                            )
+                                          : [...selectedIds, opt.id];
+                                        updateCurrentQuestionDraft({
+                                          selectedOptionIds: nextIds,
+                                        });
+                                      } else {
+                                        updateCurrentQuestionDraft({
+                                          selectedOptionIds: [opt.id],
+                                        });
+                                      }
+                                    }}
+                                    className="h-4 w-4 accent-[var(--color-brand-primary)]"
+                                  />
+                                  <span className="font-mono text-xs font-bold">
+                                    {opt.label}.
+                                  </span>
+                                  <span className="flex-1">{opt.text}</span>
+                                </label>
+                              );
+                            })}
+                          </fieldset>
+                        ) : activeQuestionPreview.questionType === 'numerical' ? (
+                          <div className="max-w-sm">
+                            <Input
+                              label="Numerical response"
+                              type="number"
+                              step="any"
+                              disabled={activeView.attempt.status !== 'in_progress'}
+                              value={
+                                typeof currentQuestionDraft.numericAnswer ===
+                                'number'
+                                  ? String(currentQuestionDraft.numericAnswer)
+                                  : ''
+                              }
+                              onChange={(event) => {
+                                const raw = event.target.value.trim();
+                                if (raw.length === 0) {
+                                  updateCurrentQuestionDraft({
+                                    numericAnswer: null,
+                                  });
+                                  return;
+                                }
+                                const parsed = Number.parseFloat(raw);
+                                if (Number.isFinite(parsed)) {
+                                  updateCurrentQuestionDraft({
+                                    numericAnswer: parsed,
+                                  });
+                                }
+                              }}
+                              placeholder="Enter numeric value..."
+                            />
+                          </div>
+                        ) : (
+                          <div className="max-w-3xl">
+                            <Textarea
+                              label="Written / Descriptive response"
+                              rows={5}
+                              disabled={activeView.attempt.status !== 'in_progress'}
+                              value={currentQuestionDraft.textAnswer ?? ''}
+                              onChange={(event) =>
+                                updateCurrentQuestionDraft({
+                                  textAnswer: event.target.value,
+                                })
+                              }
+                              placeholder="Write your derivation, explanation, or short answer here..."
+                            />
+                          </div>
+                        )}
+
+                        {/* Save Answer, Prev/Next & Practice Feedback Bar */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-divider)] pt-4">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={!prevQuestionSnapshotId}
+                              onClick={() => {
+                                if (prevQuestionSnapshotId) {
+                                  setActiveQuestionSnapshotId(
+                                    prevQuestionSnapshotId,
+                                  );
+                                }
+                              }}
+                            >
+                              <ChevronLeft
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>Previous</span>
+                            </Button>
+
+                            {activeView.attempt.status === 'in_progress' ? (
+                              <Button
+                                variant="primary"
+                                isLoading={isSavingAnswer}
+                                loadingLabel="Saving answer..."
+                                onClick={() => void handleSaveAnswer()}
+                              >
+                                <span>Save Answer</span>
+                              </Button>
+                            ) : null}
+
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={!nextQuestionSnapshotId}
+                              onClick={() => {
+                                if (nextQuestionSnapshotId) {
+                                  setActiveQuestionSnapshotId(
+                                    nextQuestionSnapshotId,
+                                  );
+                                }
+                              }}
+                            >
+                              <span>Next</span>
+                              <ChevronRight
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                            </Button>
+
+                            {activeView.attempt.mode === 'practice' ||
+                            activeView.attempt.mode === 'revision' ? (
+                              <Button
+                                variant="secondary"
+                                isLoading={isCheckingFeedback}
+                                loadingLabel="Checking..."
+                                onClick={() =>
+                                  void handleCheckPracticeFeedback()
+                                }
+                              >
+                                <Sparkles
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>Check Answer &amp; Explanation</span>
+                              </Button>
+                            ) : null}
+                          </div>
+
+                          <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                            {activeView.answersByQuestionSnapshotId[
+                              activeQuestionPreview.snapshotId
+                            ]
+                              ? `Saved revision #${activeView.answersByQuestionSnapshotId[activeQuestionPreview.snapshotId]?.saveRevision}`
+                              : 'Not yet saved to server'}
+                          </span>
+                        </div>
+
+                        {/* Mode-Specific Feedback vs Examination Protection Notice */}
+                        {activeView.attempt.mode === 'examination' ? (
+                          <div
+                            role="note"
+                            className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]"
+                          >
+                            <ShieldCheck
+                              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              <strong className="font-semibold text-[var(--color-text)]">
+                                Examination Mode Protection:
+                              </strong>{' '}
+                              Answer keys, rubrics, and explanations are strictly
+                              withheld on the server during official examination
+                              attempts and before result release.
+                            </span>
+                          </div>
+                        ) : practiceFeedbackByQuestionId[
+                            activeQuestionPreview.snapshotId
+                          ] ? (
+                          <div
+                            role="region"
+                            aria-label="Immediate practice and revision feedback"
+                            className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-brand-secondary)] bg-[var(--color-brand-secondary-subtle)] p-4 text-xs text-[var(--color-brand-secondary-ink)]"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold">
+                                {practiceFeedbackByQuestionId[
+                                  activeQuestionPreview.snapshotId
+                                ]?.isCorrect === true
+                                  ? 'Result: Correct Response'
+                                  : practiceFeedbackByQuestionId[
+                                        activeQuestionPreview.snapshotId
+                                      ]?.isCorrect === false
+                                    ? 'Result: Needs Review'
+                                    : 'Reference Rubric & Guided Solution'}
+                              </span>
+                              {practiceFeedbackByQuestionId[
+                                activeQuestionPreview.snapshotId
+                              ]?.sourceAttribution ? (
+                                <span className="font-mono">
+                                  Source:{' '}
+                                  {
+                                    practiceFeedbackByQuestionId[
+                                      activeQuestionPreview.snapshotId
+                                    ]?.sourceAttribution
+                                  }
+                                </span>
+                              ) : null}
+                            </div>
+                            {practiceFeedbackByQuestionId[
+                              activeQuestionPreview.snapshotId
+                            ]!.acceptedAnswers.length > 0 ? (
+                              <p className="font-mono">
+                                Accepted Answer Key:{' '}
+                                {practiceFeedbackByQuestionId[
+                                  activeQuestionPreview.snapshotId
+                                ]!.acceptedAnswers.join(' | ')}
+                              </p>
+                            ) : null}
+                            <p className="leading-5">
+                              {
+                                practiceFeedbackByQuestionId[
+                                  activeQuestionPreview.snapshotId
+                                ]?.explanation
+                              }
+                            </p>
+                          </div>
+                        ) : null}
                       </div>
+                    ) : null}
+
+                    {/* Confirmation-Gated Submission Panel */}
+                    {activeView.attempt.status === 'in_progress' ? (
+                      <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                        {!showSubmitConfirm ? (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="text-xs text-[var(--color-text-muted)]">
+                              <p className="font-semibold text-[var(--color-text)]">
+                                Ready to finalize your attempt?
+                              </p>
+                              <p>
+                                Answered {answeredCount} of{' '}
+                                {activeView.candidatePreview.totalQuestions}{' '}
+                                questions ({mandatoryUnansweredCount} mandatory
+                                unanswered).
+                              </p>
+                            </div>
+                            <Button
+                              variant="primary"
+                              onClick={() => setShowSubmitConfirm(true)}
+                            >
+                              <Send
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>Prepare to Submit Attempt</span>
+                            </Button>
+                          </div>
+                        ) : (
+                          <div
+                            role="alertdialog"
+                            aria-labelledby="confirm-submit-attempt-heading"
+                            className="space-y-3"
+                          >
+                            <h3
+                              id="confirm-submit-attempt-heading"
+                              className="text-sm font-semibold text-[var(--color-text)]"
+                            >
+                              Confirm Final Attempt Submission
+                            </h3>
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              Submitting locks all sections and records your
+                              official submission timestamp. You have answered{' '}
+                              <strong className="font-semibold text-[var(--color-text)]">
+                                {answeredCount} of{' '}
+                                {activeView.candidatePreview.totalQuestions}
+                              </strong>{' '}
+                              questions ({mandatoryUnansweredCount} mandatory
+                              items currently blank).
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                variant="primary"
+                                isLoading={isSubmittingAttempt}
+                                loadingLabel="Submitting..."
+                                onClick={() => void handleConfirmSubmitAttempt()}
+                              >
+                                <CheckCircle2
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>Confirm &amp; Submit Attempt</span>
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                disabled={isSubmittingAttempt}
+                                onClick={() => setShowSubmitConfirm(false)}
+                              >
+                                Cancel &amp; Keep Working
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Question Navigator Palette (4 cols on desktop, collapsible on mobile) */}
+                  <aside
+                    aria-label="Section question palette"
+                    className="space-y-3 lg:col-span-4"
+                  >
+                    <div className="lg:hidden">
                       <Button
-                        variant="primary"
-                        onClick={() => setShowSubmitConfirm(true)}
+                        type="button"
+                        variant="secondary"
+                        fullWidth
+                        aria-expanded={isPaletteOpen}
+                        onClick={() => setIsPaletteOpen((prev) => !prev)}
                       >
-                        <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>Prepare to Submit Attempt</span>
+                        <LayoutGrid
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {isPaletteOpen
+                            ? `Hide Question Palette (${answeredCount}/${activeView.candidatePreview.totalQuestions} answered)`
+                            : `Question Palette (${answeredCount}/${activeView.candidatePreview.totalQuestions} answered)`}
+                        </span>
                       </Button>
                     </div>
-                  ) : (
+
                     <div
-                      role="alertdialog"
-                      aria-labelledby="confirm-submit-attempt-heading"
-                      className="space-y-3"
+                      className={cn(
+                        'space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4',
+                        isPaletteOpen ? 'block' : 'hidden lg:block',
+                      )}
                     >
-                      <h3
-                        id="confirm-submit-attempt-heading"
-                        className="text-sm font-semibold text-[var(--color-text)]"
-                      >
-                        Confirm Final Attempt Submission
-                      </h3>
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        Submitting locks all sections and records your official
-                        submission timestamp. You have answered{' '}
-                        <strong className="font-semibold text-[var(--color-text)]">
-                          {answeredCount} of{' '}
-                          {activeView.candidatePreview.totalQuestions}
-                        </strong>{' '}
-                        questions ({mandatoryUnansweredCount} mandatory items
-                        currently blank).
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="primary"
-                          isLoading={isSubmittingAttempt}
-                          loadingLabel="Submitting..."
-                          onClick={() => void handleConfirmSubmitAttempt()}
-                        >
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>Confirm &amp; Submit Attempt</span>
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          disabled={isSubmittingAttempt}
-                          onClick={() => setShowSubmitConfirm(false)}
-                        >
-                          Cancel &amp; Keep Working
-                        </Button>
+                      <div className="space-y-0.5">
+                        <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                          {activeSectionPreview.title}
+                        </h3>
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          {activeSectionPreview.questions.length} items ·{' '}
+                          {answeredCount} answered overall
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+                        {activeSectionPreview.questions.map((q, index) => {
+                          const savedRec =
+                            activeView.answersByQuestionSnapshotId[
+                              q.snapshotId
+                            ];
+                          const draftVal =
+                            draftAnswersByQuestionId[q.snapshotId] ??
+                            savedRec?.value;
+                          const isAnswered = hasAnswerContent(draftVal);
+                          const isFlagged = Boolean(draftVal?.flaggedForReview);
+                          const isBookmarked = Boolean(draftVal?.bookmarked);
+                          const isCurrent =
+                            activeQuestionPreview?.snapshotId === q.snapshotId;
+
+                          return (
+                            <button
+                              key={q.snapshotId}
+                              type="button"
+                              onClick={() =>
+                                setActiveQuestionSnapshotId(q.snapshotId)
+                              }
+                              aria-current={isCurrent ? 'step' : undefined}
+                              className={cn(
+                                'flex min-h-11 flex-col items-start justify-between rounded-[var(--radius-md)] border p-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                                isCurrent
+                                  ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                                  : isAnswered
+                                    ? 'border-[var(--color-success)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
+                                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]',
+                              )}
+                            >
+                              <span className="font-mono font-semibold">
+                                Q{index + 1} {q.mandatory ? '*' : ''}
+                              </span>
+                              <span className="text-[11px] text-[var(--color-text-muted)]">
+                                {isAnswered ? '[Answered]' : '[Blank]'}
+                                {isFlagged ? ' [Flag]' : ''}
+                                {isBookmarked ? ' [Save]' : ''}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
-                  )}
+                  </aside>
                 </div>
               ) : null}
             </div>
@@ -1647,12 +1847,71 @@ export function ExamWorkspaceView({
         </section>
       ) : null}
 
+      {/* Single-Row Directory & Attempt Filter Bar */}
+      <section
+        aria-label="Filter examinations and attempts"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <Input
+            label="Search published tests"
+            value={testSearchQuery}
+            onChange={(event) => setTestSearchQuery(event.target.value)}
+            placeholder="Search title or snapshot..."
+          />
+          <Select
+            label="Filter by mode"
+            value={modeFilter}
+            onChange={(event) => setModeFilter(event.target.value)}
+            options={[
+              { value: 'all', label: 'All Modes' },
+              { value: 'examination', label: 'Examination' },
+              { value: 'practice', label: 'Practice' },
+              { value: 'revision', label: 'Revision' },
+            ]}
+          />
+          <Select
+            label="Filter by status"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            options={[
+              { value: 'all', label: 'All Statuses' },
+              { value: 'waiting_lobby', label: 'Waiting Lobby' },
+              { value: 'in_progress', label: 'In Progress' },
+              { value: 'submitted', label: 'Submitted' },
+              {
+                value: 'auto_submitted_expired',
+                label: 'Auto-Submitted (Expired)',
+              },
+            ]}
+          />
+          <div className="flex items-center justify-between gap-2 lg:justify-end">
+            <span className="font-mono text-xs text-[var(--color-text-muted)]">
+              {filteredPublishedTests.length}/{publishedTests.length} tests
+            </span>
+            {hasDirectoryFilters ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setTestSearchQuery('');
+                  setModeFilter('all');
+                  setStatusFilter('all');
+                }}
+              >
+                Reset filters
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
       {/* Accessible Published Tests Catalog */}
       <section
         aria-labelledby="published-tests-catalog-heading"
-        className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
+        className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2
               id="published-tests-catalog-heading"
@@ -1667,22 +1926,10 @@ export function ExamWorkspaceView({
               silently extend deadlines.
             </p>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            {publishedTests.length > 0 ? (
-              <div className="w-60">
-                <Input
-                  label="Filter published tests"
-                  value={testSearchQuery}
-                  onChange={(event) => setTestSearchQuery(event.target.value)}
-                  placeholder="Search title or snapshot..."
-                />
-              </div>
-            ) : null}
-            <span className="font-mono text-xs text-[var(--color-text-muted)]">
-              {filteredPublishedTests.length} of {publishedTests.length}{' '}
-              published snapshots available
-            </span>
-          </div>
+          <span className="font-mono text-xs text-[var(--color-text-muted)]">
+            {filteredPublishedTests.length} of {publishedTests.length}{' '}
+            published snapshots available
+          </span>
         </div>
 
         {publishedTests.length === 0 ? (
@@ -1709,7 +1956,7 @@ export function ExamWorkspaceView({
             secondaryActionHref="/app/tests"
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {filteredPublishedTests.map((summary) => {
               const preview = summary.candidatePreview;
               const selectedMode =
@@ -1718,7 +1965,7 @@ export function ExamWorkspaceView({
               return (
                 <article
                   key={summary.snapshotId}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                  className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5"
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -1742,13 +1989,18 @@ export function ExamWorkspaceView({
                         {preview.description}
                       </p>
                     ) : null}
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Max examination attempts: {preview.maxAttempts} · Lobby
-                      countdown: {preview.preTestCountdownSeconds}s ·{' '}
-                      {preview.officialRankingFirstAttemptOnly
-                        ? '1st attempt governs official ranking'
-                        : 'Multi-attempt ranking'}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                      {preview.officialRankingFirstAttemptOnly ? (
+                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2 py-0.5 font-medium text-[var(--color-success-ink)]">
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          <span>First Eligible Ranking Attempt</span>
+                        </span>
+                      ) : null}
+                      <span>
+                        Max attempts: {preview.maxAttempts} · Lobby:{' '}
+                        {preview.preTestCountdownSeconds}s
+                      </span>
+                    </div>
                   </div>
 
                   <div className="space-y-3 border-t border-[var(--color-divider)] pt-3">
@@ -1800,51 +2052,20 @@ export function ExamWorkspaceView({
       {/* Learner Attempt History & Filter Recovery */}
       <section
         aria-labelledby="attempt-history-heading"
-        className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
+        className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2
-              id="attempt-history-heading"
-              className="text-lg font-semibold text-[var(--color-text)]"
-            >
-              Your Attempt History &amp; Active Sessions
-            </h2>
-            <p className="text-xs text-[var(--color-text-muted)]">
-              First eligible examination attempts are flagged for official
-              rankings; later or practice/revision attempts remain private for
-              personal mastery.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:w-80">
-            <Select
-              label="Filter by mode"
-              value={modeFilter}
-              onChange={(event) => setModeFilter(event.target.value)}
-              options={[
-                { value: 'all', label: 'All Modes' },
-                { value: 'examination', label: 'Examination' },
-                { value: 'practice', label: 'Practice' },
-                { value: 'revision', label: 'Revision' },
-              ]}
-            />
-            <Select
-              label="Filter by status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              options={[
-                { value: 'all', label: 'All Statuses' },
-                { value: 'waiting_lobby', label: 'Waiting Lobby' },
-                { value: 'in_progress', label: 'In Progress' },
-                { value: 'submitted', label: 'Submitted' },
-                {
-                  value: 'auto_submitted_expired',
-                  label: 'Auto-Submitted (Expired)',
-                },
-              ]}
-            />
-          </div>
+        <div>
+          <h2
+            id="attempt-history-heading"
+            className="text-lg font-semibold text-[var(--color-text)]"
+          >
+            Your Attempt History &amp; Active Sessions
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            First eligible examination attempts are flagged for official
+            rankings; later or practice/revision attempts remain private for
+            personal mastery.
+          </p>
         </div>
 
         {attempts.length === 0 ? (
@@ -1871,23 +2092,25 @@ export function ExamWorkspaceView({
             secondaryActionHref="/app/tests"
           />
         ) : (
-          <ul className="divide-y divide-[var(--color-divider)]">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {filteredAttempts.map((att) => (
-              <li
+              <article
                 key={att.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                className="flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
               >
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono font-semibold text-[var(--color-text)]">
                       {att.id}
                     </span>
-                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-medium text-[var(--color-brand-primary-ink)]">
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-medium text-[var(--color-brand-primary-ink)]">
                       {CLIENT_ATTEMPT_MODE_LABELS[att.mode]}
                     </span>
-                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-medium text-[var(--color-text)]">
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-medium text-[var(--color-text)]">
                       {CLIENT_ATTEMPT_STATUS_LABELS[att.status]}
                     </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono text-[var(--color-text-muted)]">
                       Attempt #{att.attemptNumber} · Snapshot v
                       {att.snapshotVersionNumber}
@@ -1904,21 +2127,23 @@ export function ExamWorkspaceView({
                   </p>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => void handleLoadAttemptView(att.id)}
-                >
-                  <span>
-                    {att.status === 'waiting_lobby' ||
-                    att.status === 'in_progress'
-                      ? 'Resume Attempt'
-                      : 'Inspect Attempt'}
-                  </span>
-                </Button>
-              </li>
+                <div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void handleLoadAttemptView(att.id)}
+                  >
+                    <span>
+                      {att.status === 'waiting_lobby' ||
+                      att.status === 'in_progress'
+                        ? 'Resume Attempt'
+                        : 'Inspect Attempt'}
+                    </span>
+                  </Button>
+                </div>
+              </article>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 

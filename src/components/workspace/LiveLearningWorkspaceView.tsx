@@ -26,10 +26,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Collapsible,
   Input,
+  MetricStatTile,
   Modal,
   Select,
   Tabs,
@@ -38,6 +40,10 @@ import {
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 import {
   LIVE_ACCESS_MODEL_LABELS,
@@ -109,12 +115,7 @@ function formatIsoWindow(iso: string): string {
   if (Number.isNaN(ts)) {
     return iso;
   }
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(ts));
+  return `${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 function formatDurationSeconds(seconds: number | null): string {
@@ -411,7 +412,11 @@ export function LiveLearningWorkspaceView({
     useState<LiveAttendanceStatusClient>('attended');
   const [markDurationInput, setMarkDurationInput] = useState('1800');
 
-  // Confirmation modal state for destructive operations
+  // Confirmation modal & progressive disclosure drawer state
+  const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
+  const [attachmentDrawerOpen, setAttachmentDrawerOpen] = useState(false);
+  const [recordingDrawerOpen, setRecordingDrawerOpen] = useState(false);
+  const [markAttendanceDrawerOpen, setMarkAttendanceDrawerOpen] = useState(false);
   const [pendingCancelSession, setPendingCancelSession] =
     useState<LiveSessionSummaryClient | null>(null);
   const [pendingRevokeRecording, setPendingRevokeRecording] =
@@ -747,6 +752,7 @@ export function LiveLearningWorkspaceView({
       setTargetLearnersInput('');
       setLinkedStudyPlanId('');
       setLinkedAssignmentId('');
+      setScheduleDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Live session scheduled',
@@ -858,6 +864,7 @@ export function LiveLearningWorkspaceView({
       setAttachmentTitle('');
       setAttachmentReferenceId('');
       setAttachmentExternalUrl('');
+      setAttachmentDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Attachment added',
@@ -914,6 +921,7 @@ export function LiveLearningWorkspaceView({
       setRecordingTitle('');
       setRecordingUrl('');
       setRecordingDurationInput('');
+      setRecordingDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Recording published',
@@ -1012,6 +1020,7 @@ export function LiveLearningWorkspaceView({
         );
       }
       setMarkLearnerUserId('');
+      setMarkAttendanceDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Attendance updated',
@@ -1480,217 +1489,29 @@ export function LiveLearningWorkspaceView({
     <div className="space-y-6">
       <section
         aria-labelledby="schedule-live-session-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
       >
-        <h2
-          id="schedule-live-session-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
+        <div className="min-w-0 flex-1">
+          <h2
+            id="schedule-live-session-heading"
+            className="text-base font-semibold text-[var(--color-text)]"
+          >
+            Schedule New Live Session
+          </h2>
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+            Create a personal study room or a selectively targeted institutional
+            class. Institutional sessions require explicit target cohorts or
+            learners and never overwrite personal learner study plans.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="primary"
+          onClick={() => setScheduleDrawerOpen(true)}
         >
-          Schedule New Live Session
-        </h2>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-          Create a personal study room or a selectively targeted institutional
-          class. Institutional sessions require explicit target cohorts or
-          learners and never overwrite personal learner study plans.
-        </p>
-
-        <form
-          onSubmit={(e) => void handleCreateSession(e)}
-          className="mt-4 space-y-4"
-          noValidate
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Select
-              label="Workspace scope"
-              name="workspaceScope"
-              options={[
-                { value: 'personal', label: 'Personal Workspace' },
-                {
-                  value: 'institution',
-                  label: 'Institutional Cohort/Learner Targeted',
-                  disabled: institutions.length === 0,
-                },
-              ]}
-              value={workspaceScope}
-              onChange={(e) => {
-                const nextScope = e.target.value as LiveWorkspaceScopeClient;
-                setWorkspaceScope(nextScope);
-                if (nextScope === 'institution') {
-                  setAccessModel('institution_targeted');
-                } else if (accessModel === 'institution_targeted') {
-                  setAccessModel('free_open');
-                }
-              }}
-            />
-
-            {workspaceScope === 'institution' ? (
-              <Select
-                label="Institution"
-                name="institutionId"
-                options={institutionOptions}
-                value={institutionId}
-                onChange={(e) => setInstitutionId(e.target.value)}
-              />
-            ) : null}
-
-            <Select
-              label="Session kind"
-              name="sessionKind"
-              options={SESSION_KIND_OPTIONS}
-              value={sessionKind}
-              onChange={(e) =>
-                setSessionKind(e.target.value as LiveSessionKindClient)
-              }
-            />
-
-            <Select
-              label="Access model"
-              name="accessModel"
-              options={accessModelOptions}
-              value={
-                workspaceScope === 'institution'
-                  ? 'institution_targeted'
-                  : accessModel
-              }
-              onChange={(e) =>
-                setAccessModel(e.target.value as LiveSessionAccessModelClient)
-              }
-            />
-
-            <Select
-              label="Provisioning mode"
-              name="provisioningMode"
-              options={PROVISIONING_MODE_OPTIONS}
-              value={provisioningMode}
-              onChange={(e) =>
-                setProvisioningMode(
-                  e.target.value as LiveSessionProvisioningModeClient,
-                )
-              }
-            />
-
-            <Input
-              label="Timezone"
-              name="timezone"
-              placeholder="e.g., UTC or Asia/Kolkata"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Session title"
-              name="sessionTitle"
-              placeholder="e.g., Electrostatics Doubt Clearing — Batch 1"
-              maxLength={200}
-              value={sessionTitle}
-              onChange={(e) => setSessionTitle(e.target.value)}
-            />
-            {provisioningMode === 'external_https_link' ? (
-              <Input
-                label="External HTTPS join URL"
-                name="externalJoinUrl"
-                placeholder="https://meet.example.com/physics-batch-1"
-                value={externalJoinUrl}
-                onChange={(e) => setExternalJoinUrl(e.target.value)}
-                hint="Strict https:// only; localhost, private, and metadata hosts are blocked."
-              />
-            ) : (
-              <Input
-                label="Max participants (optional)"
-                name="maxParticipants"
-                type="number"
-                min={1}
-                placeholder="e.g., 50"
-                value={maxParticipantsInput}
-                onChange={(e) => setMaxParticipantsInput(e.target.value)}
-              />
-            )}
-          </div>
-
-          <Textarea
-            label="Description"
-            name="sessionDescription"
-            rows={2}
-            placeholder="Agenda, prerequisite topics, or materials to review before joining."
-            value={sessionDescription}
-            onChange={(e) => setSessionDescription(e.target.value)}
-          />
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              label="Scheduled start (ISO-8601)"
-              name="scheduledStartAt"
-              value={scheduledStartAt}
-              onChange={(e) => setScheduledStartAt(e.target.value)}
-            />
-            <Input
-              label="Scheduled end (ISO-8601)"
-              name="scheduledEndAt"
-              value={scheduledEndAt}
-              onChange={(e) => setScheduledEndAt(e.target.value)}
-            />
-            {provisioningMode === 'external_https_link' ? (
-              <Input
-                label="Max participants (optional)"
-                name="maxParticipantsExternal"
-                type="number"
-                min={1}
-                placeholder="e.g., 50"
-                value={maxParticipantsInput}
-                onChange={(e) => setMaxParticipantsInput(e.target.value)}
-              />
-            ) : null}
-          </div>
-
-          <Collapsible title="Targeting & Academic References (Optional for personal; targets required for institution)">
-            <div className="grid gap-4 pt-2 sm:grid-cols-2">
-              {workspaceScope === 'institution' ? (
-                <Input
-                  label="Target cohort IDs (comma-separated)"
-                  name="targetCohortIds"
-                  placeholder="cohort_1, cohort_2"
-                  value={targetCohortsInput}
-                  onChange={(e) => setTargetCohortsInput(e.target.value)}
-                />
-              ) : null}
-              <Input
-                label="Target / invited learner user IDs (comma-separated)"
-                name="targetLearnerUserIds"
-                placeholder="student_a, student_b"
-                value={targetLearnersInput}
-                onChange={(e) => setTargetLearnersInput(e.target.value)}
-              />
-              <Input
-                label="Linked study plan ID (optional)"
-                name="linkedStudyPlanId"
-                placeholder="plan_..."
-                value={linkedStudyPlanId}
-                onChange={(e) => setLinkedStudyPlanId(e.target.value)}
-              />
-              <Input
-                label="Linked assignment ID (optional)"
-                name="linkedAssignmentId"
-                placeholder="asg_..."
-                value={linkedAssignmentId}
-                onChange={(e) => setLinkedAssignmentId(e.target.value)}
-              />
-            </div>
-          </Collapsible>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isSubmittingSession}
-              loadingLabel="Scheduling..."
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Schedule Live Session</span>
-            </Button>
-          </div>
-        </form>
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Schedule Live Session</span>
+        </Button>
       </section>
 
       {accessView && selectedIsHostOrStaff ? (
@@ -1708,6 +1529,10 @@ export function LiveLearningWorkspaceView({
               </h3>
               {renderStatusBadge(accessView.session.status)}
             </div>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Window: {formatIsoWindow(accessView.session.scheduledStartAt)} –{' '}
+              {formatIsoWindow(accessView.session.scheduledEndAt)} ({accessView.session.timezone})
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               {accessView.session.status === 'scheduled' ? (
                 <Button
@@ -1751,134 +1576,79 @@ export function LiveLearningWorkspaceView({
                   {LIVE_SESSION_STATUS_LABELS[accessView.session.status]}).
                 </p>
               )}
-            </div>
-
-            <form
-              onSubmit={(e) => void handleAddAttachment(e)}
-              className="space-y-3 border-t border-[var(--color-divider)] pt-4"
-              noValidate
-            >
-              <h4 className="text-sm font-semibold text-[var(--color-text)]">
-                Attach Study Material or Reference
-              </h4>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Select
-                  label="Attachment kind"
-                  name="attachmentKind"
-                  options={ATTACHMENT_KIND_OPTIONS}
-                  value={attachmentKind}
-                  onChange={(e) =>
-                    setAttachmentKind(
-                      e.target.value as LiveSessionAttachmentKindClient,
-                    )
-                  }
-                />
-                <Input
-                  label="Title"
-                  name="attachmentTitle"
-                  placeholder="e.g., Gauss Law Worksheet"
-                  value={attachmentTitle}
-                  onChange={(e) => setAttachmentTitle(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  label="Internal reference ID (optional)"
-                  name="attachmentReferenceId"
-                  placeholder="res_... or asg_..."
-                  value={attachmentReferenceId}
-                  onChange={(e) => setAttachmentReferenceId(e.target.value)}
-                />
-                <Input
-                  label="External HTTPS URL (optional)"
-                  name="attachmentExternalUrl"
-                  placeholder="https://resources.example.com/worksheet.pdf"
-                  value={attachmentExternalUrl}
-                  onChange={(e) => setAttachmentExternalUrl(e.target.value)}
-                />
-              </div>
               <Button
-                type="submit"
+                type="button"
                 size="sm"
                 variant="secondary"
-                isLoading={isAddingAttachment}
-                loadingLabel="Attaching..."
+                onClick={() => setAttachmentDrawerOpen(true)}
               >
                 <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Add Attachment</span>
               </Button>
-            </form>
+            </div>
           </section>
 
           <section
             aria-labelledby="host-recording-heading"
             className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
           >
-            <h3
-              id="host-recording-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Publish Session Recording
-            </h3>
-            <p className="text-xs text-[var(--color-text-muted)]">
-              Recordings require an HTTPS URL and enforce participant,
-              institutional, or ADR-0009 entitlement gating. Revoking a
-              recording immediately removes playback access.
-            </p>
-            <form
-              onSubmit={(e) => void handlePublishRecording(e)}
-              className="space-y-3"
-              noValidate
-            >
-              <Input
-                label="Recording title"
-                name="recordingTitle"
-                placeholder="e.g., Electrostatics Session Replay"
-                value={recordingTitle}
-                onChange={(e) => setRecordingTitle(e.target.value)}
-              />
-              <Input
-                label="Recording HTTPS URL"
-                name="recordingUrl"
-                placeholder="https://recordings.example.com/session-replay.mp4"
-                value={recordingUrl}
-                onChange={(e) => setRecordingUrl(e.target.value)}
-              />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Select
-                  label="Recording visibility"
-                  name="recordingVisibility"
-                  options={RECORDING_VISIBILITY_OPTIONS}
-                  value={recordingVisibility}
-                  onChange={(e) =>
-                    setRecordingVisibility(
-                      e.target.value as Exclude<
-                        LiveRecordingVisibilityClient,
-                        'revoked'
-                      >,
-                    )
-                  }
-                />
-                <Input
-                  label="Duration (seconds, optional)"
-                  name="recordingDuration"
-                  type="number"
-                  min={0}
-                  placeholder="3600"
-                  value={recordingDurationInput}
-                  onChange={(e) => setRecordingDurationInput(e.target.value)}
-                />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="host-recording-heading"
+                  className="text-base font-semibold text-[var(--color-text)]"
+                >
+                  Publish Session Recording
+                </h3>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  Recordings require an HTTPS URL and enforce participant,
+                  institutional, or ADR-0009 entitlement gating. Revoking a
+                  recording immediately removes playback access.
+                </p>
               </div>
               <Button
-                type="submit"
+                type="button"
                 variant="primary"
-                isLoading={isPublishingRecording}
-                loadingLabel="Publishing..."
+                size="sm"
+                onClick={() => setRecordingDrawerOpen(true)}
               >
                 <Film className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Publish Recording</span>
               </Button>
-            </form>
+            </div>
+
+            {accessView.recordings.length > 0 ? (
+              <ul className="divide-y divide-[var(--color-divider)] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+                {accessView.recordings.map((rec) => (
+                  <li
+                    key={rec.id}
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-[var(--color-text)]">
+                        {rec.title}
+                      </p>
+                      <p className="text-[var(--color-text-muted)]">
+                        Visibility: {rec.visibility} · Duration:{' '}
+                        {formatDurationSeconds(rec.durationSeconds)}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => setPendingRevokeRecording(rec)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Revoke</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-[var(--color-text-muted)]">
+                No recordings published for this session yet.
+              </p>
+            )}
           </section>
         </div>
       ) : null}
@@ -1904,18 +1674,31 @@ export function LiveLearningWorkspaceView({
               live participation metrics and mark learner attendance.
             </p>
           </div>
-          {selectedSessionId ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isLoadingAttendance}
-              loadingLabel="Loading..."
-              onClick={() => void loadAttendanceSummary(selectedSessionId)}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Load Summary</span>
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedSessionId && selectedIsHostOrStaff ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => setMarkAttendanceDrawerOpen(true)}
+              >
+                <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Mark Learner Attendance</span>
+              </Button>
+            ) : null}
+            {selectedSessionId ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                isLoading={isLoadingAttendance}
+                loadingLabel="Loading..."
+                onClick={() => void loadAttendanceSummary(selectedSessionId)}
+              >
+                <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Load Summary</span>
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {!selectedSessionId ? (
@@ -2033,100 +1816,53 @@ export function LiveLearningWorkspaceView({
         )}
       </section>
 
-      {selectedSessionId && selectedIsHostOrStaff ? (
-        <section
-          aria-labelledby="mark-attendance-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <h3
-            id="mark-attendance-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Mark Learner Attendance
-          </h3>
-          <form
-            onSubmit={(e) => void handleMarkAttendance(e)}
-            className="mt-4 grid gap-4 sm:grid-cols-4 sm:items-end"
-            noValidate
-          >
-            <Input
-              label="Learner user ID"
-              name="markLearnerUserId"
-              placeholder="student_a"
-              value={markLearnerUserId}
-              onChange={(e) => setMarkLearnerUserId(e.target.value)}
-            />
-            <Select
-              label="Attendance status"
-              name="markStatus"
-              options={ATTENDANCE_STATUS_OPTIONS}
-              value={markStatus}
-              onChange={(e) =>
-                setMarkStatus(e.target.value as LiveAttendanceStatusClient)
-              }
-            />
-            <Input
-              label="Duration (seconds)"
-              name="markDurationSeconds"
-              type="number"
-              min={0}
-              value={markDurationInput}
-              onChange={(e) => setMarkDurationInput(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isMarkingAttendance}
-              loadingLabel="Saving..."
-            >
-              <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Save Attendance</span>
-            </Button>
-          </form>
-        </section>
-      ) : null}
     </div>
   );
+
+  const liveNowCount = sessions.filter((s) => s.session.status === 'live').length;
+  const upcomingCount = sessions.filter(
+    (s) => s.session.status === 'scheduled',
+  ).length;
+  const recordedCount = sessions.reduce((acc, s) => acc + s.recordingsCount, 0);
+  const attendanceRecordsCount = attendanceSummary
+    ? attendanceSummary.records.length
+    : 0;
 
   const tabItems: readonly TabItem[] = [
     {
       id: 'sessions',
-      label: 'Sessions, Join & Recordings',
+      label: 'Upcoming & Live',
       content: sessionsTabContent,
     },
     {
       id: 'host',
-      label: 'Host & Schedule Studio',
+      label: 'Recordings & Replay',
       content: hostTabContent,
     },
     {
       id: 'attendance',
-      label: 'Attendance & Host Summary',
+      label: 'Attendance & Access',
       content: attendanceTabContent,
     },
   ];
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-              <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Phase 18 · Live Learning Rollout</span>
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-              Live Classes, Doubt Clearing &amp; Recordings
-            </h1>
-            <p className="max-w-3xl text-sm text-[var(--color-text-muted)]">
-              Join selectively targeted institutional classes or entitled
-              workshops, manage host lifecycles and attendance, and access
-              gated session recordings without modifying your personal study
-              plans.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <WorkspacePageHeader
+        groupLabel="Live Learning"
+        title="Live Classes, Doubt Clearing & Recordings"
+        subtitle="Join selectively targeted institutional classes or entitled workshops, manage host lifecycles and attendance, and access gated session recordings without modifying your personal study plans."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setScheduleDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Schedule Live Session</span>
+            </Button>
             <Link
               href="/app/institutions"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
@@ -2150,45 +1886,70 @@ export function LiveLearningWorkspaceView({
             >
               <span>Discover</span>
             </Link>
+          </>
+        }
+      />
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricStatTile
+          label="Live Now"
+          value={liveNowCount}
+          caption="Active rooms open for authorised join"
+          icon={<WorkspaceIcon id="radio" size={16} />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Upcoming"
+          value={upcomingCount}
+          caption="Scheduled personal or cohort sessions"
+          icon={<WorkspaceIcon id="calendar" size={16} />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Recorded"
+          value={recordedCount}
+          caption="Entitlement-gated session replays"
+          icon={<WorkspaceIcon id="history" size={16} />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Attendance Records"
+          value={attendanceRecordsCount}
+          caption="Zero-PII host & join attendance logs"
+          icon={<WorkspaceIcon id="clipboard" size={16} />}
+          tone="accent"
+        />
+      </div>
+
+      {/* Provider Readiness Notice (ADR-0012) */}
+      {!providerConfigured ? (
+        <div
+          role="status"
+          aria-label="Live video provider readiness notice"
+          className="flex items-start gap-3 rounded-xl border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-4 text-xs"
+        >
+          <ShieldAlert
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warning-ink)]"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-semibold text-[var(--color-warning-ink)]">
+              Live Video Provider Adapter Not Configured (ADR-0012 Readiness Gate)
+            </p>
+            <p className="text-[var(--color-text)]">
+              Provider-managed room provisioning (
+              <code className="font-mono">provider_managed</code>
+              ) fails closed with{' '}
+              <code className="font-mono">LIVE_PROVIDER_NOT_CONFIGURED</code>{' '}
+              until external video provider credentials and readiness approvals are
+              configured. Sessions using verified{' '}
+              <code className="font-mono">external_https_link</code> rooms remain
+              supported.
+            </p>
           </div>
         </div>
-
-        {/* Provider Readiness Notice (ADR-0012) */}
-        {!providerConfigured ? (
-          <div
-            role="status"
-            aria-label="Live video provider readiness notice"
-            className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-warning)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
-          >
-            <ShieldAlert
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warning-ink)]"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-semibold text-[var(--color-text)]">
-                Live Video Provider Adapter Not Configured (ADR-0012 Readiness
-                Gate)
-              </p>
-              <p className="text-[var(--color-text-muted)]">
-                Provider-managed room provisioning (
-                <code className="font-mono text-[var(--color-text)]">
-                  provider_managed
-                </code>
-                ) fails closed with{' '}
-                <code className="font-mono text-[var(--color-text)]">
-                  LIVE_PROVIDER_NOT_CONFIGURED
-                </code>{' '}
-                until external video provider credentials and readiness
-                approvals are configured. Sessions using verified{' '}
-                <code className="font-mono text-[var(--color-text)]">
-                  external_https_link
-                </code>{' '}
-                rooms remain supported.
-              </p>
-            </div>
-          </div>
-        ) : null}
-      </header>
+      ) : null}
 
       {loadError ? (
         <div
@@ -2269,6 +2030,315 @@ export function LiveLearningWorkspaceView({
         value={activeTab}
         onValueChange={setActiveTab}
       />
+
+      {/* Drawer: Schedule Live Session */}
+      <ActionDrawerForm
+        open={scheduleDrawerOpen}
+        onClose={() => setScheduleDrawerOpen(false)}
+        title="Schedule Live Session"
+        description="Create a personal study room or selectively targeted institutional session without altering personal study schedules."
+        submitLabel="Schedule Live Session"
+        isSubmitting={isSubmittingSession}
+        onSubmit={(e) => void handleCreateSession(e)}
+      >
+        <Select
+          label="Workspace scope"
+          name="workspaceScope"
+          options={[
+            { value: 'personal', label: 'Personal Workspace' },
+            {
+              value: 'institution',
+              label: 'Institutional Cohort/Learner Targeted',
+              disabled: institutions.length === 0,
+            },
+          ]}
+          value={workspaceScope}
+          onChange={(e) => {
+            const nextScope = e.target.value as LiveWorkspaceScopeClient;
+            setWorkspaceScope(nextScope);
+            if (nextScope === 'institution') {
+              setAccessModel('institution_targeted');
+            } else if (accessModel === 'institution_targeted') {
+              setAccessModel('free_open');
+            }
+          }}
+        />
+
+        {workspaceScope === 'institution' ? (
+          <Select
+            label="Institution"
+            name="institutionId"
+            options={institutionOptions}
+            value={institutionId}
+            onChange={(e) => setInstitutionId(e.target.value)}
+          />
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label="Session kind"
+            name="sessionKind"
+            options={SESSION_KIND_OPTIONS}
+            value={sessionKind}
+            onChange={(e) =>
+              setSessionKind(e.target.value as LiveSessionKindClient)
+            }
+          />
+          <Select
+            label="Access model"
+            name="accessModel"
+            options={accessModelOptions}
+            value={
+              workspaceScope === 'institution'
+                ? 'institution_targeted'
+                : accessModel
+            }
+            onChange={(e) =>
+              setAccessModel(e.target.value as LiveSessionAccessModelClient)
+            }
+          />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label="Provisioning mode"
+            name="provisioningMode"
+            options={PROVISIONING_MODE_OPTIONS}
+            value={provisioningMode}
+            onChange={(e) =>
+              setProvisioningMode(
+                e.target.value as LiveSessionProvisioningModeClient,
+              )
+            }
+          />
+          <Input
+            label="Timezone"
+            name="timezone"
+            placeholder="e.g., UTC or Asia/Kolkata"
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+          />
+        </div>
+
+        <Input
+          label="Session title"
+          name="sessionTitle"
+          placeholder="e.g., Electrostatics Doubt Clearing — Batch 1"
+          maxLength={200}
+          value={sessionTitle}
+          onChange={(e) => setSessionTitle(e.target.value)}
+        />
+
+        {provisioningMode === 'external_https_link' ? (
+          <Input
+            label="External HTTPS join URL"
+            name="externalJoinUrl"
+            placeholder="https://meet.example.com/physics-batch-1"
+            value={externalJoinUrl}
+            onChange={(e) => setExternalJoinUrl(e.target.value)}
+            hint="Strict https:// only; localhost, private, and metadata hosts are blocked."
+          />
+        ) : null}
+
+        <Input
+          label="Max participants (optional)"
+          name="maxParticipants"
+          type="number"
+          min={1}
+          placeholder="e.g., 50"
+          value={maxParticipantsInput}
+          onChange={(e) => setMaxParticipantsInput(e.target.value)}
+        />
+
+        <Textarea
+          label="Description"
+          name="sessionDescription"
+          rows={2}
+          placeholder="Agenda, prerequisite topics, or materials to review before joining."
+          value={sessionDescription}
+          onChange={(e) => setSessionDescription(e.target.value)}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Scheduled start (ISO-8601)"
+            name="scheduledStartAt"
+            value={scheduledStartAt}
+            onChange={(e) => setScheduledStartAt(e.target.value)}
+          />
+          <Input
+            label="Scheduled end (ISO-8601)"
+            name="scheduledEndAt"
+            value={scheduledEndAt}
+            onChange={(e) => setScheduledEndAt(e.target.value)}
+          />
+        </div>
+
+        <Collapsible title="Targeting & Academic References (Optional for personal; targets required for institution)">
+          <div className="grid gap-3 pt-2 sm:grid-cols-2">
+            {workspaceScope === 'institution' ? (
+              <Input
+                label="Target cohort IDs (comma-separated)"
+                name="targetCohortIds"
+                placeholder="cohort_1, cohort_2"
+                value={targetCohortsInput}
+                onChange={(e) => setTargetCohortsInput(e.target.value)}
+              />
+            ) : null}
+            <Input
+              label="Target / invited learner user IDs (comma-separated)"
+              name="targetLearnerUserIds"
+              placeholder="student_a, student_b"
+              value={targetLearnersInput}
+              onChange={(e) => setTargetLearnersInput(e.target.value)}
+            />
+            <Input
+              label="Linked study plan ID (optional)"
+              name="linkedStudyPlanId"
+              placeholder="plan_..."
+              value={linkedStudyPlanId}
+              onChange={(e) => setLinkedStudyPlanId(e.target.value)}
+            />
+            <Input
+              label="Linked assignment ID (optional)"
+              name="linkedAssignmentId"
+              placeholder="asg_..."
+              value={linkedAssignmentId}
+              onChange={(e) => setLinkedAssignmentId(e.target.value)}
+            />
+          </div>
+        </Collapsible>
+      </ActionDrawerForm>
+
+      {/* Drawer: Add Session Attachment */}
+      <ActionDrawerForm
+        open={attachmentDrawerOpen}
+        onClose={() => setAttachmentDrawerOpen(false)}
+        title="Attach Study Material or Reference"
+        description="Link notes, resources, assignments, or practice sets to this live session."
+        submitLabel="Add Attachment"
+        isSubmitting={isAddingAttachment}
+        submitDisabled={!selectedSessionId}
+        onSubmit={(e) => void handleAddAttachment(e)}
+      >
+        <Select
+          label="Attachment kind"
+          name="attachmentKind"
+          options={ATTACHMENT_KIND_OPTIONS}
+          value={attachmentKind}
+          onChange={(e) =>
+            setAttachmentKind(e.target.value as LiveSessionAttachmentKindClient)
+          }
+        />
+        <Input
+          label="Title"
+          name="attachmentTitle"
+          placeholder="e.g., Gauss Law Worksheet"
+          value={attachmentTitle}
+          onChange={(e) => setAttachmentTitle(e.target.value)}
+        />
+        <Input
+          label="Internal reference ID (optional)"
+          name="attachmentReferenceId"
+          placeholder="res_... or asg_..."
+          value={attachmentReferenceId}
+          onChange={(e) => setAttachmentReferenceId(e.target.value)}
+        />
+        <Input
+          label="External HTTPS URL (optional)"
+          name="attachmentExternalUrl"
+          placeholder="https://resources.example.com/worksheet.pdf"
+          value={attachmentExternalUrl}
+          onChange={(e) => setAttachmentExternalUrl(e.target.value)}
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Publish Session Recording */}
+      <ActionDrawerForm
+        open={recordingDrawerOpen}
+        onClose={() => setRecordingDrawerOpen(false)}
+        title="Publish Session Recording"
+        description="Recordings require HTTPS URLs and respect session participant, institutional, or ADR-0009 entitlements."
+        submitLabel="Publish Recording"
+        isSubmitting={isPublishingRecording}
+        submitDisabled={!selectedSessionId}
+        onSubmit={(e) => void handlePublishRecording(e)}
+      >
+        <Input
+          label="Recording title"
+          name="recordingTitle"
+          placeholder="e.g., Electrostatics Session Replay"
+          value={recordingTitle}
+          onChange={(e) => setRecordingTitle(e.target.value)}
+        />
+        <Input
+          label="Recording HTTPS URL"
+          name="recordingUrl"
+          placeholder="https://recordings.example.com/session-replay.mp4"
+          value={recordingUrl}
+          onChange={(e) => setRecordingUrl(e.target.value)}
+        />
+        <Select
+          label="Recording visibility"
+          name="recordingVisibility"
+          options={RECORDING_VISIBILITY_OPTIONS}
+          value={recordingVisibility}
+          onChange={(e) =>
+            setRecordingVisibility(
+              e.target.value as Exclude<
+                LiveRecordingVisibilityClient,
+                'revoked'
+              >,
+            )
+          }
+        />
+        <Input
+          label="Duration (seconds, optional)"
+          name="recordingDuration"
+          type="number"
+          min={0}
+          placeholder="3600"
+          value={recordingDurationInput}
+          onChange={(e) => setRecordingDurationInput(e.target.value)}
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Mark Learner Attendance */}
+      <ActionDrawerForm
+        open={markAttendanceDrawerOpen}
+        onClose={() => setMarkAttendanceDrawerOpen(false)}
+        title="Mark Learner Attendance"
+        description="Update individual attendance status and participation duration for this session."
+        submitLabel="Save Attendance"
+        isSubmitting={isMarkingAttendance}
+        submitDisabled={!selectedSessionId}
+        onSubmit={(e) => void handleMarkAttendance(e)}
+      >
+        <Input
+          label="Learner user ID"
+          name="markLearnerUserId"
+          placeholder="student_a"
+          value={markLearnerUserId}
+          onChange={(e) => setMarkLearnerUserId(e.target.value)}
+        />
+        <Select
+          label="Attendance status"
+          name="markStatus"
+          options={ATTENDANCE_STATUS_OPTIONS}
+          value={markStatus}
+          onChange={(e) =>
+            setMarkStatus(e.target.value as LiveAttendanceStatusClient)
+          }
+        />
+        <Input
+          label="Duration (seconds)"
+          name="markDurationSeconds"
+          type="number"
+          min={0}
+          value={markDurationInput}
+          onChange={(e) => setMarkDurationInput(e.target.value)}
+        />
+      </ActionDrawerForm>
 
       {/* Confirmation Modal: Cancel Live Session */}
       <Modal

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  Award,
   BarChart3,
   CheckCircle2,
   ClipboardCheck,
@@ -17,17 +16,25 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Checkbox,
   Collapsible,
   Input,
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
   Select,
   Tabs,
   Textarea,
   useToast,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   formatAnswerSummary,
   formatDurationSeconds,
@@ -192,6 +199,11 @@ export function ResultsAnalyticsView({
   const [recalcReasonInput, setRecalcReasonInput] = useState<string>('');
   const [isRecalculating, setIsRecalculating] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
+
+  // Examiner action drawers
+  const [isHumanDrawerOpen, setIsHumanDrawerOpen] = useState(false);
+  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const [isRecalcDrawerOpen, setIsRecalcDrawerOpen] = useState(false);
 
   // Official Rankings state
   const [selectedRankingTestId, setSelectedRankingTestId] = useState<string>(
@@ -521,6 +533,7 @@ export function ResultsAnalyticsView({
 
       upsertExaminerEvaluation(payload.evaluation);
       setHumanCommentInput('');
+      setIsHumanDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Human review saved',
@@ -604,6 +617,7 @@ export function ResultsAnalyticsView({
       }
 
       upsertExaminerEvaluation(payload.evaluation);
+      setIsAiDrawerOpen(false);
       pushToast({
         variant: 'info',
         title: 'AI rubric suggestion recorded',
@@ -663,6 +677,7 @@ export function ResultsAnalyticsView({
 
       upsertExaminerEvaluation(payload.evaluation);
       setRecalcReasonInput('');
+      setIsRecalcDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Recalculation audited',
@@ -715,6 +730,7 @@ export function ResultsAnalyticsView({
       }
 
       upsertExaminerEvaluation(payload.evaluation);
+      setIsAiDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Result released',
@@ -1089,13 +1105,13 @@ export function ResultsAnalyticsView({
                   </div>
                 ) : (
                   <div className="space-y-5">
-                    <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h2 className="text-base font-semibold text-[var(--color-text)]">
+                    <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-divider)] pb-4">
+                        <div className="space-y-1">
+                          <h2 className="text-base font-semibold text-[var(--color-text)] sm:text-lg">
                             Released Scorecard — {activeResultView.testId}
                           </h2>
-                          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                          <p className="text-xs text-[var(--color-text-muted)]">
                             Snapshot v{activeResultView.snapshotVersionNumber} ·{' '}
                             {formatEvaluationStatusLabel(
                               activeResultView.evaluationStatus,
@@ -1105,7 +1121,7 @@ export function ResultsAnalyticsView({
                               : ' · Personal Practice / Repeat Attempt'}
                           </p>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-success-ink)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-success-ink)]">
                           <CheckCircle2
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
@@ -1114,62 +1130,102 @@ export function ResultsAnalyticsView({
                         </span>
                       </div>
 
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-                          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                            Total Score
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-[var(--color-text)] tabular-nums">
-                            {activeResultView.totalObtainedMarks ?? 0} /{' '}
-                            {activeResultView.totalMaxMarks}
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
-                            {activeResultView.analytics?.percentage ?? 0}%
-                          </p>
-                        </div>
-                        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-                          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                            Accuracy &amp; Completion
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-[var(--color-text)] tabular-nums">
-                            {activeResultView.accuracyPercent ?? 0}%
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
-                            Completion: {activeResultView.completionPercent}%
-                          </p>
-                        </div>
-                        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-                          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                            Negative Marking Impact
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-[var(--color-danger-ink)] tabular-nums">
-                            -{activeResultView.totalNegativeMarks ?? 0}
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)]">
-                            Applied only to wrong answers
-                          </p>
-                        </div>
-                        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-                          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-                            Time Spent
-                          </p>
-                          <p className="mt-1 flex items-center gap-1.5 text-lg font-bold text-[var(--color-text)] tabular-nums">
-                            <Clock
-                              className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {formatDurationSeconds(
-                                activeResultView.timeSpentSeconds,
-                              )}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
+                      {(() => {
+                        const totalObtained =
+                          activeResultView.totalObtainedMarks ?? 0;
+                        const totalMax = activeResultView.totalMaxMarks;
+                        const scorePct =
+                          activeResultView.analytics?.percentage ??
+                          (totalMax > 0
+                            ? Math.round((totalObtained / totalMax) * 100)
+                            : 0);
+                        const scoreTone =
+                          scorePct >= 70
+                            ? 'success'
+                            : scorePct >= 45
+                              ? 'warning'
+                              : 'danger';
+                        return (
+                          <div className="mt-5 flex flex-col gap-5">
+                            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                              <ProgressRing
+                                value={scorePct}
+                                max={100}
+                                size={84}
+                                strokeWidth={7}
+                                tone={scoreTone}
+                                label="Overall Score"
+                                sublabel={`${totalObtained} / ${totalMax} marks`}
+                              />
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 font-medium text-[var(--color-text)]">
+                                  <Clock
+                                    className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {formatDurationSeconds(
+                                      activeResultView.timeSpentSeconds,
+                                    )}
+                                  </span>
+                                </span>
+                                <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 font-medium text-[var(--color-danger-ink)] tabular-nums">
+                                  Negative: -{activeResultView.totalNegativeMarks ?? 0}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                              <MetricStatTile
+                                label="Score"
+                                value={`${totalObtained} / ${totalMax}`}
+                                caption={`${scorePct}% overall score`}
+                                icon={<WorkspaceIcon id="award" />}
+                                tone="primary"
+                              />
+                              <MetricStatTile
+                                label="Accuracy"
+                                value={`${activeResultView.accuracyPercent ?? 0}%`}
+                                caption={`Completion: ${activeResultView.completionPercent}%`}
+                                icon={<WorkspaceIcon id="target" />}
+                                tone="secondary"
+                              />
+                              <MetricStatTile
+                                label="Rank Eligibility"
+                                value={
+                                  activeResultView.isFirstEligibleRankingAttempt
+                                    ? 'Eligible'
+                                    : 'Practice'
+                                }
+                                caption={
+                                  activeResultView.isFirstEligibleRankingAttempt
+                                    ? 'First eligible attempt'
+                                    : 'Non-ranking repeat/practice'
+                                }
+                                icon={<WorkspaceIcon id="chart" />}
+                                tone={
+                                  activeResultView.isFirstEligibleRankingAttempt
+                                    ? 'success'
+                                    : 'accent'
+                                }
+                              />
+                              <MetricStatTile
+                                label="Release Status"
+                                value="Released"
+                                caption={formatReleasePolicyLabel(
+                                  activeResultView.resultReleasePolicy,
+                                )}
+                                icon={<WorkspaceIcon id="shield" />}
+                                tone="success"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {activeResultView.analytics ? (
-                      <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+                      <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
                         <div className="flex items-center gap-2">
                           <BarChart3
                             className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
@@ -1180,41 +1236,47 @@ export function ResultsAnalyticsView({
                           </h3>
                         </div>
 
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                          {activeResultView.analytics.sections.map((sec) => (
-                            <div
-                              key={sec.sectionId}
-                              className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-[var(--color-text)]">
-                                  {sec.title}
-                                </span>
-                                <span className="text-xs font-semibold text-[var(--color-text)] tabular-nums">
-                                  {sec.obtainedMarks} / {sec.maxMarks}
-                                </span>
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                          {activeResultView.analytics.sections.map((sec) => {
+                            const secPct =
+                              sec.maxMarks > 0
+                                ? Math.round(
+                                    (sec.obtainedMarks / sec.maxMarks) * 100,
+                                  )
+                                : 0;
+                            return (
+                              <div
+                                key={sec.sectionId}
+                                className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
+                              >
+                                <MasteryBar
+                                  label={sec.title}
+                                  value={secPct}
+                                  threshold={70}
+                                  meta={`${sec.obtainedMarks}/${sec.maxMarks} · Acc ${sec.accuracyPercent}%`}
+                                  tone={secPct >= 70 ? 'success' : 'secondary'}
+                                />
+                                <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
+                                  Correct: {sec.correctCount} · Incorrect:{' '}
+                                  {sec.incorrectCount} · Unattempted:{' '}
+                                  {sec.unattemptedCount} · Neg: -{sec.negativeMarks}
+                                </p>
                               </div>
-                              <p className="mt-1 text-xs text-[var(--color-text-muted)] tabular-nums">
-                                Correct: {sec.correctCount} · Incorrect:{' '}
-                                {sec.incorrectCount} · Unattempted:{' '}
-                                {sec.unattemptedCount} · Neg: -{sec.negativeMarks}{' '}
-                                · Accuracy: {sec.accuracyPercent}%
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
 
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                          <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                          <div className="space-y-2.5">
+                            <h4 className="text-xs font-semibold text-[var(--color-text-muted)]">
                               Difficulty Breakdown
                             </h4>
-                            <ul className="mt-2 space-y-1.5 text-xs">
+                            <ul className="space-y-2 text-xs">
                               {activeResultView.analytics.difficultyBreakdown.map(
                                 (item) => (
                                   <li
                                     key={item.difficulty}
-                                    className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5"
+                                    className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2"
                                   >
                                     <span className="font-medium capitalize text-[var(--color-text)]">
                                       {item.difficulty} ({item.count})
@@ -1228,27 +1290,35 @@ export function ResultsAnalyticsView({
                             </ul>
                           </div>
 
-                          <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                          <div className="space-y-2.5">
+                            <h4 className="text-xs font-semibold text-[var(--color-text-muted)]">
                               Topic Breakdown
                             </h4>
-                            <ul className="mt-2 space-y-1.5 text-xs">
+                            <div className="space-y-3">
                               {activeResultView.analytics.topicBreakdown.map(
-                                (item) => (
-                                  <li
-                                    key={item.topicKey}
-                                    className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5"
-                                  >
-                                    <span className="truncate font-medium text-[var(--color-text)]">
-                                      {item.topicKey} ({item.count})
-                                    </span>
-                                    <span className="font-mono text-[var(--color-text-muted)] tabular-nums">
-                                      {item.obtainedMarks} / {item.maxMarks}
-                                    </span>
-                                  </li>
-                                ),
+                                (item) => {
+                                  const topicPct =
+                                    item.maxMarks > 0
+                                      ? Math.round(
+                                          (item.obtainedMarks / item.maxMarks) *
+                                            100,
+                                        )
+                                      : 0;
+                                  return (
+                                    <MasteryBar
+                                      key={item.topicKey}
+                                      label={`${item.topicKey} (${item.count})`}
+                                      value={topicPct}
+                                      threshold={70}
+                                      meta={`${item.obtainedMarks}/${item.maxMarks}`}
+                                      tone={
+                                        topicPct >= 70 ? 'success' : 'warning'
+                                      }
+                                    />
+                                  );
+                                },
                               )}
-                            </ul>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1686,161 +1756,213 @@ export function ResultsAnalyticsView({
                       </div>
 
                       <div className="grid gap-4 md:grid-cols-2">
-                        <form
-                          onSubmit={(e) => void handleSubmitHumanReview(e)}
-                          className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+                        {/* Side-by-Side Card 1: Human Examiner Override / Final Marks */}
+                        <section
+                          aria-label="Human Examiner Override"
+                          className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-brand-primary)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
                         >
-                          <h4 className="text-sm font-semibold text-[var(--color-text)]">
-                            Human Examiner Review (Authoritative)
-                          </h4>
-                          <p className="text-xs text-[var(--color-text-muted)]">
-                            Human marks always take precedence and are never
-                            overwritten by subsequent AI evaluations.
-                          </p>
-                          <Input
-                            label="Awarded Marks"
-                            type="number"
-                            step="0.5"
-                            value={humanMarksInput}
-                            onChange={(e) => setHumanMarksInput(e.target.value)}
-                          />
-                          <Textarea
-                            label="Examiner Review Comment"
-                            rows={3}
-                            placeholder="Document rubric justification or moderation feedback..."
-                            value={humanCommentInput}
-                            onChange={(e) =>
-                              setHumanCommentInput(e.target.value)
-                            }
-                          />
-                          <Checkbox
-                            label="Mark this question review as approved"
-                            checked={humanApprovedInput}
-                            onChange={(e) =>
-                              setHumanApprovedInput(e.target.checked)
-                            }
-                          />
+                          <div className="space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-brand-primary-ink)]">
+                                <UserCheck
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>Human Examiner Override / Final Marks</span>
+                              </span>
+                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-brand-primary-ink)]">
+                                Authoritative
+                              </span>
+                            </div>
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              Human marks always take precedence and are never
+                              overwritten by subsequent AI rubric evaluations.
+                            </p>
+
+                            {selectedExaminerQuestion ? (
+                              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs">
+                                <p className="font-semibold text-[var(--color-text)] tabular-nums">
+                                  Effective Final Marks:{' '}
+                                  {selectedExaminerQuestion.effectiveAwardedMarks}{' '}
+                                  / {selectedExaminerQuestion.maxMarks}
+                                </p>
+                                {selectedExaminerQuestion.humanReviews.length >
+                                0 ? (
+                                  <ul className="mt-2 space-y-1 text-[var(--color-text-muted)]">
+                                    {selectedExaminerQuestion.humanReviews.map(
+                                      (rev, idx) => (
+                                        <li
+                                          key={`${rev.evaluatorUserId}-${idx}`}
+                                        >
+                                          <strong className="text-[var(--color-text)]">
+                                            {rev.awardedMarks} marks
+                                          </strong>{' '}
+                                          ({rev.approved ? 'Approved' : 'Pending'})
+                                          — {rev.comment}
+                                        </li>
+                                      ),
+                                    )}
+                                  </ul>
+                                ) : (
+                                  <p className="mt-1 text-[var(--color-text-muted)]">
+                                    No human override recorded for this question yet.
+                                  </p>
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+
                           <Button
-                            type="submit"
+                            type="button"
                             variant="primary"
                             size="sm"
-                            isLoading={isSubmittingHuman}
+                            onClick={() => setIsHumanDrawerOpen(true)}
                           >
-                            Save Human Review
+                            <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>Save Human Review</span>
                           </Button>
-                        </form>
+                        </section>
 
-                        <form
-                          onSubmit={(e) => void handleSubmitAiEvaluation(e)}
-                          className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+                        {/* Side-by-Side Card 2: AI-Assisted Suggestion */}
+                        <section
+                          aria-label="AI-Assisted Suggestion"
+                          className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
                         >
-                          <h4 className="text-sm font-semibold text-[var(--color-text)]">
-                            Optional AI Rubric Evaluation
-                          </h4>
-                          <p className="text-xs text-[var(--color-text-muted)]">
-                            AI suggestions never silently overwrite human marks.
-                            Scores with confidence below 0.75 are automatically
-                            flagged for human review.
-                          </p>
-                          <Input
-                            label="AI Suggested Marks"
-                            type="number"
-                            step="0.5"
-                            value={aiMarksInput}
-                            onChange={(e) => setAiMarksInput(e.target.value)}
-                          />
-                          <Input
-                            label="Confidence Score (0.0 – 1.0)"
-                            type="number"
-                            step="0.05"
-                            min="0"
-                            max="1"
-                            value={aiConfidenceInput}
-                            onChange={(e) =>
-                              setAiConfidenceInput(e.target.value)
-                            }
-                          />
-                          <Input
-                            label="Matched Rubric Criteria (comma-separated)"
-                            placeholder="e.g. Energy conservation, Sign convention"
-                            value={aiRubricMatchesInput}
-                            onChange={(e) =>
-                              setAiRubricMatchesInput(e.target.value)
-                            }
-                          />
-                          <Input
-                            label="Uncertainty Note (optional)"
-                            placeholder="Optional note when rubric match is ambiguous"
-                            value={aiUncertaintyInput}
-                            onChange={(e) =>
-                              setAiUncertaintyInput(e.target.value)
-                            }
-                          />
+                          <div className="space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-brand-secondary-ink)]">
+                                <Sparkles
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>AI-Assisted Suggestion</span>
+                              </span>
+                              {selectedExaminerQuestion?.aiEvaluation ? (
+                                <span
+                                  className={`rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                    selectedExaminerQuestion.aiEvaluation
+                                      .flaggedForHumanReview
+                                      ? 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
+                                      : 'border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] text-[var(--color-brand-secondary-ink)]'
+                                  }`}
+                                >
+                                  Confidence:{' '}
+                                  {Math.round(
+                                    selectedExaminerQuestion.aiEvaluation
+                                      .confidenceScore * 100,
+                                  )}
+                                  %
+                                </span>
+                              ) : (
+                                <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]">
+                                  Advisory Only
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              AI suggestions never silently overwrite human marks.
+                              Scores with confidence below 0.75 are flagged for
+                              human verification.
+                            </p>
+
+                            {selectedExaminerQuestion?.aiEvaluation ? (
+                              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs">
+                                <p className="font-semibold text-[var(--color-text)] tabular-nums">
+                                  Suggested Marks:{' '}
+                                  {
+                                    selectedExaminerQuestion.aiEvaluation
+                                      .suggestedMarks
+                                  }{' '}
+                                  /{' '}
+                                  {
+                                    selectedExaminerQuestion.aiEvaluation
+                                      .maxMarks
+                                  }
+                                </p>
+                                {selectedExaminerQuestion.aiEvaluation
+                                  .uncertaintyNote ? (
+                                  <p className="mt-1 text-[var(--color-text-muted)]">
+                                    Note:{' '}
+                                    {
+                                      selectedExaminerQuestion.aiEvaluation
+                                        .uncertaintyNote
+                                    }
+                                  </p>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]">
+                                No AI rubric suggestion recorded for this question.
+                              </div>
+                            )}
+                          </div>
+
                           <Button
-                            type="submit"
+                            type="button"
                             variant="secondary"
                             size="sm"
-                            isLoading={isSubmittingAi}
+                            onClick={() => setIsAiDrawerOpen(true)}
                           >
-                            Record AI Suggestion
+                            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>Record AI Suggestion</span>
                           </Button>
-                        </form>
+                        </section>
                       </div>
 
-                      <form
-                        onSubmit={(e) => void handleRecalculate(e)}
-                        className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
-                      >
-                        <h4 className="text-sm font-semibold text-[var(--color-text)]">
-                          Auditable Recalculation
-                        </h4>
-                        <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                          <div className="sm:col-span-8">
-                            <Input
-                              label="Recalculation Audit Reason"
-                              placeholder="e.g. Re-verified answer key scoring across objective items"
-                              value={recalcReasonInput}
-                              onChange={(e) =>
-                                setRecalcReasonInput(e.target.value)
-                              }
-                            />
+                      <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-sm font-semibold text-[var(--color-text)]">
+                              Auditable Recalculation
+                            </h4>
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              Recompute aggregate scores with an immutable audit reason while preserving all human overrides.
+                            </p>
                           </div>
-                          <div className="sm:col-span-4">
-                            <Button
-                              type="submit"
-                              variant="secondary"
-                              className="w-full"
-                              isLoading={isRecalculating}
-                            >
-                              Run Recalculation
-                            </Button>
-                          </div>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setIsRecalcDrawerOpen(true)}
+                          >
+                            <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Run Recalculation</span>
+                          </Button>
                         </div>
 
-                        {selectedExaminerEvaluation.recalculationHistory
-                          .length > 0 ? (
-                          <ul className="mt-3 space-y-1.5 text-xs text-[var(--color-text-muted)]">
-                            {selectedExaminerEvaluation.recalculationHistory.map(
-                              (rec) => (
-                                <li
-                                  key={rec.revisionNumber}
-                                  className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2"
-                                >
-                                  <strong className="text-[var(--color-text)]">
-                                    Rev #{rec.revisionNumber}
-                                  </strong>{' '}
-                                  ({rec.triggeredByUserId}):{' '}
-                                  {rec.previousTotalScore} →{' '}
-                                  <strong className="text-[var(--color-text)]">
-                                    {rec.newTotalScore}
-                                  </strong>{' '}
-                                  — {rec.reason}
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        ) : null}
-                      </form>
+                        <Collapsible
+                          title={`Recalculation Audit History (${selectedExaminerEvaluation.recalculationHistory.length})`}
+                          description="Immutable trail of evaluation score recalculations."
+                        >
+                          {selectedExaminerEvaluation.recalculationHistory
+                            .length > 0 ? (
+                            <ul className="space-y-1.5 text-xs text-[var(--color-text-muted)]">
+                              {selectedExaminerEvaluation.recalculationHistory.map(
+                                (rec) => (
+                                  <li
+                                    key={rec.revisionNumber}
+                                    className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2"
+                                  >
+                                    <strong className="text-[var(--color-text)]">
+                                      Rev #{rec.revisionNumber}
+                                    </strong>{' '}
+                                    ({rec.triggeredByUserId}):{' '}
+                                    {rec.previousTotalScore} →{' '}
+                                    <strong className="text-[var(--color-text)]">
+                                      {rec.newTotalScore}
+                                    </strong>{' '}
+                                    — {rec.reason}
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          ) : (
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              No score recalculations have been recorded for this evaluation.
+                            </p>
+                          )}
+                        </Collapsible>
+                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -2016,52 +2138,89 @@ export function ResultsAnalyticsView({
                       />
                     </div>
                   ) : (
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-[var(--color-border)] text-xs uppercase tracking-wide text-[var(--color-text-muted)]">
-                            <th className="py-2 pr-3">Rank</th>
-                            <th className="py-2 pr-3">Candidate</th>
-                            <th className="py-2 pr-3">Marks</th>
-                            <th className="py-2 pr-3">Accuracy</th>
-                            <th className="py-2">Time</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rankingBoard.entries.map((entry) => (
-                            <tr
-                              key={`${entry.rank}-${entry.attemptId}`}
-                              className={`border-b border-[var(--color-divider)] ${
-                                entry.isCurrentUser
-                                  ? 'bg-[var(--color-brand-primary-subtle)] font-semibold'
-                                  : ''
-                              }`}
-                            >
-                              <td className="py-2.5 pr-3 tabular-nums">
-                                #{entry.rank}
-                              </td>
-                              <td className="py-2.5 pr-3">
-                                <span>{entry.displayLabel}</span>
-                                {entry.isCurrentUser ? (
-                                  <span className="ml-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-                                    You
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="py-2.5 pr-3 tabular-nums">
-                                {entry.obtainedMarks} / {entry.maxMarks}
-                              </td>
-                              <td className="py-2.5 pr-3 tabular-nums">
-                                {entry.accuracyPercent}%
-                              </td>
-                              <td className="py-2.5 tabular-nums">
-                                {formatDurationSeconds(entry.timeSpentSeconds)}
-                              </td>
+                    <>
+                      {/* Mobile Stacked Leaderboard Cards (< sm) */}
+                      <ul className="mt-4 space-y-2.5 sm:hidden">
+                        {rankingBoard.entries.map((entry) => (
+                          <li
+                            key={`mobile-${entry.rank}-${entry.attemptId}`}
+                            className={`rounded-[var(--radius-md)] border p-3.5 text-xs ${
+                              entry.isCurrentUser
+                                ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                                : 'border-[var(--color-border)] bg-[var(--color-surface-raised)]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-sm font-bold text-[var(--color-text)] tabular-nums">
+                                #{entry.rank} · {entry.displayLabel}
+                              </span>
+                              {entry.isCurrentUser ? (
+                                <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-semibold text-[var(--color-brand-primary-ink)]">
+                                  You
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[var(--color-text-muted)] tabular-nums">
+                              <span>
+                                Marks: <strong className="text-[var(--color-text)]">{entry.obtainedMarks} / {entry.maxMarks}</strong>
+                              </span>
+                              <span>Accuracy: {entry.accuracyPercent}%</span>
+                              <span>
+                                Time: {formatDurationSeconds(entry.timeSpentSeconds)}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Desktop/Tablet Structured Table (sm+) */}
+                      <div className="mt-4 hidden overflow-x-auto sm:block">
+                        <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+                          <thead>
+                            <tr className="border-b border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-muted)]">
+                              <th className="py-2.5 pr-3">Rank</th>
+                              <th className="py-2.5 pr-3">Candidate</th>
+                              <th className="py-2.5 pr-3">Marks</th>
+                              <th className="py-2.5 pr-3">Accuracy</th>
+                              <th className="py-2.5">Time</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {rankingBoard.entries.map((entry) => (
+                              <tr
+                                key={`${entry.rank}-${entry.attemptId}`}
+                                className={`border-b border-[var(--color-divider)] ${
+                                  entry.isCurrentUser
+                                    ? 'bg-[var(--color-brand-primary-subtle)] font-semibold'
+                                    : ''
+                                }`}
+                              >
+                                <td className="py-2.5 pr-3 font-mono tabular-nums">
+                                  #{entry.rank}
+                                </td>
+                                <td className="py-2.5 pr-3">
+                                  <span>{entry.displayLabel}</span>
+                                  {entry.isCurrentUser ? (
+                                    <span className="ml-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+                                      You
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="py-2.5 pr-3 tabular-nums">
+                                  {entry.obtainedMarks} / {entry.maxMarks}
+                                </td>
+                                <td className="py-2.5 pr-3 tabular-nums">
+                                  {entry.accuracyPercent}%
+                                </td>
+                                <td className="py-2.5 tabular-nums">
+                                  {formatDurationSeconds(entry.timeSpentSeconds)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </div>
               ) : null}
@@ -2073,37 +2232,25 @@ export function ResultsAnalyticsView({
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Award
-              className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-              aria-hidden="true"
-            />
-            <h1 className="text-xl font-bold text-[var(--color-text)] sm:text-2xl">
-              Results, Evaluation &amp; Official Rankings
-            </h1>
-          </div>
-          <p className="text-sm text-[var(--color-text-muted)]">
-            Inspect released scorecards and section/topic analytics, manage
-            examiner human &amp; AI rubric reviews, and view first-eligible
-            official rankings.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono text-xs text-[var(--color-text-muted)]">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="Assessments & Mastery"
+        title="Results, Evaluation & Official Rankings"
+        subtitle="Inspect released scorecards and section/topic mastery bars, manage examiner human & AI rubric reviews, and view first-eligible official rankings."
+        badges={
+          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
             Account: {userId}
           </span>
+        }
+        actions={
           <Link
             href="/app/exams"
-            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Exams &amp; Practice
           </Link>
-        </div>
-      </header>
+        }
+      />
 
       {isOffline ? (
         <div
@@ -2138,6 +2285,92 @@ export function ResultsAnalyticsView({
         onValueChange={setActiveTab}
         ariaLabel="Results, Examiner Review, and Official Rankings"
       />
+
+      <ActionDrawerForm
+        open={isHumanDrawerOpen}
+        onClose={() => setIsHumanDrawerOpen(false)}
+        title="Human Examiner Override"
+        description="Human marks always take precedence and are never overwritten by AI rubric suggestions."
+        submitLabel="Save Human Review"
+        isSubmitting={isSubmittingHuman}
+        onSubmit={(e) => void handleSubmitHumanReview(e)}
+      >
+        <Input
+          label="Awarded Marks"
+          type="number"
+          step="0.5"
+          value={humanMarksInput}
+          onChange={(e) => setHumanMarksInput(e.target.value)}
+        />
+        <Textarea
+          label="Examiner Review Comment"
+          rows={3}
+          placeholder="Document rubric justification or moderation feedback..."
+          value={humanCommentInput}
+          onChange={(e) => setHumanCommentInput(e.target.value)}
+        />
+        <Checkbox
+          label="Mark this question review as approved"
+          checked={humanApprovedInput}
+          onChange={(e) => setHumanApprovedInput(e.target.checked)}
+        />
+      </ActionDrawerForm>
+
+      <ActionDrawerForm
+        open={isAiDrawerOpen}
+        onClose={() => setIsAiDrawerOpen(false)}
+        title="AI-Assisted Rubric Suggestion"
+        description="AI suggestions are stored separately and never silently overwrite human examiner marks."
+        submitLabel="Record AI Suggestion"
+        isSubmitting={isSubmittingAi}
+        onSubmit={(e) => void handleSubmitAiEvaluation(e)}
+      >
+        <Input
+          label="AI Suggested Marks"
+          type="number"
+          step="0.5"
+          value={aiMarksInput}
+          onChange={(e) => setAiMarksInput(e.target.value)}
+        />
+        <Input
+          label="Confidence Score (0.0 – 1.0)"
+          type="number"
+          step="0.05"
+          min="0"
+          max="1"
+          value={aiConfidenceInput}
+          onChange={(e) => setAiConfidenceInput(e.target.value)}
+        />
+        <Input
+          label="Matched Rubric Criteria (comma-separated)"
+          placeholder="e.g. Energy conservation, Sign convention"
+          value={aiRubricMatchesInput}
+          onChange={(e) => setAiRubricMatchesInput(e.target.value)}
+        />
+        <Input
+          label="Uncertainty Note (optional)"
+          placeholder="Optional note when rubric match is ambiguous"
+          value={aiUncertaintyInput}
+          onChange={(e) => setAiUncertaintyInput(e.target.value)}
+        />
+      </ActionDrawerForm>
+
+      <ActionDrawerForm
+        open={isRecalcDrawerOpen}
+        onClose={() => setIsRecalcDrawerOpen(false)}
+        title="Run Auditable Recalculation"
+        description="Records an immutable recalculation entry while preserving all approved human overrides."
+        submitLabel="Run Recalculation"
+        isSubmitting={isRecalculating}
+        onSubmit={(e) => void handleRecalculate(e)}
+      >
+        <Input
+          label="Recalculation Audit Reason"
+          placeholder="e.g. Re-verified answer key scoring across objective items"
+          value={recalcReasonInput}
+          onChange={(e) => setRecalcReasonInput(e.target.value)}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }

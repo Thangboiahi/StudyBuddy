@@ -22,11 +22,14 @@ import {
   X,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
   Checkbox,
+  Drawer,
   Input,
+  MetricStatTile,
   Modal,
   Select,
   Tabs,
@@ -34,6 +37,10 @@ import {
   useToast,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   ALL_INTEGRATION_MODULES_CLIENT,
   ALL_PARTNER_KINDS_CLIENT,
@@ -64,7 +71,11 @@ export interface IntegrationsPortalViewProps {
   readonly initialMonitoring?: IntegrationMonitoringSummaryClient | null;
   readonly persistenceConfigured: boolean;
   readonly initialError?: string | null;
-  readonly initialActiveTab?: 'connections' | 'sso' | 'dispatch_reports';
+  readonly initialActiveTab?:
+    | 'connections'
+    | 'sso'
+    | 'consents'
+    | 'dispatch_reports';
   readonly initialTeacherReport?: PartnerTeacherScopedReportViewClient | null;
   readonly initialLearnerResult?: PartnerLearnerAttemptResultViewClient | null;
   readonly initialActionError?: {
@@ -102,6 +113,13 @@ function parseCsvIds(raw: string): string[] {
     .split(',')
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
+}
+
+function formatUtcTimestamp(iso: string | null | undefined): string {
+  if (!iso) return 'Not recorded';
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  return `${new Date(parsed).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 const PARTNER_KIND_LABELS: Readonly<Record<PartnerKindClient, string>> = {
@@ -146,6 +164,11 @@ export function IntegrationsPortalView({
     useState<IntegrationMonitoringSummaryClient | null>(initialMonitoring);
 
   const [activeTab, setActiveTab] = useState<string>(initialActiveTab);
+  const [registerPartnerDrawerOpen, setRegisterPartnerDrawerOpen] =
+    useState(false);
+  const [ssoDrawerOpen, setSsoDrawerOpen] = useState(false);
+  const [pilotConsentDrawerOpen, setPilotConsentDrawerOpen] = useState(false);
+  const [dispatchDrawerOpen, setDispatchDrawerOpen] = useState(false);
   const [connectionSearch, setConnectionSearch] = useState<string>(
     initialConnectionSearch,
   );
@@ -536,6 +559,7 @@ export function IntegrationsPortalView({
       setResultConnectionId(created.id);
       setConnPartnerName('');
       setConnExternalTenantId('');
+      setRegisterPartnerDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Partner integration registered',
@@ -751,6 +775,7 @@ export function IntegrationsPortalView({
       setSsoStateInput('');
       setSsoNonceInput('');
       setResultConnectionId(createdLink.connectionId);
+      setSsoDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Universal account linked',
@@ -925,6 +950,7 @@ export function IntegrationsPortalView({
       setDispatches((current) => [createdDispatch, ...current]);
       setDispatchNotes('');
       setDispatchExternalCourseRef('');
+      setDispatchDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Selective partner dispatch sent',
@@ -1095,196 +1121,15 @@ export function IntegrationsPortalView({
 
   const connectionsTab = (
     <div className="space-y-6">
-      <section
-        aria-labelledby="register-partner-connection-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div>
-          <h2
-            id="register-partner-connection-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Register DD-oodle or Coaching Ecosystem Connection
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            Bind a same-tenant Developer Application with explicit institution
-            pilot consent, consumable module boundaries, and teacher reporting
-            scopes.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleRegisterConnection}
-          className="mt-4 space-y-4"
-          noValidate
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {institutions.length > 0 ? (
-              <Select
-                label="Institution Workspace"
-                value={connInstitutionId}
-                onChange={(e) => setConnInstitutionId(e.target.value)}
-                options={institutions.map((inst) => ({
-                  value: inst.id,
-                  label: `${inst.name} (${inst.roles.join(', ')})`,
-                }))}
-              />
-            ) : (
-              <Input
-                label="Institution ID"
-                name="connInstitutionId"
-                placeholder="inst_..."
-                value={connInstitutionId}
-                onChange={(e) => setConnInstitutionId(e.target.value)}
-              />
-            )}
-
-            <Select
-              label="Partner Kind"
-              value={connPartnerKind}
-              onChange={(e) =>
-                setConnPartnerKind(e.target.value as PartnerKindClient)
-              }
-              options={ALL_PARTNER_KINDS_CLIENT.map((kind) => ({
-                value: kind,
-                label: PARTNER_KIND_LABELS[kind],
-              }))}
-            />
-
-            <Input
-              label="Partner Display Name"
-              name="connPartnerName"
-              placeholder="e.g., DD-oodle Campus Bridge"
-              maxLength={120}
-              value={connPartnerName}
-              onChange={(e) => setConnPartnerName(e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              label="External Partner Tenant ID"
-              name="connExternalTenantId"
-              placeholder="ddoodle-tenant-alpha"
-              value={connExternalTenantId}
-              onChange={(e) => setConnExternalTenantId(e.target.value)}
-            />
-            <Input
-              label="Bound Developer App ID (same tenant)"
-              name="connDeveloperAppId"
-              placeholder="devapp_..."
-              value={connDeveloperAppId}
-              onChange={(e) => setConnDeveloperAppId(e.target.value)}
-            />
-            <Input
-              label="Webhook Endpoint ID (optional)"
-              name="connWebhookEndpointId"
-              placeholder="whk_..."
-              value={connWebhookEndpointId}
-              onChange={(e) => setConnWebhookEndpointId(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-[var(--color-text)]">
-              Consumable Study Buddy Modules ({connEnabledModules.length}{' '}
-              enabled)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {ALL_INTEGRATION_MODULES_CLIENT.map((mod) => {
-                const active = connEnabledModules.includes(mod);
-                return (
-                  <button
-                    key={mod}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleModuleSelection(mod)}
-                    className={cn(
-                      'inline-flex min-h-9 items-center rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                      active
-                        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-                    )}
-                  >
-                    {mod}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-[var(--color-text)]">
-              Authorized Teacher Reporting Scopes ({connReportingScopes.length}{' '}
-              selected)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {ALL_TEACHER_REPORTING_SCOPES_CLIENT.map((scope) => {
-                const active = connReportingScopes.includes(scope);
-                return (
-                  <button
-                    key={scope}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleReportingScopeSelection(scope)}
-                    className={cn(
-                      'inline-flex min-h-9 items-center rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                      active
-                        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-                    )}
-                  >
-                    {scope}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Checkbox
-                label="Pilot mode (recommended for DD-oodle rollout)"
-                checked={connPilotMode}
-                onChange={(e) => setConnPilotMode(e.target.checked)}
-              />
-              <Checkbox
-                label="Institution pilot consent accepted (required by policy)"
-                hint="Confirms institution_admin authorization for selective partner sync; learner private plans remain excluded."
-                checked={connPilotConsentAccepted}
-                onChange={(e) => setConnPilotConsentAccepted(e.target.checked)}
-              />
-            </div>
-            <Input
-              label="Pilot Consent Policy Version"
-              name="connPolicyVersion"
-              placeholder="v1.0-pilot"
-              value={connPolicyVersion}
-              onChange={(e) => setConnPolicyVersion(e.target.value)}
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isRegisteringConnection}
-              loadingLabel="Registering..."
-            >
-              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Register Partner Connection</span>
-            </Button>
-          </div>
-        </form>
-      </section>
-
       {connections.length === 0 ? (
         <div className="space-y-3">
           <StateSurface
             variant="empty"
             badgeLabel="No partner connections"
             title="No institutional DD-oodle or LMS integrations yet"
-            description="Register a connection above with explicit institution pilot consent to enable learner SSO linking, selective dispatches, and scoped teacher reports."
+            description="Register a connection with explicit institution pilot consent to enable learner SSO linking, selective dispatches, and scoped teacher reports."
+            actionLabel="Register Partner"
+            onAction={() => setRegisterPartnerDrawerOpen(true)}
           />
           {quickWorkspaceLinks}
         </div>
@@ -1294,36 +1139,59 @@ export function IntegrationsPortalView({
           className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2
-              id="registered-connections-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Institution Partner Connections ({filteredConnections.length} of{' '}
-              {connections.length})
-            </h2>
-            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
-              <Input
-                label="Filter connections"
-                name="connectionSearch"
-                placeholder="Search partner, tenant, or ID"
-                value={connectionSearch}
-                onChange={(e) => setConnectionSearch(e.target.value)}
-              />
-              <Select
-                label="Status filter"
-                value={connectionStatusFilter}
-                onChange={(e) =>
-                  setConnectionStatusFilter(
-                    e.target.value as 'all' | 'active' | 'paused' | 'revoked',
-                  )
-                }
-                options={[
-                  { value: 'all', label: 'All statuses' },
-                  { value: 'active', label: 'Active' },
-                  { value: 'paused', label: 'Paused' },
-                  { value: 'revoked', label: 'Revoked' },
-                ]}
-              />
+            <div>
+              <h2
+                id="registered-connections-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Institution Partner Connections ({filteredConnections.length} of{' '}
+                {connections.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                Scoped to same-tenant Developer Apps with explicit pilot consent.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-56">
+                <Input
+                  label="Filter connections"
+                  name="connectionSearch"
+                  placeholder="Search partner, tenant, or ID"
+                  value={connectionSearch}
+                  onChange={(e) => setConnectionSearch(e.target.value)}
+                />
+              </div>
+              <div className="w-44">
+                <Select
+                  label="Status filter"
+                  value={connectionStatusFilter}
+                  onChange={(e) =>
+                    setConnectionStatusFilter(
+                      e.target.value as 'all' | 'active' | 'paused' | 'revoked',
+                    )
+                  }
+                  options={[
+                    { value: 'all', label: 'All statuses' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'paused', label: 'Paused' },
+                    { value: 'revoked', label: 'Revoked' },
+                  ]}
+                />
+              </div>
+              {(connectionSearch.trim().length > 0 ||
+                connectionStatusFilter !== 'all') ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setConnectionSearch('');
+                    setConnectionStatusFilter('all');
+                  }}
+                >
+                  Reset filters
+                </Button>
+              ) : null}
             </div>
           </div>
 
@@ -1429,23 +1297,34 @@ export function IntegrationsPortalView({
     <div className="space-y-6">
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] p-4"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] p-4"
       >
-        <ShieldCheck
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-          aria-hidden="true"
-        />
-        <div className="space-y-1 text-xs">
-          <p className="font-semibold text-[var(--color-text)]">
-            One Universal Account — Zero Duplicate Identities
-          </p>
-          <p className="text-[var(--color-text-muted)]">
-            Partner SSO links bind your external coaching or DD-oodle identity
-            directly to your existing Study Buddy universal account with
-            explicit revocable consent. Your personal goals, notes, study plans,
-            and practice history remain strictly private.
-          </p>
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <ShieldCheck
+            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
+            aria-hidden="true"
+          />
+          <div className="space-y-1 text-xs">
+            <p className="font-semibold text-[var(--color-text)]">
+              One Universal Account — Zero Duplicate Identities
+            </p>
+            <p className="text-[var(--color-text-muted)]">
+              Partner SSO links bind your external coaching or DD-oodle identity
+              directly to your existing Study Buddy universal account with
+              explicit revocable consent. Your personal goals, notes, study plans,
+              and practice history remain strictly private.
+            </p>
+          </div>
         </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="primary"
+          onClick={() => setSsoDrawerOpen(true)}
+        >
+          <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Link Partner SSO</span>
+        </Button>
       </div>
 
       {oneTimeSsoChallenge ? (
@@ -1461,7 +1340,7 @@ export function IntegrationsPortalView({
               </h3>
               <p className="text-xs text-[var(--color-text-muted)]">
                 Only SHA-256 hashes of state and nonce are persisted at rest.
-                Expires at {oneTimeSsoChallenge.expiresAt}.
+                Expires at {formatUtcTimestamp(oneTimeSsoChallenge.expiresAt)}.
               </p>
             </div>
             <Button
@@ -1523,167 +1402,27 @@ export function IntegrationsPortalView({
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section
-          aria-labelledby="initiate-sso-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <h2
-            id="initiate-sso-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            1. Initiate Partner SSO Handshake
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            Generate a single-use state and nonce validated against registered
-            OAuth redirect URIs.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submitInitiateSso();
-            }}
-            className="mt-4 space-y-4"
-            noValidate
-          >
-            <Input
-              label="Integration Connection ID"
-              name="ssoInitConnectionId"
-              placeholder="intconn_..."
-              value={ssoInitConnectionId}
-              onChange={(e) => setSsoInitConnectionId(e.target.value)}
-            />
-            <Input
-              label="Partner External User ID"
-              name="ssoExternalUserId"
-              placeholder="ddoodle-student-42"
-              value={ssoExternalUserId}
-              onChange={(e) => setSsoExternalUserId(e.target.value)}
-            />
-            <Input
-              label="Registered OAuth Redirect URI"
-              name="ssoRedirectUri"
-              placeholder="https://ddoodle.example.edu/sso/callback"
-              value={ssoRedirectUri}
-              onChange={(e) => setSsoRedirectUri(e.target.value)}
-            />
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={isInitiatingSso}
-                loadingLabel="Initiating..."
-              >
-                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Initiate SSO Handshake</span>
-              </Button>
-            </div>
-          </form>
-        </section>
-
-        <section
-          aria-labelledby="complete-sso-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <h2
-            id="complete-sso-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            2. Confirm Explicit Consent &amp; Complete Link
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            Consumes the one-time SSO state atomically and binds your partner
-            identity with zero duplicate accounts.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submitCompleteSso();
-            }}
-            className="mt-4 space-y-4"
-            noValidate
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Integration Connection ID"
-                name="ssoCompleteConnectionId"
-                placeholder="intconn_..."
-                value={ssoCompleteConnectionId}
-                onChange={(e) => setSsoCompleteConnectionId(e.target.value)}
-              />
-              <Select
-                label="Link Method"
-                value={ssoLinkMethod}
-                onChange={(e) =>
-                  setSsoLinkMethod(e.target.value as PartnerLinkMethodClient)
-                }
-                options={[
-                  { value: 'sso_oauth', label: 'OAuth 2.0 SSO Bridge' },
-                  { value: 'lti_oidc_bridge', label: 'LTI / OIDC Bridge' },
-                  {
-                    value: 'signed_partner_assertion',
-                    label: 'Signed Partner Assertion',
-                  },
-                ]}
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="One-Time State"
-                name="ssoStateInput"
-                placeholder="Single-use state"
-                value={ssoStateInput}
-                onChange={(e) => setSsoStateInput(e.target.value)}
-              />
-              <Input
-                label="One-Time Nonce"
-                name="ssoNonceInput"
-                placeholder="Single-use nonce"
-                value={ssoNonceInput}
-                onChange={(e) => setSsoNonceInput(e.target.value)}
-              />
-            </div>
-
-            <Input
-              label="Learner Consent Policy Version"
-              name="ssoLearnerPolicyVersion"
-              value={ssoLearnerPolicyVersion}
-              onChange={(e) => setSsoLearnerPolicyVersion(e.target.value)}
-            />
-
-            <Checkbox
-              label="I explicitly consent to link my partner identity to my universal Study Buddy account"
-              hint="You can disconnect this link anytime without losing your universal Study Buddy account or personal data."
-              checked={ssoLearnerConsentAccepted}
-              onChange={(e) => setSsoLearnerConsentAccepted(e.target.checked)}
-            />
-
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={isCompletingSso}
-                loadingLabel="Linking..."
-              >
-                <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Complete Partner Account Link</span>
-              </Button>
-            </div>
-          </form>
-        </section>
-      </div>
-
       <section
         aria-labelledby="linked-partner-identities-heading"
         className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
       >
-        <h2
-          id="linked-partner-identities-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Your Linked Partner Identities ({links.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="linked-partner-identities-heading"
+            className="text-base font-semibold text-[var(--color-text)]"
+          >
+            Your Linked Partner Identities ({links.length})
+          </h2>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setSsoDrawerOpen(true)}
+          >
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>SSO Handshake</span>
+          </Button>
+        </div>
         {links.length === 0 ? (
           <div className="space-y-3">
             <StateSurface
@@ -1691,7 +1430,9 @@ export function IntegrationsPortalView({
               variant="empty"
               badgeLabel="No partner links"
               title="No external partner accounts linked yet"
-              description="Complete an SSO handshake above when invited by an institution to connect DD-oodle or your coaching LMS."
+              description="Complete an SSO handshake when invited by an institution to connect DD-oodle or your coaching LMS."
+              actionLabel="Link Partner SSO"
+              onAction={() => setSsoDrawerOpen(true)}
             />
             {quickWorkspaceLinks}
           </div>
@@ -1733,7 +1474,8 @@ export function IntegrationsPortalView({
                   <p className="font-mono text-xs text-[var(--color-text-muted)]">
                     Partner User: {link.partnerExternalUserId} · Tenant:{' '}
                     {link.externalTenantId} · Method: {link.linkMethod} ·
-                    Consent: {link.learnerConsentPolicyVersion}
+                    Consent: {link.learnerConsentPolicyVersion} · Linked:{' '}
+                    {formatUtcTimestamp(link.linkedAt)}
                   </p>
                 </div>
 
@@ -1822,11 +1564,83 @@ export function IntegrationsPortalView({
                 ? `${learnerResultView.resultView.totalObtainedMarks} / ${learnerResultView.resultView.totalMaxMarks}${typeof learnerResultView.resultView.accuracyPercent === 'number' ? ` (${learnerResultView.resultView.accuracyPercent}%)` : ''}`
                 : 'Withheld pending official result release'}
               {learnerResultView.resultView.releasedAt
-                ? ` · Released: ${learnerResultView.resultView.releasedAt}`
+                ? ` · Released: ${formatUtcTimestamp(learnerResultView.resultView.releasedAt)}`
                 : ''}
             </p>
           </div>
         ) : null}
+      </section>
+    </div>
+  );
+
+  const pilotConsentsTab = (
+    <div className="space-y-6">
+      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--color-text)]">
+              Pilot Consent Governance &amp; Personal Plan Isolation
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+              Every partner connection records explicit institutional pilot consent and strictly enforces zero leakage of private personal notes, bookmarks, and study plans.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setPilotConsentDrawerOpen(true)}
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Manage Pilot Consent</span>
+            </Button>
+            <Link
+              href="/app/institutions"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+            >
+              <span>Learner Share Consents</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        {connections.length === 0 ? (
+          <div className="mt-4">
+            <StateSurface
+              compact
+              variant="empty"
+              badgeLabel="No active pilots"
+              title="No institutional pilot connections registered"
+              description="Register a DD-oodle or LMS connection with explicit institution pilot consent to review reporting boundaries."
+              actionLabel="Register Partner"
+              onAction={() => setRegisterPartnerDrawerOpen(true)}
+            />
+          </div>
+        ) : (
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            {connections.map((conn) => (
+              <li
+                key={conn.id}
+                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-[var(--color-text)]">
+                    {conn.partnerDisplayName}
+                  </span>
+                  {renderConnectionStatusBadge(conn.status)}
+                </div>
+                <p className="mt-1 font-mono text-[var(--color-text-muted)]">
+                  Policy: {conn.pilotConsentPolicyVersion} · Accepted:{' '}
+                  {formatUtcTimestamp(conn.pilotConsentAcceptedAt)}
+                </p>
+                <p className="mt-1.5 text-[var(--color-text-muted)]">
+                  Allowed reporting scopes: {conn.allowedReportingScopes.join(', ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
@@ -1849,7 +1663,7 @@ export function IntegrationsPortalView({
             aria-labelledby="selective-dispatch-heading"
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2
                   id="selective-dispatch-heading"
@@ -1863,108 +1677,21 @@ export function IntegrationsPortalView({
                   overwrite learner PersonalPlanInstance items.
                 </p>
               </div>
-              <span className="font-mono text-xs text-[var(--color-brand-primary-ink)]">
-                {selectedConnection.partnerDisplayName} ({selectedConnection.id}
-                )
-              </span>
-            </div>
-
-            <form onSubmit={submitDispatch} className="mt-4 space-y-4" noValidate>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Select
-                  label="Dispatch Kind"
-                  value={dispatchKind}
-                  onChange={(e) =>
-                    setDispatchKind(
-                      e.target.value as 'assignment' | 'assessment',
-                    )
-                  }
-                  options={[
-                    { value: 'assignment', label: 'Academic Assignment' },
-                    {
-                      value: 'assessment',
-                      label: 'Published Assessment Snapshot',
-                    },
-                  ]}
-                />
-
-                {dispatchKind === 'assignment' ? (
-                  <Input
-                    label="Source Assignment ID"
-                    name="dispatchAssignmentId"
-                    placeholder="asg_..."
-                    value={dispatchAssignmentId}
-                    onChange={(e) => setDispatchAssignmentId(e.target.value)}
-                  />
-                ) : (
-                  <Input
-                    label="Source Test ID"
-                    name="dispatchTestId"
-                    placeholder="tst_..."
-                    value={dispatchTestId}
-                    onChange={(e) => setDispatchTestId(e.target.value)}
-                  />
-                )}
-
-                {dispatchKind === 'assessment' ? (
-                  <Input
-                    label="Published Snapshot ID"
-                    name="dispatchSnapshotId"
-                    placeholder="snap_..."
-                    value={dispatchSnapshotId}
-                    onChange={(e) => setDispatchSnapshotId(e.target.value)}
-                  />
-                ) : (
-                  <Input
-                    label="Partner Course Reference (optional)"
-                    name="dispatchExternalCourseRef"
-                    placeholder="ddoodle-phy-101"
-                    value={dispatchExternalCourseRef}
-                    onChange={(e) =>
-                      setDispatchExternalCourseRef(e.target.value)
-                    }
-                  />
-                )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="Target Cohort IDs (comma-separated)"
-                  name="dispatchCohortIdsCsv"
-                  placeholder="coh_alpha_1, coh_alpha_2"
-                  value={dispatchCohortIdsCsv}
-                  onChange={(e) => setDispatchCohortIdsCsv(e.target.value)}
-                />
-                <Input
-                  label="Target Learner User IDs (comma-separated)"
-                  name="dispatchLearnerIdsCsv"
-                  placeholder="learner_1, learner_2"
-                  value={dispatchLearnerIdsCsv}
-                  onChange={(e) => setDispatchLearnerIdsCsv(e.target.value)}
-                />
-              </div>
-
-              <Textarea
-                label="Dispatch Notes (optional)"
-                name="dispatchNotes"
-                rows={2}
-                placeholder="Instructions for partner delivery context..."
-                value={dispatchNotes}
-                onChange={(e) => setDispatchNotes(e.target.value)}
-              />
-
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-[var(--color-brand-primary-ink)]">
+                  {selectedConnection.partnerDisplayName} ({selectedConnection.id})
+                </span>
                 <Button
-                  type="submit"
+                  type="button"
+                  size="sm"
                   variant="primary"
-                  isLoading={isDispatching}
-                  loadingLabel="Dispatching..."
+                  onClick={() => setDispatchDrawerOpen(true)}
                 >
-                  <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Dispatch Selectively</span>
+                  <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>New Selective Dispatch</span>
                 </Button>
               </div>
-            </form>
+            </div>
 
             {dispatches.length === 0 ? (
               <div className="mt-5 border-t border-[var(--color-border)] pt-4">
@@ -1973,7 +1700,9 @@ export function IntegrationsPortalView({
                   variant="empty"
                   badgeLabel="No dispatches yet"
                   title="No selective partner dispatches sent for this connection"
-                  description="Target specific cohorts or enrolled learner IDs above. Learner personal study schedules are never overwritten."
+                  description="Target specific cohorts or enrolled learner IDs. Learner personal study schedules are never overwritten."
+                  actionLabel="New Selective Dispatch"
+                  onAction={() => setDispatchDrawerOpen(true)}
                 />
                 {quickWorkspaceLinks}
               </div>
@@ -1984,28 +1713,46 @@ export function IntegrationsPortalView({
                     Recent Dispatches ({filteredDispatches.length} of{' '}
                     {dispatches.length})
                   </h3>
-                  <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
-                    <Input
-                      label="Filter dispatches"
-                      name="dispatchSearch"
-                      placeholder="Search assignment, test, or notes"
-                      value={dispatchSearch}
-                      onChange={(e) => setDispatchSearch(e.target.value)}
-                    />
-                    <Select
-                      label="Dispatch kind"
-                      value={dispatchKindFilter}
-                      onChange={(e) =>
-                        setDispatchKindFilter(
-                          e.target.value as 'all' | 'assignment' | 'assessment',
-                        )
-                      }
-                      options={[
-                        { value: 'all', label: 'All kinds' },
-                        { value: 'assignment', label: 'Assignment' },
-                        { value: 'assessment', label: 'Assessment' },
-                      ]}
-                    />
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="w-56">
+                      <Input
+                        label="Filter dispatches"
+                        name="dispatchSearch"
+                        placeholder="Search assignment, test, or notes"
+                        value={dispatchSearch}
+                        onChange={(e) => setDispatchSearch(e.target.value)}
+                      />
+                    </div>
+                    <div className="w-44">
+                      <Select
+                        label="Dispatch kind"
+                        value={dispatchKindFilter}
+                        onChange={(e) =>
+                          setDispatchKindFilter(
+                            e.target.value as 'all' | 'assignment' | 'assessment',
+                          )
+                        }
+                        options={[
+                          { value: 'all', label: 'All kinds' },
+                          { value: 'assignment', label: 'Assignment' },
+                          { value: 'assessment', label: 'Assessment' },
+                        ]}
+                      />
+                    </div>
+                    {(dispatchSearch.trim().length > 0 ||
+                      dispatchKindFilter !== 'all') ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setDispatchSearch('');
+                          setDispatchKindFilter('all');
+                        }}
+                      >
+                        Reset filters
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
 
@@ -2282,7 +2029,7 @@ export function IntegrationsPortalView({
                             </span>
                           </div>
                           <span className="font-mono text-[var(--color-text-muted)]">
-                            {ev.occurredAt}
+                            {formatUtcTimestamp(ev.occurredAt)}
                           </span>
                         </div>
                       ))}
@@ -2304,23 +2051,143 @@ export function IntegrationsPortalView({
   const tabItems: readonly TabItem[] = [
     {
       id: 'connections',
-      label: 'Connections & Pilot Consent',
+      label: 'DD-oodle & Partners',
       content: connectionsTab,
     },
     {
       id: 'sso',
-      label: 'Learner Account Linking & SSO',
+      label: 'Partner SSO',
       content: ssoTab,
     },
     {
+      id: 'consents',
+      label: 'Pilot Consents',
+      content: pilotConsentsTab,
+    },
+    {
       id: 'dispatch_reports',
-      label: 'Selective Dispatch, Scoped Reports & Monitoring',
+      label: 'Scoped Teacher Reports',
       content: dispatchAndReportsTab,
     },
   ];
 
+  const activePilotConsentsCount = connections.filter(
+    (c) => c.status === 'active' && Boolean(c.pilotConsentAcceptedAt),
+  ).length;
+  const scopedReportsCount = teacherReport ? 1 : dispatches.length;
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="Ecosystem Integrations"
+        title="Partner Integrations & Universal Account SSO"
+        subtitle={`Connect institutional platforms like DD-oodle for account ${userId} via pilot consent, link universal learner accounts without duplicate identities, and dispatch selective assignments safely.`}
+        actions={
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => setRegisterPartnerDrawerOpen(true)}
+            >
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Register Partner</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setSsoDrawerOpen(true)}
+            >
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Link Partner SSO</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setPilotConsentDrawerOpen(true)}
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Manage Pilot Consent</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              isLoading={isRefreshing}
+              loadingLabel="Refreshing..."
+              onClick={() => void handleRefreshPortal()}
+            >
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Refresh</span>
+            </Button>
+          </>
+        }
+      />
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricStatTile
+          label="Ecosystem Partners"
+          value={connections.length}
+          caption="DD-oodle & coaching LMS bridges"
+          icon={<WorkspaceIcon id="link" size={16} />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="SSO Links"
+          value={links.filter((l) => l.status === 'active').length}
+          caption="Zero duplicate universal accounts"
+          icon={<WorkspaceIcon id="user" size={16} />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Active Pilot Consents"
+          value={activePilotConsentsCount}
+          caption="Institution admin approved policies"
+          icon={<WorkspaceIcon id="shield" size={16} />}
+          tone="success"
+        />
+        <MetricStatTile
+          label="Scoped Reports"
+          value={scopedReportsCount}
+          caption="Dispatches & consented report views"
+          icon={<WorkspaceIcon id="clipboard" size={16} />}
+          tone="accent"
+        />
+      </div>
+
+      {connections.length > 0 ? (
+        <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
+          <div className="w-full sm:w-72">
+            <Select
+              label="Active Partner Connection"
+              value={selectedConnection?.id ?? ''}
+              onChange={(e) => {
+                setSelectedConnectionId(e.target.value);
+                void refreshConnectionDetails(e.target.value);
+              }}
+              options={connections.map((conn) => ({
+                value: conn.id,
+                label: `${conn.partnerDisplayName} (${conn.status})`,
+              }))}
+            />
+          </div>
+          {selectedConnection ? (
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Active tenant:{' '}
+              <span className="font-mono text-[var(--color-text)]">
+                {selectedConnection.externalTenantId}
+              </span>{' '}
+              · Policy:{' '}
+              <span className="font-mono text-[var(--color-text)]">
+                {selectedConnection.pilotConsentPolicyVersion}
+              </span>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {isOffline ? (
         <StateSurface
           compact
@@ -2427,64 +2294,6 @@ export function IntegrationsPortalView({
         </div>
       ) : null}
 
-      <section
-        aria-labelledby="integrations-portal-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span className="font-semibold text-[var(--color-brand-primary-ink)]">
-                Phase 17 · DD-oodle &amp; Coaching Ecosystem Integrations
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Account: {userId}</span>
-            </div>
-            <h1
-              id="integrations-portal-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              Partner Integrations &amp; Universal Account SSO
-            </h1>
-            <p className="text-xs text-[var(--color-text-muted)]">
-              Connect institutional platforms like DD-oodle via pilot consent,
-              link universal learner accounts without duplicate identities, and
-              dispatch selective assignments or assessments safely.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {connections.length > 0 ? (
-              <div className="w-64">
-                <Select
-                  label="Active Partner Connection"
-                  value={selectedConnection?.id ?? ''}
-                  onChange={(e) => {
-                    setSelectedConnectionId(e.target.value);
-                    void refreshConnectionDetails(e.target.value);
-                  }}
-                  options={connections.map((conn) => ({
-                    value: conn.id,
-                    label: `${conn.partnerDisplayName} (${conn.status})`,
-                  }))}
-                />
-              </div>
-            ) : null}
-
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshPortal()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-          </div>
-        </div>
-      </section>
-
       {isRefreshing && connections.length === 0 && links.length === 0 ? (
         <div className="space-y-4">
           <SkeletonCard />
@@ -2498,6 +2307,448 @@ export function IntegrationsPortalView({
           onValueChange={setActiveTab}
         />
       )}
+
+      {/* Drawer: Register Partner Connection */}
+      <ActionDrawerForm
+        open={registerPartnerDrawerOpen}
+        onClose={() => setRegisterPartnerDrawerOpen(false)}
+        title="Register Partner"
+        description="Bind a same-tenant Developer Application with explicit institution pilot consent and reporting boundaries."
+        submitLabel="Register Partner Connection"
+        isSubmitting={isRegisteringConnection}
+        onSubmit={handleRegisterConnection}
+      >
+        {institutions.length > 0 ? (
+          <Select
+            label="Institution Workspace"
+            value={connInstitutionId}
+            onChange={(e) => setConnInstitutionId(e.target.value)}
+            options={institutions.map((inst) => ({
+              value: inst.id,
+              label: `${inst.name} (${inst.roles.join(', ')})`,
+            }))}
+          />
+        ) : (
+          <Input
+            label="Institution ID"
+            name="connInstitutionId"
+            placeholder="inst_..."
+            value={connInstitutionId}
+            onChange={(e) => setConnInstitutionId(e.target.value)}
+          />
+        )}
+
+        <Select
+          label="Partner Kind"
+          value={connPartnerKind}
+          onChange={(e) =>
+            setConnPartnerKind(e.target.value as PartnerKindClient)
+          }
+          options={ALL_PARTNER_KINDS_CLIENT.map((kind) => ({
+            value: kind,
+            label: PARTNER_KIND_LABELS[kind],
+          }))}
+        />
+
+        <Input
+          label="Partner Display Name"
+          name="connPartnerName"
+          placeholder="e.g., DD-oodle Campus Bridge"
+          maxLength={120}
+          value={connPartnerName}
+          onChange={(e) => setConnPartnerName(e.target.value)}
+        />
+
+        <Input
+          label="External Partner Tenant ID"
+          name="connExternalTenantId"
+          placeholder="ddoodle-tenant-alpha"
+          value={connExternalTenantId}
+          onChange={(e) => setConnExternalTenantId(e.target.value)}
+        />
+
+        <Input
+          label="Bound Developer App ID (same tenant)"
+          name="connDeveloperAppId"
+          placeholder="devapp_..."
+          value={connDeveloperAppId}
+          onChange={(e) => setConnDeveloperAppId(e.target.value)}
+        />
+
+        <Input
+          label="Webhook Endpoint ID (optional)"
+          name="connWebhookEndpointId"
+          placeholder="whk_..."
+          value={connWebhookEndpointId}
+          onChange={(e) => setConnWebhookEndpointId(e.target.value)}
+        />
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-[var(--color-text)]">
+            Consumable Study Buddy Modules ({connEnabledModules.length} enabled)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {ALL_INTEGRATION_MODULES_CLIENT.map((mod) => {
+              const active = connEnabledModules.includes(mod);
+              return (
+                <button
+                  key={mod}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleModuleSelection(mod)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    active
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  {mod}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-[var(--color-text)]">
+            Authorized Teacher Reporting Scopes ({connReportingScopes.length}{' '}
+            selected)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {ALL_TEACHER_REPORTING_SCOPES_CLIENT.map((scope) => {
+              const active = connReportingScopes.includes(scope);
+              return (
+                <button
+                  key={scope}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleReportingScopeSelection(scope)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    active
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  {scope}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
+          <Checkbox
+            label="Pilot mode (recommended for DD-oodle rollout)"
+            checked={connPilotMode}
+            onChange={(e) => setConnPilotMode(e.target.checked)}
+          />
+          <Checkbox
+            label="Institution pilot consent accepted (required by policy)"
+            hint="Confirms institution_admin authorization for selective partner sync; learner private plans remain excluded."
+            checked={connPilotConsentAccepted}
+            onChange={(e) => setConnPilotConsentAccepted(e.target.checked)}
+          />
+          <Input
+            label="Pilot Consent Policy Version"
+            name="connPolicyVersion"
+            placeholder="v1.0-pilot"
+            value={connPolicyVersion}
+            onChange={(e) => setConnPolicyVersion(e.target.value)}
+          />
+        </div>
+      </ActionDrawerForm>
+
+      {/* Drawer: Link Partner SSO */}
+      <Drawer
+        open={ssoDrawerOpen}
+        onClose={() => setSsoDrawerOpen(false)}
+        side="right"
+        bottomSheetOnMobile
+        title="Link Partner SSO"
+        description="Initiate a single-use state/nonce challenge and complete explicit learner consent linking."
+      >
+        <div className="space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitInitiateSso();
+            }}
+            className="space-y-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+            noValidate
+          >
+            <h3 className="text-sm font-semibold text-[var(--color-text)]">
+              1. Initiate Partner SSO Handshake
+            </h3>
+            <Input
+              label="Integration Connection ID"
+              name="ssoInitConnectionId"
+              placeholder="intconn_..."
+              value={ssoInitConnectionId}
+              onChange={(e) => setSsoInitConnectionId(e.target.value)}
+            />
+            <Input
+              label="Partner External User ID"
+              name="ssoExternalUserId"
+              placeholder="ddoodle-student-42"
+              value={ssoExternalUserId}
+              onChange={(e) => setSsoExternalUserId(e.target.value)}
+            />
+            <Input
+              label="Registered OAuth Redirect URI"
+              name="ssoRedirectUri"
+              placeholder="https://ddoodle.example.edu/sso/callback"
+              value={ssoRedirectUri}
+              onChange={(e) => setSsoRedirectUri(e.target.value)}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              isLoading={isInitiatingSso}
+              loadingLabel="Initiating..."
+            >
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Initiate SSO Handshake</span>
+            </Button>
+          </form>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitCompleteSso();
+            }}
+            className="space-y-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+            noValidate
+          >
+            <h3 className="text-sm font-semibold text-[var(--color-text)]">
+              2. Confirm Explicit Consent &amp; Complete Link
+            </h3>
+            <Input
+              label="Integration Connection ID"
+              name="ssoCompleteConnectionId"
+              placeholder="intconn_..."
+              value={ssoCompleteConnectionId}
+              onChange={(e) => setSsoCompleteConnectionId(e.target.value)}
+            />
+            <Select
+              label="Link Method"
+              value={ssoLinkMethod}
+              onChange={(e) =>
+                setSsoLinkMethod(e.target.value as PartnerLinkMethodClient)
+              }
+              options={[
+                { value: 'sso_oauth', label: 'OAuth 2.0 SSO Bridge' },
+                { value: 'lti_oidc_bridge', label: 'LTI / OIDC Bridge' },
+                {
+                  value: 'signed_partner_assertion',
+                  label: 'Signed Partner Assertion',
+                },
+              ]}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="One-Time State"
+                name="ssoStateInput"
+                placeholder="Single-use state"
+                value={ssoStateInput}
+                onChange={(e) => setSsoStateInput(e.target.value)}
+              />
+              <Input
+                label="One-Time Nonce"
+                name="ssoNonceInput"
+                placeholder="Single-use nonce"
+                value={ssoNonceInput}
+                onChange={(e) => setSsoNonceInput(e.target.value)}
+              />
+            </div>
+            <Input
+              label="Learner Consent Policy Version"
+              name="ssoLearnerPolicyVersion"
+              value={ssoLearnerPolicyVersion}
+              onChange={(e) => setSsoLearnerPolicyVersion(e.target.value)}
+            />
+            <Checkbox
+              label="I explicitly consent to link my partner identity to my universal Study Buddy account"
+              hint="You can disconnect this link anytime without losing your universal Study Buddy account or personal data."
+              checked={ssoLearnerConsentAccepted}
+              onChange={(e) => setSsoLearnerConsentAccepted(e.target.checked)}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isCompletingSso}
+              loadingLabel="Linking..."
+            >
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Complete Partner Account Link</span>
+            </Button>
+          </form>
+        </div>
+      </Drawer>
+
+      {/* Drawer: Manage Pilot Consent & Boundaries */}
+      <Drawer
+        open={pilotConsentDrawerOpen}
+        onClose={() => setPilotConsentDrawerOpen(false)}
+        side="right"
+        bottomSheetOnMobile
+        title="Manage Pilot Consent"
+        description="Inspect pilot consent versions, allowed teacher reporting scopes, and cascading revocation controls."
+      >
+        <div className="space-y-4 text-xs">
+          {selectedConnection ? (
+            <div className="space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+              <p className="text-sm font-semibold text-[var(--color-text)]">
+                {selectedConnection.partnerDisplayName}
+              </p>
+              <p className="font-mono text-[var(--color-text-muted)]">
+                Policy: {selectedConnection.pilotConsentPolicyVersion} ·
+                Accepted by {selectedConnection.pilotConsentAcceptedByUserId} at{' '}
+                {formatUtcTimestamp(selectedConnection.pilotConsentAcceptedAt)}
+              </p>
+              <p className="text-[var(--color-text-muted)]">
+                Reporting Scopes:{' '}
+                {selectedConnection.allowedReportingScopes.join(', ')}
+              </p>
+              {selectedConnection.status === 'active' ? (
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger"
+                    onClick={() => {
+                      setPilotConsentDrawerOpen(false);
+                      setRevokeConfirmConnection(selectedConnection);
+                    }}
+                  >
+                    <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Disconnect &amp; Revoke All Tokens</span>
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <StateSurface
+              compact
+              variant="empty"
+              title="No active connection selected"
+              description="Register a partner connection first to configure pilot consent policies."
+              actionLabel="Register Partner"
+              onAction={() => {
+                setPilotConsentDrawerOpen(false);
+                setRegisterPartnerDrawerOpen(true);
+              }}
+            />
+          )}
+
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <p className="font-semibold text-[var(--color-text)]">
+              Zero Personal-Plan Leakage Guarantee
+            </p>
+            <p className="mt-1 leading-5 text-[var(--color-text-muted)]">
+              Private personal goals, study plans (<code className="font-mono">PersonalPlanInstance.items</code>),
+              notes, and bookmarks are excluded unless a learner grants explicit
+              consent in Institutions &amp; Consents.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href="/app/institutions"
+                className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+              >
+                <span>Open Learner Share Consents</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </Drawer>
+
+      {/* Drawer: New Selective Dispatch */}
+      <ActionDrawerForm
+        open={dispatchDrawerOpen}
+        onClose={() => setDispatchDrawerOpen(false)}
+        title="New Selective Dispatch"
+        description="Target specific cohorts or enrolled learner IDs without mutating learner personal schedules."
+        submitLabel="Dispatch Selectively"
+        isSubmitting={isDispatching}
+        submitDisabled={!selectedConnection}
+        onSubmit={submitDispatch}
+      >
+        <Select
+          label="Dispatch Kind"
+          value={dispatchKind}
+          onChange={(e) =>
+            setDispatchKind(e.target.value as 'assignment' | 'assessment')
+          }
+          options={[
+            { value: 'assignment', label: 'Academic Assignment' },
+            {
+              value: 'assessment',
+              label: 'Published Assessment Snapshot',
+            },
+          ]}
+        />
+
+        {dispatchKind === 'assignment' ? (
+          <Input
+            label="Source Assignment ID"
+            name="dispatchAssignmentId"
+            placeholder="asg_..."
+            value={dispatchAssignmentId}
+            onChange={(e) => setDispatchAssignmentId(e.target.value)}
+          />
+        ) : (
+          <Input
+            label="Source Test ID"
+            name="dispatchTestId"
+            placeholder="tst_..."
+            value={dispatchTestId}
+            onChange={(e) => setDispatchTestId(e.target.value)}
+          />
+        )}
+
+        {dispatchKind === 'assessment' ? (
+          <Input
+            label="Published Snapshot ID"
+            name="dispatchSnapshotId"
+            placeholder="snap_..."
+            value={dispatchSnapshotId}
+            onChange={(e) => setDispatchSnapshotId(e.target.value)}
+          />
+        ) : (
+          <Input
+            label="Partner Course Reference (optional)"
+            name="dispatchExternalCourseRef"
+            placeholder="ddoodle-phy-101"
+            value={dispatchExternalCourseRef}
+            onChange={(e) => setDispatchExternalCourseRef(e.target.value)}
+          />
+        )}
+
+        <Input
+          label="Target Cohort IDs (comma-separated)"
+          name="dispatchCohortIdsCsv"
+          placeholder="coh_alpha_1, coh_alpha_2"
+          value={dispatchCohortIdsCsv}
+          onChange={(e) => setDispatchCohortIdsCsv(e.target.value)}
+        />
+        <Input
+          label="Target Learner User IDs (comma-separated)"
+          name="dispatchLearnerIdsCsv"
+          placeholder="learner_1, learner_2"
+          value={dispatchLearnerIdsCsv}
+          onChange={(e) => setDispatchLearnerIdsCsv(e.target.value)}
+        />
+        <Textarea
+          label="Dispatch Notes (optional)"
+          name="dispatchNotes"
+          rows={2}
+          placeholder="Instructions for partner delivery context..."
+          value={dispatchNotes}
+          onChange={(e) => setDispatchNotes(e.target.value)}
+        />
+      </ActionDrawerForm>
 
       <Modal
         open={revokeConfirmConnection !== null}

@@ -2,7 +2,43 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE & Phase 22 `P22-01`–`P22-02` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `35` Vitest test files / `395/395` tests including `tests/unit/daily-learner-redesign.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–22 (`P0-01`–`P22-05`) COMPLETE (`2026-12-06`, [`PHASE_22_ACCEPTANCE_AUDIT.md`](PHASE_22_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `38` Vitest test files / `414/414` tests including `tests/unit/phase22-ux-audit.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and 4-viewport Light/Dark/A11y Browser QA sweep all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P22-05` Multi-Breakpoint Visual & Accessibility Sweep + Phase 22 Exit Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `CommandPalette.tsx` landscape fix and `tests/unit/phase22-ux-audit.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & cross-workspace UX audit | `npm test` (`vitest run`) | PASS | `38` test files, `414/414` tests passed (`tests/unit/phase22-ux-audit.test.ts` `4/4` verifying `/app/*` route parity across `workspace-nav.ts`, `#hex`/`--color-status-`/`@/server/`/`/login` hygiene, `WorkspacePageHeader` parity across all 22 primary views, and `AppShell`/`CommandPalette` ARIA landmarks; all 37 prior suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors |
+| Repo-wide static CSS, import & route hygiene | PowerShell `Select-String` across `src/app`, `src/components`, `src/` | PASS | `HEX:0 STATUS:0 SERVER:0 LOGIN:0` |
+| Real-browser 4-Viewport Light/Dark & A11y Sweep | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) across 7 personas (`Maya Sen`, `Dr. Kavita Rao`, `Devika Nair`, `Rohan Mehta`, `Nikhil Joshi`, `Aarav Kapoor`, `Sunita Verma`) at `1440x900`, `768x1024`, `390x844`, and `844x390` | PASS | Re-verified `P22-02` micro-polish (`/app`, `/app/planner`, `/app/imports`), 4-viewport Light/Dark layouts (`0px` page overflow), `Sunita Verma` Guardian privacy boundary, `.sb-skip-link` -> `#main-content`, `ActionDrawerForm` `Escape` focus restore, and post-fix `CommandPalette` Phone Landscape (`844x390`) fit (`bottom=326.125 <= 390`) with `0` console/hydration errors and `0` HTTP `>= 400`; reduced-motion runtime media emulation unsupported in WebView sandbox (verified `data-animated="false"`, `motion-reduce:` classes, and `globals.css` rules) ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
+
+## `P22-04` Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across all 7 redesigned views, `FormControls.tsx`, `WorkspaceChrome.tsx`, `platform-ops/page.tsx`, `account/page.tsx`, and `tests/unit/operations-and-account-redesign.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `37` test files, `410/410` tests passed (`tests/unit/operations-and-account-redesign.test.ts` `9/9` covering `<Select>` single arrow, populated & empty SSR across all 7 views, `ADR-0013` boundary, deterministic UTC formatting, and static hygiene; all 36 existing suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors |
+| Repo-wide static CSS, import & route hygiene | PowerShell `Select-String` across `src/app`, `src/components`, `src/` | PASS | `HEX:0 STATUS:0 CONTRAST:0 RADIUS_XL:0 SERVER:0 LOGIN:0` |
+| Real-browser Light/Dark & Multi-Width QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) across `Rohan Mehta`, `Dr. Kavita Rao`, `Nikhil Joshi`, `Aarav Kapoor`, `Maya Sen` at `1440x900`, `1024x900`, `920x900`, and `390x844` | PASS | Verified all 7 routes (`/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, `/app/account`), `ActionDrawerForm` drawers & `Escape` dismissal, `ProgressRing` readiness hero, SLO & API quota `MasteryBar`s, post-QA single `<Select>` arrow (`parentSvgCount: 0`), unclipped `CONDITIONAL GO` badge, non-squished `WorkspacePageHeader` at `920px`/`1024px`, `0` console/hydration errors, `0` HTTP `>= 400`, and `0px` horizontal overflow ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
+
+## `P22-03` Assessments, Marketplace, Commerce & Creator Studio Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across all 8 redesigned workspace components, `commerceClientTypes.ts`, `src/app/(app)/app/creator/payouts/page.tsx`, and `tests/unit/assessments-marketplace-redesign.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `36` test files, `401/401` tests passed (`tests/unit/assessments-marketplace-redesign.test.ts` `6/6` covering populated & empty SSR rendering across all 8 views + zero `#hex`, zero `--color-status-*`, zero `@/server/`, zero legacy tokens; all 35 existing suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX:0 STATUS:0 SERVER:0` |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) across `Maya Sen`, `Dr. Kavita Rao`, `Devika Nair` at `1440x900` and `390x844` | PASS | Verified all 8 routes (`/app/exams`, `/app/results`, `/app/question-bank`, `/app/tests`, `/app/discover`, `/app/checkout`, `/app/creator`, `/app/creator/payouts`), `ActionDrawerForm` drawers & `Escape` dismissal, sticky exam status bar + mobile Question Palette toggle, `ProgressRing` & `MasteryBar`, storefront grid, `ADR-0010` banner, responsive `< sm` cards vs `sm+` tables, and post-QA re-verification of deterministic UTC dates (`0` console errors) and `INR` payout KPIs (`₹381.73`) ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P22-02` Core Daily Learner Loop Redesign Log (2026-12-06)
 

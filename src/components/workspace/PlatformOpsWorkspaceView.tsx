@@ -26,6 +26,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Collapsible,
@@ -38,6 +39,15 @@ import {
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
+} from '@/components/ui/DataViz';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 import {
   DATA_REGION_LABELS,
@@ -93,6 +103,7 @@ export interface PlatformOpsWorkspaceViewProps {
   readonly initialFlagFilter?: 'all' | 'enabled' | 'disabled' | 'kill_switch';
   readonly initialIncidentStatusFilter?: 'all' | IncidentStatusClient;
   readonly initialSloEvaluations?: readonly SloEvaluationResultClient[];
+  readonly runtimeMode?: 'demo' | 'firebase_emulator' | 'firebase_live' | 'unconfigured';
 }
 
 interface ApiErrorPayload {
@@ -110,13 +121,7 @@ function formatIsoTimestamp(iso: string | null | undefined): string {
   if (Number.isNaN(ts)) {
     return iso;
   }
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(ts));
+  return `${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 function generateClientIdempotencyKey(prefix: string): string {
@@ -151,7 +156,7 @@ function StatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
+        'inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold whitespace-normal text-left leading-snug',
         toneClasses,
       )}
     >
@@ -388,6 +393,7 @@ export function PlatformOpsWorkspaceView({
   initialFlagFilter = 'all',
   initialIncidentStatusFilter = 'all',
   initialSloEvaluations = [],
+  runtimeMode = 'unconfigured',
 }: PlatformOpsWorkspaceViewProps) {
   const { pushToast } = useToast();
 
@@ -396,6 +402,10 @@ export function PlatformOpsWorkspaceView({
   const [selectedInstitutionId, setSelectedInstitutionId] = useState<string>(
     institutions[0]?.id ?? '',
   );
+  const [sloDrawerOpen, setSloDrawerOpen] = useState(false);
+  const [flagDrawerOpen, setFlagDrawerOpen] = useState(false);
+  const [incidentDrawerOpen, setIncidentDrawerOpen] = useState(false);
+  const [drDrawerOpen, setDrDrawerOpen] = useState(false);
 
   // Hydrated state
   const [healthProbe, setHealthProbe] =
@@ -946,6 +956,7 @@ export function PlatformOpsWorkspaceView({
         data.slo,
         ...prev.filter((item) => item.subsystem !== data.slo.subsystem),
       ]);
+      setSloDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'SLO definition updated',
@@ -1030,6 +1041,7 @@ export function PlatformOpsWorkspaceView({
         data.flag,
         ...prev.filter((item) => item.key !== data.flag.key),
       ]);
+      setFlagDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Feature flag saved',
@@ -1148,6 +1160,7 @@ export function PlatformOpsWorkspaceView({
       setIncidents((prev) => [data.incident, ...prev]);
       setIncidentTitle('');
       setIncidentNote('');
+      setIncidentDrawerOpen(false);
       pushToast({
         variant: 'warning',
         title: 'Incident opened',
@@ -1233,6 +1246,7 @@ export function PlatformOpsWorkspaceView({
       }>(res);
       setDrDrills((prev) => [data.drDrill, ...prev]);
       setDrNotes('');
+      setDrDrawerOpen(false);
       pushToast({
         variant: data.drDrill.passed ? 'success' : 'warning',
         title: data.drDrill.passed ? 'DR drill passed' : 'DR drill failed RPO/RTO',
@@ -2037,16 +2051,33 @@ export function PlatformOpsWorkspaceView({
 
       {/* SLO Definitions & Burn-Rate Evaluator */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
-          <Gauge
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <span>SLO Definitions &amp; Error-Budget Evaluator</span>
-        </h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
+              <Gauge
+                className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                aria-hidden="true"
+              />
+              <span>SLO Definitions &amp; Error-Budget Evaluator</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Track subsystem availability targets, P95 latency ceilings, and 24h error-budget burn rates.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setSloDrawerOpen(true)}
+          >
+            Save SLO
+          </Button>
+        </div>
 
-        <form onSubmit={handleUpsertSlo} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+          <p className="text-xs font-semibold text-[var(--color-text)]">
+            Evaluate 24h Traffic Sample against Saved SLO
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-4">
             <Select
               label="Subsystem"
               options={SUBSYSTEM_OPTIONS}
@@ -2055,45 +2086,6 @@ export function PlatformOpsWorkspaceView({
                 setSloSubsystem(event.target.value as PlatformSubsystemClient)
               }
             />
-            <Input
-              label="Availability (%)"
-              type="number"
-              step="0.01"
-              value={sloTargetAvailability}
-              onChange={(event) => setSloTargetAvailability(event.target.value)}
-            />
-            <Input
-              label="P95 Latency (ms)"
-              type="number"
-              value={sloTargetLatency}
-              onChange={(event) => setSloTargetLatency(event.target.value)}
-            />
-            <Input
-              label="Window (days)"
-              type="number"
-              value={sloWindowDays}
-              onChange={(event) => setSloWindowDays(event.target.value)}
-            />
-            <Input
-              label="Max Burn Rate"
-              type="number"
-              step="0.1"
-              value={sloMaxBurnRate}
-              onChange={(event) => setSloMaxBurnRate(event.target.value)}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" isLoading={busyAction === 'upsert_slo'}>
-              Save SLO Definition
-            </Button>
-          </div>
-        </form>
-
-        <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-          <p className="text-xs font-semibold text-[var(--color-text)]">
-            Evaluate 24h Traffic Sample against Saved SLO
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <Input
               label="Total requests"
               type="number"
@@ -2126,18 +2118,34 @@ export function PlatformOpsWorkspaceView({
           </div>
 
           {sloEvaluations.length > 0 ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 space-y-2.5">
               {sloEvaluations.map((ev) => (
                 <li
                   key={ev.subsystem}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs"
+                  className="space-y-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs"
                 >
-                  <span className="font-semibold text-[var(--color-text)]">
-                    {PLATFORM_SUBSYSTEM_LABELS[ev.subsystem]}: avail{' '}
-                    {ev.observedAvailabilityPct.toFixed(3)}% · P95{' '}
-                    {ev.observedP95LatencyMs}ms · burn {ev.burnRate.toFixed(2)}x
-                  </span>
-                  {sloStatusBadge(ev.status)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--color-text)]">
+                      {PLATFORM_SUBSYSTEM_LABELS[ev.subsystem]}: avail{' '}
+                      {ev.observedAvailabilityPct.toFixed(3)}% · P95{' '}
+                      {ev.observedP95LatencyMs}ms · burn {ev.burnRate.toFixed(2)}x
+                    </span>
+                    {sloStatusBadge(ev.status)}
+                  </div>
+                  <MasteryBar
+                    label={`${PLATFORM_SUBSYSTEM_LABELS[ev.subsystem]} availability`}
+                    value={ev.observedAvailabilityPct}
+                    max={100}
+                    threshold={ev.targetAvailabilityPct}
+                    meta={`Target ${ev.targetAvailabilityPct}% · burn ${ev.burnRate.toFixed(2)}x`}
+                    tone={
+                      ev.status === 'healthy'
+                        ? 'success'
+                        : ev.status === 'warning'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -2145,20 +2153,27 @@ export function PlatformOpsWorkspaceView({
         </div>
 
         {slos.length > 0 ? (
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {slos.map((slo) => (
               <li
                 key={slo.id}
-                className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs"
+                className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
               >
-                <p className="font-semibold text-[var(--color-text)]">
-                  {PLATFORM_SUBSYSTEM_LABELS[slo.subsystem]}
-                </p>
-                <p className="mt-1 font-mono text-[var(--color-text-muted)]">
-                  Target {slo.targetAvailabilityPct}% · P95 ≤{' '}
-                  {slo.targetP95LatencyMs}ms · {slo.windowDays}d · Max burn{' '}
-                  {slo.maxErrorBudgetBurnRate}x
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-[var(--color-text)]">
+                    {PLATFORM_SUBSYSTEM_LABELS[slo.subsystem]}
+                  </p>
+                  <span className="font-mono text-[var(--color-text-muted)]">
+                    {slo.windowDays}d window
+                  </span>
+                </div>
+                <MasteryBar
+                  label="Availability Target"
+                  value={slo.targetAvailabilityPct}
+                  max={100}
+                  meta={`Target ${slo.targetAvailabilityPct}% · P95 <= ${slo.targetP95LatencyMs}ms · Max burn ${slo.maxErrorBudgetBurnRate}x`}
+                  tone="primary"
+                />
               </li>
             ))}
           </ul>
@@ -2167,60 +2182,42 @@ export function PlatformOpsWorkspaceView({
 
       {/* Feature Flags & Fail-Closed Kill Switches */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
-          <Flag
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <span>Feature Flags &amp; Fail-Closed Kill Switches</span>
-        </h2>
-
-        <form onSubmit={handleUpsertFlag} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input
-              label="Flag key"
-              value={flagKey}
-              onChange={(event) => setFlagKey(event.target.value)}
-              placeholder="e.g., adaptive.planner.v2"
-            />
-            <Input
-              label="Rollout percentage (0–100)"
-              type="number"
-              min={0}
-              max={100}
-              value={flagRolloutPct}
-              onChange={(event) => setFlagRolloutPct(event.target.value)}
-            />
-            <Input
-              label="Description"
-              value={flagDescription}
-              onChange={(event) => setFlagDescription(event.target.value)}
-            />
-          </div>
-          <div className="flex flex-wrap gap-5">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--color-text)]">
-              <input
-                type="checkbox"
-                checked={flagEnabled}
-                onChange={(event) => setFlagEnabled(event.target.checked)}
-                className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-primary)]"
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
+              <Flag
+                className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                aria-hidden="true"
               />
-              <span>Enabled</span>
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--color-danger-ink)]">
-              <input
-                type="checkbox"
-                checked={flagKillSwitch}
-                onChange={(event) => setFlagKillSwitch(event.target.checked)}
-                className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-danger)]"
-              />
-              <span>Kill Switch Active (Forces OFF for all users/tenants)</span>
-            </label>
+              <span>Feature Flags &amp; Fail-Closed Kill Switches</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Emergency kill switches immediately force matching capabilities OFF across every tenant and user.
+            </p>
           </div>
-          <Button type="submit" isLoading={busyAction === 'upsert_flag'}>
-            Save Feature Flag
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setFlagDrawerOpen(true)}
+          >
+            Feature Flag / Kill Switch
           </Button>
-        </form>
+        </div>
+
+        {flags.some((flag) => flag.killSwitchActive) ? (
+          <div
+            role="status"
+            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+          >
+            <span className="font-semibold">
+              Active fail-closed kill switches:{' '}
+              {flags
+                .filter((flag) => flag.killSwitchActive)
+                .map((flag) => flag.key)
+                .join(', ')}
+            </span>
+          </div>
+        ) : null}
 
         {/* Deterministic Flag Evaluation Preview */}
         <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
@@ -2386,55 +2383,28 @@ export function PlatformOpsWorkspaceView({
 
       {/* Platform Incidents & Immutable Timelines */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
-          <AlertOctagon
-            className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
-            aria-hidden="true"
-          />
-          <span>Incident Response &amp; Immutable Timelines</span>
-        </h2>
-
-        <form onSubmit={handleOpenIncident} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input
-              label="Incident title"
-              value={incidentTitle}
-              onChange={(event) => setIncidentTitle(event.target.value)}
-              placeholder="e.g., Elevated exam submission p95 latency"
-              required
-            />
-            <Select
-              label="Affected subsystem"
-              options={SUBSYSTEM_OPTIONS}
-              value={incidentSubsystem}
-              onChange={(event) =>
-                setIncidentSubsystem(
-                  event.target.value as PlatformSubsystemClient,
-                )
-              }
-            />
-            <Select
-              label="Severity"
-              options={INCIDENT_SEVERITY_OPTIONS}
-              value={incidentSeverity}
-              onChange={(event) =>
-                setIncidentSeverity(
-                  event.target.value as IncidentSeverityClient,
-                )
-              }
-            />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
+              <AlertOctagon
+                className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
+                aria-hidden="true"
+              />
+              <span>Incident Response &amp; Immutable Timelines</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Severity-graded response timelines and postmortem records with zero PII.
+            </p>
           </div>
-          <Textarea
-            label="Initial operational note (zero PII)"
-            value={incidentNote}
-            onChange={(event) => setIncidentNote(event.target.value)}
-            placeholder="Describe impact and immediate mitigation step..."
-            required
-          />
-          <Button type="submit" variant="danger" isLoading={busyAction === 'open_incident'}>
-            Open Platform Incident
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => setIncidentDrawerOpen(true)}
+          >
+            Log Incident
           </Button>
-        </form>
+        </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-medium text-[var(--color-text-muted)]">
@@ -2577,68 +2547,29 @@ export function PlatformOpsWorkspaceView({
       </section>
 
       {/* Disaster Recovery Drills */}
+      {/* Disaster Recovery Drills */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
-          <HardDrive
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <span>Disaster Recovery (DR) Drill Ledger</span>
-        </h2>
-
-        <form onSubmit={handleRecordDrDrill} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Select
-              label="DR Region"
-              options={REGION_OPTIONS}
-              value={drRegion}
-              onChange={(event) =>
-                setDrRegion(event.target.value as DataRegionCodeClient)
-              }
-            />
-            <Input
-              label="Target RPO (s)"
-              type="number"
-              value={drTargetRpo}
-              onChange={(event) => setDrTargetRpo(event.target.value)}
-            />
-            <Input
-              label="Observed RPO (s)"
-              type="number"
-              value={drObservedRpo}
-              onChange={(event) => setDrObservedRpo(event.target.value)}
-            />
-            <Input
-              label="Target RTO (s)"
-              type="number"
-              value={drTargetRto}
-              onChange={(event) => setDrTargetRto(event.target.value)}
-            />
-            <Input
-              label="Observed RTO (s)"
-              type="number"
-              value={drObservedRto}
-              onChange={(event) => setDrObservedRto(event.target.value)}
-            />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
+              <HardDrive
+                className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                aria-hidden="true"
+              />
+              <span>Disaster Recovery (DR) Drill Ledger</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Immutable backup checksum and RPO/RTO verification ledger.
+            </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Verified backup checksum"
-              value={drChecksum}
-              onChange={(event) => setDrChecksum(event.target.value)}
-              required
-            />
-            <Input
-              label="Drill notes"
-              value={drNotes}
-              onChange={(event) => setDrNotes(event.target.value)}
-              placeholder="e.g., Restored Firestore snapshot into staging sandbox"
-            />
-          </div>
-          <Button type="submit" isLoading={busyAction === 'record_dr_drill'}>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setDrDrawerOpen(true)}
+          >
             Record DR Drill
           </Button>
-        </form>
+        </div>
 
         {drDrills.length === 0 ? (
           <div className="mt-4">
@@ -2719,78 +2650,248 @@ export function PlatformOpsWorkspaceView({
     },
   ];
 
+  const probeChecksPassed = healthProbe
+    ? [
+        healthProbe.persistenceConfigured,
+        healthProbe.paymentGatewayConfigured,
+        healthProbe.liveProviderConfigured,
+        healthProbe.overallStatus === 'ready',
+      ].filter(Boolean).length
+    : 0;
+  const passingGatesCount =
+    isOperator && readinessEvaluation
+      ? readinessEvaluation.gates.filter((gate) => gate.status === 'pass').length
+      : probeChecksPassed;
+  const totalGatesCount =
+    isOperator && readinessEvaluation ? readinessEvaluation.gates.length : 4;
+  const activeKillSwitchesCount =
+    analytics?.activeKillSwitches ??
+    flags.filter((flag) => flag.killSwitchActive).length;
+  const openCriticalIncidentsCount = incidents.filter(
+    (incident) =>
+      incident.severity === 'sev1' &&
+      incident.status !== 'resolved' &&
+      incident.status !== 'postmortem_published',
+  ).length;
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header Banner */}
-      <header className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+      <WorkspacePageHeader
+        groupLabel="Operations & Governance"
+        title="Platform Operations, Privacy & Release Readiness"
+        subtitle="Manage your personal data export and erasure rights, configure regional data residency policies, inspect non-leaking platform health readiness, and govern SLOs, kill switches, DR drills, and production release gates."
+        badges={
+          <>
+            <StatusBadge
+              tone={isOperator ? 'info' : 'neutral'}
+              icon={
+                isOperator ? (
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                )
+              }
+              label={
+                isOperator
+                  ? 'Platform Operator Session'
+                  : 'Learner & Privacy Self-Service'
+              }
+            />
+            <StatusBadge
+              tone="success"
+              icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+              label="ADR-0013 Fail-Closed Boundary"
+            />
+            <StatusBadge
+              tone={runtimeMode === 'demo' ? 'info' : 'neutral'}
+              icon={<Database className="h-3.5 w-3.5" aria-hidden="true" />}
+              label={`Runtime: ${runtimeMode}`}
+            />
+          </>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              isLoading={busyAction === 'refresh'}
+              disabled={!persistenceConfigured}
+              onClick={() => void refreshOverviewAndLifecycle()}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+              Refresh Telemetry
+            </Button>
+            {isOperator ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setActiveTab('governance');
+                    setFlagDrawerOpen(true);
+                  }}
+                >
+                  Feature Flag / Kill Switch
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    setActiveTab('governance');
+                    setIncidentDrawerOpen(true);
+                  }}
+                >
+                  Log Incident
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setActiveTab('governance');
+                    setDrDrawerOpen(true);
+                  }}
+                >
+                  Record DR Drill
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setActiveTab('governance');
+                    setSloDrawerOpen(true);
+                  }}
+                >
+                  Save SLO
+                </Button>
+              </>
+            ) : null}
+          </div>
+        }
+      />
+
+      {/* Related Workspace Quick Links */}
+      <nav
+        aria-label="Related operational workspaces"
+        className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-sm)]"
+      >
+        {[
+          { href: '/app', label: 'Learner Overview' },
+          { href: '/app/institutions', label: 'Institutions' },
+          { href: '/app/integrations', label: 'Integrations' },
+          { href: '/app/live', label: 'Live Learning' },
+        ].map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-brand-primary-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            <span>{link.label}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
+
+      {/* Release Readiness & Telemetry Hero */}
+      <section
+        aria-label="Operational telemetry summary"
+        className="grid gap-4 lg:grid-cols-12"
+      >
+        <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:flex-row sm:items-center lg:col-span-6">
+          <ProgressRing
+            value={passingGatesCount}
+            max={totalGatesCount || 1}
+            size={84}
+            strokeWidth={8}
+            label={
+              isOperator && readinessEvaluation
+                ? 'Release Gates'
+                : 'Probe Readiness'
+            }
+            sublabel={
+              isOperator && readinessEvaluation
+                ? `${passingGatesCount}/${totalGatesCount} pass`
+                : `${passingGatesCount}/${totalGatesCount} checks`
+            }
+            tone={
+              isOperator && readinessEvaluation
+                ? readinessEvaluation.verdict === 'GO'
+                  ? 'success'
+                  : readinessEvaluation.verdict === 'CONDITIONAL_GO'
+                    ? 'warning'
+                    : 'danger'
+                : healthProbe?.overallStatus === 'ready'
+                  ? 'success'
+                  : 'warning'
+            }
+          />
+          <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge
-                tone={isOperator ? 'info' : 'neutral'}
-                icon={
-                  isOperator ? (
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  )
-                }
-                label={
-                  isOperator
-                    ? 'Platform Operator Session'
-                    : 'Learner & Privacy Self-Service'
-                }
-              />
-              <StatusBadge
-                tone="success"
-                icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
-                label="ADR-0013 Fail-Closed Boundary"
-              />
+              {isOperator && readinessEvaluation ? (
+                <StatusBadge
+                  tone={
+                    readinessEvaluation.verdict === 'GO'
+                      ? 'success'
+                      : readinessEvaluation.verdict === 'CONDITIONAL_GO'
+                        ? 'warning'
+                        : 'danger'
+                  }
+                  icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+                  label={READINESS_VERDICT_LABELS[readinessEvaluation.verdict]}
+                />
+              ) : (
+                <StatusBadge
+                  tone={
+                    healthProbe?.overallStatus === 'ready'
+                      ? 'success'
+                      : 'warning'
+                  }
+                  icon={<Activity className="h-3.5 w-3.5" aria-hidden="true" />}
+                  label={
+                    healthProbe?.overallStatus === 'ready'
+                      ? 'READY'
+                      : 'DEGRADED'
+                  }
+                />
+              )}
             </div>
-            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-              Platform Operations, Privacy &amp; Release Readiness
-            </h1>
-            <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--color-text-muted)]">
-              Manage your personal data export and erasure rights, configure
-              regional data residency policies, inspect non-leaking platform
-              health readiness, and govern SLOs, kill switches, DR drills, and
-              production release gates.
+            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+              {isOperator && readinessEvaluation
+                ? `${readinessEvaluation.blockingGateIds.length} blocking gate(s) · ${readinessEvaluation.gates.length} total gates.`
+                : `Non-leaking runtime check across persistence, payment, and live adapters (${runtimeMode}).`}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            isLoading={busyAction === 'refresh'}
-            disabled={!persistenceConfigured}
-            onClick={() => void refreshOverviewAndLifecycle()}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-            Refresh Telemetry
-          </Button>
         </div>
-
-        {/* Related Workspace Quick Links */}
-        <nav
-          aria-label="Related operational workspaces"
-          className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] pt-3"
-        >
-          {[
-            { href: '/app', label: 'Learner Overview' },
-            { href: '/app/institutions', label: 'Institutions' },
-            { href: '/app/integrations', label: 'Integrations' },
-            { href: '/app/live', label: 'Live Learning' },
-          ].map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-brand-primary-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <span>{link.label}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          ))}
-        </nav>
-      </header>
+        <div className="grid gap-3 sm:grid-cols-3 lg:col-span-6">
+          <MetricStatTile
+            label="Active Kill Switches"
+            value={activeKillSwitchesCount}
+            caption={
+              activeKillSwitchesCount > 0
+                ? 'Fail-closed override active'
+                : 'No emergency overrides'
+            }
+            icon={<WorkspaceIcon id="shield" size={16} />}
+            tone={activeKillSwitchesCount > 0 ? 'danger' : 'success'}
+          />
+          <MetricStatTile
+            label="Open Critical Incidents"
+            value={openCriticalIncidentsCount}
+            caption={`${incidents.length} total incident record(s)`}
+            icon={<WorkspaceIcon id="admin" size={16} />}
+            tone={openCriticalIncidentsCount > 0 ? 'danger' : 'warning'}
+          />
+          <MetricStatTile
+            label="Lifecycle Jobs"
+            value={lifecycleJobs.length}
+            caption={`${lifecycleJobs.filter((job) => job.status === 'queued').length} queued`}
+            icon={<WorkspaceIcon id="history" size={16} />}
+            tone="primary"
+          />
+        </div>
+      </section>
 
       {/* Unconfigured Persistence Boundary */}
       {!persistenceConfigured ? (
@@ -2982,6 +3083,275 @@ export function PlatformOpsWorkspaceView({
           </p>
         ) : null}
       </Modal>
+
+      {isOperator ? (
+        <>
+          <ActionDrawerForm
+            open={sloDrawerOpen}
+            onClose={() => {
+              if (busyAction !== 'upsert_slo') {
+                setSloDrawerOpen(false);
+              }
+            }}
+            title="Save SLO Definition"
+            description="Configure subsystem availability, P95 latency ceiling, and maximum error-budget burn rate."
+            submitLabel="Save SLO Definition"
+            isSubmitting={busyAction === 'upsert_slo'}
+            onSubmit={handleUpsertSlo}
+          >
+            <div className="space-y-3">
+              {actionError ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-2.5 text-xs text-[var(--color-danger-ink)]"
+                >
+                  {actionError}
+                </p>
+              ) : null}
+              <Select
+                label="Subsystem"
+                options={SUBSYSTEM_OPTIONS}
+                value={sloSubsystem}
+                onChange={(event) =>
+                  setSloSubsystem(event.target.value as PlatformSubsystemClient)
+                }
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Availability (%)"
+                  type="number"
+                  step="0.01"
+                  value={sloTargetAvailability}
+                  onChange={(event) =>
+                    setSloTargetAvailability(event.target.value)
+                  }
+                />
+                <Input
+                  label="P95 Latency (ms)"
+                  type="number"
+                  value={sloTargetLatency}
+                  onChange={(event) => setSloTargetLatency(event.target.value)}
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Window (days)"
+                  type="number"
+                  value={sloWindowDays}
+                  onChange={(event) => setSloWindowDays(event.target.value)}
+                />
+                <Input
+                  label="Max Burn Rate"
+                  type="number"
+                  step="0.1"
+                  value={sloMaxBurnRate}
+                  onChange={(event) => setSloMaxBurnRate(event.target.value)}
+                />
+              </div>
+            </div>
+          </ActionDrawerForm>
+
+          <ActionDrawerForm
+            open={flagDrawerOpen}
+            onClose={() => {
+              if (busyAction !== 'upsert_flag') {
+                setFlagDrawerOpen(false);
+              }
+            }}
+            title="Save Feature Flag or Kill Switch"
+            description="Create or update a deterministic percentage rollout flag or force an emergency fail-closed kill switch."
+            submitLabel="Save Feature Flag"
+            isSubmitting={busyAction === 'upsert_flag'}
+            onSubmit={handleUpsertFlag}
+          >
+            <div className="space-y-3">
+              {actionError ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-2.5 text-xs text-[var(--color-danger-ink)]"
+                >
+                  {actionError}
+                </p>
+              ) : null}
+              <Input
+                label="Flag key"
+                value={flagKey}
+                onChange={(event) => setFlagKey(event.target.value)}
+                placeholder="e.g., adaptive.planner.v2"
+              />
+              <Input
+                label="Rollout percentage (0–100)"
+                type="number"
+                min={0}
+                max={100}
+                value={flagRolloutPct}
+                onChange={(event) => setFlagRolloutPct(event.target.value)}
+              />
+              <Input
+                label="Description"
+                value={flagDescription}
+                onChange={(event) => setFlagDescription(event.target.value)}
+              />
+              <div className="space-y-2 pt-1">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--color-text)]">
+                  <input
+                    type="checkbox"
+                    checked={flagEnabled}
+                    onChange={(event) => setFlagEnabled(event.target.checked)}
+                    className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-primary)]"
+                  />
+                  <span>Enabled</span>
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--color-danger-ink)]">
+                  <input
+                    type="checkbox"
+                    checked={flagKillSwitch}
+                    onChange={(event) =>
+                      setFlagKillSwitch(event.target.checked)
+                    }
+                    className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-danger)]"
+                  />
+                  <span>
+                    Kill Switch Active (Forces OFF for all users/tenants)
+                  </span>
+                </label>
+              </div>
+            </div>
+          </ActionDrawerForm>
+
+          <ActionDrawerForm
+            open={incidentDrawerOpen}
+            onClose={() => {
+              if (busyAction !== 'open_incident') {
+                setIncidentDrawerOpen(false);
+              }
+            }}
+            title="Open Platform Incident"
+            description="Create an immutable, zero-PII incident response timeline."
+            submitLabel="Open Platform Incident"
+            isSubmitting={busyAction === 'open_incident'}
+            onSubmit={handleOpenIncident}
+          >
+            <div className="space-y-3">
+              {actionError ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-2.5 text-xs text-[var(--color-danger-ink)]"
+                >
+                  {actionError}
+                </p>
+              ) : null}
+              <Input
+                label="Incident title"
+                value={incidentTitle}
+                onChange={(event) => setIncidentTitle(event.target.value)}
+                placeholder="e.g., Elevated exam submission p95 latency"
+                required
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Select
+                  label="Affected subsystem"
+                  options={SUBSYSTEM_OPTIONS}
+                  value={incidentSubsystem}
+                  onChange={(event) =>
+                    setIncidentSubsystem(
+                      event.target.value as PlatformSubsystemClient,
+                    )
+                  }
+                />
+                <Select
+                  label="Severity"
+                  options={INCIDENT_SEVERITY_OPTIONS}
+                  value={incidentSeverity}
+                  onChange={(event) =>
+                    setIncidentSeverity(
+                      event.target.value as IncidentSeverityClient,
+                    )
+                  }
+                />
+              </div>
+              <Textarea
+                label="Initial operational note (zero PII)"
+                value={incidentNote}
+                onChange={(event) => setIncidentNote(event.target.value)}
+                placeholder="Describe impact and immediate mitigation step..."
+                required
+              />
+            </div>
+          </ActionDrawerForm>
+
+          <ActionDrawerForm
+            open={drDrawerOpen}
+            onClose={() => {
+              if (busyAction !== 'record_dr_drill') {
+                setDrDrawerOpen(false);
+              }
+            }}
+            title="Record DR Drill"
+            description="Log observed RPO/RTO timings and verified backup checksum for release readiness."
+            submitLabel="Record DR Drill"
+            isSubmitting={busyAction === 'record_dr_drill'}
+            onSubmit={handleRecordDrDrill}
+          >
+            <div className="space-y-3">
+              {actionError ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-2.5 text-xs text-[var(--color-danger-ink)]"
+                >
+                  {actionError}
+                </p>
+              ) : null}
+              <Select
+                label="DR Region"
+                options={REGION_OPTIONS}
+                value={drRegion}
+                onChange={(event) =>
+                  setDrRegion(event.target.value as DataRegionCodeClient)
+                }
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Target RPO (s)"
+                  type="number"
+                  value={drTargetRpo}
+                  onChange={(event) => setDrTargetRpo(event.target.value)}
+                />
+                <Input
+                  label="Observed RPO (s)"
+                  type="number"
+                  value={drObservedRpo}
+                  onChange={(event) => setDrObservedRpo(event.target.value)}
+                />
+                <Input
+                  label="Target RTO (s)"
+                  type="number"
+                  value={drTargetRto}
+                  onChange={(event) => setDrTargetRto(event.target.value)}
+                />
+                <Input
+                  label="Observed RTO (s)"
+                  type="number"
+                  value={drObservedRto}
+                  onChange={(event) => setDrObservedRto(event.target.value)}
+                />
+              </div>
+              <Input
+                label="Verified backup checksum"
+                value={drChecksum}
+                onChange={(event) => setDrChecksum(event.target.value)}
+                required
+              />
+              <Input
+                label="Drill notes"
+                value={drNotes}
+                onChange={(event) => setDrNotes(event.target.value)}
+                placeholder="e.g., Restored Firestore snapshot into staging sandbox"
+              />
+            </div>
+          </ActionDrawerForm>
+        </>
+      ) : null}
     </div>
   );
 }
