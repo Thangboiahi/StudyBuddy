@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import {
   createAdaptivePlanningProposal,
   getActiveAdaptivePlanningRepository,
@@ -69,7 +71,13 @@ export const defaultLearningLoopRepository: LearningLoopRepository =
 let testingLearningLoopRepository: LearningLoopRepository | null = null;
 
 export function getActiveLearningLoopRepository(): LearningLoopRepository {
-  return testingLearningLoopRepository ?? defaultLearningLoopRepository;
+  if (testingLearningLoopRepository) {
+    return testingLearningLoopRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().learningLoop;
+  }
+  return defaultLearningLoopRepository;
 }
 
 export function setLearningLoopRepositoryForTesting(

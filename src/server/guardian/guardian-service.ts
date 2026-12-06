@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import {
   AuditEventLogger,
   getActiveAuditRepository,
@@ -21,7 +23,13 @@ export const defaultGuardianRepository: GuardianRepository =
 let testingGuardianRepository: GuardianRepository | null = null;
 
 export function getActiveGuardianRepository(): GuardianRepository {
-  return testingGuardianRepository ?? defaultGuardianRepository;
+  if (testingGuardianRepository) {
+    return testingGuardianRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().guardian;
+  }
+  return defaultGuardianRepository;
 }
 
 export function setGuardianRepositoryForTesting(

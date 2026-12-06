@@ -1,12 +1,10 @@
 import 'server-only';
-import {
-  cert,
-  getApps,
-  initializeApp,
-  type App,
-} from 'firebase-admin/app';
+import { type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { getFirebaseAdminConfig } from '@/server/config/env';
+import {
+  getOrInitFirebaseAdminApp,
+  isFirebaseAdminConfiguredForFirestore,
+} from '@/server/persistence/firebase-admin';
 import {
   deepCloneDeveloper,
   validateDeveloperAccessTokenRecord,
@@ -35,24 +33,7 @@ import {
 const FIREBASE_ADMIN_APP_NAME = 'studybuddy-auth';
 
 function getOrInitAdminApp(): App | null {
-  const config = getFirebaseAdminConfig();
-  if (!config) {
-    return null;
-  }
-  const existing = getApps().find((a) => a.name === FIREBASE_ADMIN_APP_NAME);
-  if (existing) {
-    return existing;
-  }
-  return initializeApp(
-    {
-      credential: cert({
-        projectId: config.projectId,
-        clientEmail: config.clientEmail,
-        privateKey: config.privateKey,
-      }),
-    },
-    FIREBASE_ADMIN_APP_NAME,
-  );
+  return getOrInitFirebaseAdminApp(FIREBASE_ADMIN_APP_NAME, 'firestore');
 }
 
 function getFirestoreDb(): Firestore | null {
@@ -69,7 +50,7 @@ export class FirestoreDeveloperRepository implements DeveloperRepository {
   private readonly localRateLimitFallback = new Map<string, number>();
 
   isConfigured(): boolean {
-    return getFirebaseAdminConfig() !== null;
+    return isFirebaseAdminConfiguredForFirestore();
   }
 
   private assertDb(): Firestore {

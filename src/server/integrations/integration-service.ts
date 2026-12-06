@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { getActiveAssessmentRepository } from '@/server/assessments/assessment-service';
 import type { AssessmentRepository } from '@/server/assessments/types';
@@ -66,7 +68,13 @@ export const defaultIntegrationRepository: IntegrationRepository =
 let testingIntegrationRepository: IntegrationRepository | null = null;
 
 export function getActiveIntegrationRepository(): IntegrationRepository {
-  return testingIntegrationRepository ?? defaultIntegrationRepository;
+  if (testingIntegrationRepository) {
+    return testingIntegrationRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().integrations;
+  }
+  return defaultIntegrationRepository;
 }
 
 export function setIntegrationRepositoryForTesting(

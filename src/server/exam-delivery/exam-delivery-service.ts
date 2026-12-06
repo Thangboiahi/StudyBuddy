@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import {
   buildCandidateSafePreview,
   checkTestAccessWithEntitlement,
@@ -49,7 +51,13 @@ export const defaultAttemptRepository: AttemptRepository =
 let testingAttemptRepository: AttemptRepository | null = null;
 
 export function getActiveAttemptRepository(): AttemptRepository {
-  return testingAttemptRepository ?? defaultAttemptRepository;
+  if (testingAttemptRepository) {
+    return testingAttemptRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().examDelivery;
+  }
+  return defaultAttemptRepository;
 }
 
 export function setAttemptRepositoryForTesting(

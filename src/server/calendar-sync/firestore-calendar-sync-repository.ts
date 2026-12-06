@@ -1,12 +1,9 @@
 import 'server-only';
-import {
-  cert,
-  getApps,
-  initializeApp,
-  type App,
-} from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { getFirebaseAdminConfig } from '@/server/config/env';
+import {
+  getOrInitFirebaseAdminApp,
+  isFirebaseAdminConfiguredForFirestore,
+} from '@/server/persistence/firebase-admin';
 import {
   CalendarSyncError,
   VALID_CALENDAR_PROVIDERS,
@@ -81,33 +78,15 @@ export class FirestoreCalendarSyncRepository implements CalendarSyncRepository {
   readonly providerName = 'firebase-admin-firestore';
 
   isConfigured(): boolean {
-    return getFirebaseAdminConfig() !== null;
+    return isFirebaseAdminConfiguredForFirestore();
   }
 
   private getFirestoreOrThrow(): Firestore {
-    const config = getFirebaseAdminConfig();
-    if (!config) {
+    const app = getOrInitFirebaseAdminApp(FIREBASE_ADMIN_APP_NAME, 'firestore');
+    if (!app) {
       throw new CalendarSyncError(
         'PERSISTENCE_NOT_CONFIGURED',
         'Calendar sync persistence is not configured.',
-      );
-    }
-
-    let app: App | undefined = getApps().find(
-      (candidate) => candidate.name === FIREBASE_ADMIN_APP_NAME,
-    );
-
-    if (!app) {
-      app = initializeApp(
-        {
-          credential: cert({
-            projectId: config.projectId,
-            clientEmail: config.clientEmail,
-            privateKey: config.privateKey,
-          }),
-          projectId: config.projectId,
-        },
-        FIREBASE_ADMIN_APP_NAME,
       );
     }
 

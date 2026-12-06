@@ -1,4 +1,8 @@
 import 'server-only';
+import { getRuntimePersistenceMode } from '@/server/config/env';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { DEMO_PLATFORM_OPERATOR_USER_ID } from '@/server/demo/personas';
+import { getDemoRepositories } from '@/server/demo/store';
 import { createHash, randomUUID } from 'node:crypto';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import type { AuditEventType } from '@/server/audit/types';
@@ -66,7 +70,13 @@ export const defaultPlatformOpsRepository: PlatformOpsRepository =
 let testingPlatformOpsRepository: PlatformOpsRepository | null = null;
 
 export function getActivePlatformOpsRepository(): PlatformOpsRepository {
-  return testingPlatformOpsRepository ?? defaultPlatformOpsRepository;
+  if (testingPlatformOpsRepository) {
+    return testingPlatformOpsRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().platformOps;
+  }
+  return defaultPlatformOpsRepository;
 }
 
 export function setPlatformOpsRepositoryForTesting(
@@ -107,6 +117,9 @@ export function isPlatformOperator(userId: string): boolean {
   }
   if (testingOperatorUserIds !== null) {
     return testingOperatorUserIds.has(trimmed);
+  }
+  if (isDemoModeEnabled() && trimmed === DEMO_PLATFORM_OPERATOR_USER_ID) {
+    return true;
   }
   const raw = process.env.PLATFORM_OPERATOR_USER_IDS;
   if (!raw || raw.trim().length === 0) {
@@ -1251,6 +1264,7 @@ export async function getPlatformHealthProbe(
       persistenceConfigured && openCriticalIncidentsCount === 0
         ? 'ready'
         : 'degraded',
+    runtimeMode: getRuntimePersistenceMode(),
     persistenceConfigured,
     paymentGatewayConfigured,
     liveProviderConfigured,

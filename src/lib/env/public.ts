@@ -50,7 +50,9 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: optionalNonEmptyString,
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: optionalNonEmptyString,
   NEXT_PUBLIC_FIREBASE_APP_ID: optionalNonEmptyString,
+  NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: optionalHttpUrl,
   NEXT_PUBLIC_FCM_VAPID_KEY: optionalNonEmptyString,
+  NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE: optionalNonEmptyString,
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -81,7 +83,10 @@ export function parsePublicEnv(
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
       raw.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: raw.NEXT_PUBLIC_FIREBASE_APP_ID,
+    NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL:
+      raw.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL,
     NEXT_PUBLIC_FCM_VAPID_KEY: raw.NEXT_PUBLIC_FCM_VAPID_KEY,
+    NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE: raw.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE,
   };
 
   return publicEnvSchema.parse(normalized);
@@ -101,8 +106,24 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL:
+      process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL,
     NEXT_PUBLIC_FCM_VAPID_KEY: process.env.NEXT_PUBLIC_FCM_VAPID_KEY,
+    NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE:
+      process.env.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE,
   });
+}
+
+export function getFirebaseAuthEmulatorUrl(rawEnv?: PublicEnv): string | null {
+  if (process.env.NODE_ENV === 'production') {
+    return null;
+  }
+  const env = rawEnv ?? getPublicEnv();
+  const url = env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL;
+  if (!url || isPlaceholderValue(url)) {
+    return null;
+  }
+  return url.replace(/\/+$/, '');
 }
 
 export function getFirebaseClientConfig(
@@ -121,6 +142,17 @@ export function getFirebaseClientConfig(
     !authDomain ||
     !projectId
   ) {
+    const emulatorUrl = getFirebaseAuthEmulatorUrl(env);
+    if (emulatorUrl) {
+      return {
+        apiKey: 'demo-api-key',
+        authDomain: 'localhost',
+        projectId:
+          projectId && !isPlaceholderValue(projectId)
+            ? projectId
+            : 'demo-study-buddy-local',
+      };
+    }
     return null;
   }
 

@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import {
   ActivateUserSubscriptionInput,
   CheckoutOrderInput,
@@ -49,6 +51,9 @@ export const defaultCommerceRepository: CommerceRepository = firestoreRepo;
 export function getActiveCommerceRepository(): CommerceRepository {
   if (activeRepoOverride) {
     return activeRepoOverride;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().commerce;
   }
   return firestoreRepo.isConfigured() ? firestoreRepo : fallbackMemoryRepo;
 }

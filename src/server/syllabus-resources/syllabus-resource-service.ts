@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import {
   EntitlementService,
   getActiveEntitlementRepository,
@@ -27,7 +29,13 @@ export const defaultSyllabusResourceRepository: SyllabusResourceRepository =
 let testingSyllabusResourceRepository: SyllabusResourceRepository | null = null;
 
 export function getActiveSyllabusResourceRepository(): SyllabusResourceRepository {
-  return testingSyllabusResourceRepository ?? defaultSyllabusResourceRepository;
+  if (testingSyllabusResourceRepository) {
+    return testingSyllabusResourceRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().syllabusResources;
+  }
+  return defaultSyllabusResourceRepository;
 }
 
 export function setSyllabusResourceRepositoryForTesting(

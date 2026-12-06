@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { FirestoreLearnerWorkspaceRepository } from './firestore-learner-workspace-repository';
 import type {
   AddPersonalBookmarkInput,
@@ -21,7 +23,13 @@ export const defaultLearnerWorkspaceRepository: LearnerWorkspaceRepository =
 let testingLearnerWorkspaceRepository: LearnerWorkspaceRepository | null = null;
 
 export function getActiveLearnerWorkspaceRepository(): LearnerWorkspaceRepository {
-  return testingLearnerWorkspaceRepository ?? defaultLearnerWorkspaceRepository;
+  if (testingLearnerWorkspaceRepository) {
+    return testingLearnerWorkspaceRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().learnerWorkspace;
+  }
+  return defaultLearnerWorkspaceRepository;
 }
 
 export function setLearnerWorkspaceRepositoryForTesting(

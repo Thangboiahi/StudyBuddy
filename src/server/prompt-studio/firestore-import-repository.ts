@@ -1,12 +1,10 @@
 import 'server-only';
-import {
-  cert,
-  getApps,
-  initializeApp,
-  type App,
-} from 'firebase-admin/app';
+import { type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { getFirebaseAdminConfig } from '@/server/config/env';
+import {
+  getOrInitFirebaseAdminApp,
+  isFirebaseAdminConfiguredForFirestore,
+} from '@/server/persistence/firebase-admin';
 import {
   PromptImportRepositoryError,
   assertValidImportJobId,
@@ -128,7 +126,7 @@ export class FirestoreImportRepository implements ImportRepository {
   private cachedDb: Firestore | null = null;
 
   isConfigured(): boolean {
-    return getFirebaseAdminConfig() !== null;
+    return isFirebaseAdminConfiguredForFirestore();
   }
 
   private assertConfigured(): void {
@@ -145,31 +143,15 @@ export class FirestoreImportRepository implements ImportRepository {
       return this.cachedDb;
     }
 
-    const config = getFirebaseAdminConfig();
-    if (!config) {
+    const app = getOrInitFirebaseAdminApp(FIREBASE_ADMIN_APP_NAME, 'firestore');
+    if (!app) {
       throw new PromptImportRepositoryError(
         'PERSISTENCE_NOT_CONFIGURED',
         'Firebase Admin persistence is not configured for import jobs.',
       );
     }
 
-    const existing = getApps().find((a) => a.name === FIREBASE_ADMIN_APP_NAME);
-    if (existing) {
-      this.cachedApp = existing;
-    } else {
-      this.cachedApp = initializeApp(
-        {
-          credential: cert({
-            projectId: config.projectId,
-            clientEmail: config.clientEmail,
-            privateKey: config.privateKey,
-          }),
-          projectId: config.projectId,
-        },
-        FIREBASE_ADMIN_APP_NAME,
-      );
-    }
-
+    this.cachedApp = app;
     this.cachedDb = getFirestore(this.cachedApp);
     return this.cachedDb;
   }

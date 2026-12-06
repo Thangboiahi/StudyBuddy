@@ -2,6 +2,12 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { buildSignInUrl } from '@/lib/security/redirect';
 import {
+  DEMO_PERSONA_COOKIE_NAME,
+  isDemoModeEnabled,
+} from '@/server/demo/config';
+import { getDemoPersonaById } from '@/server/demo/personas';
+import { ensureDemoDataSeeded } from '@/server/demo/seed-demo-data';
+import {
   buildUserAccessSnapshot,
   evaluateWorkspaceAccess,
 } from '@/server/access/access-service';
@@ -96,10 +102,11 @@ export class CookieSessionProvider implements AuthSessionPort {
 
   async getVerifiedSession(): Promise<WorkspaceSession | null> {
     let cookieValue = this.explicitCookie;
+    let cookieStore: Awaited<ReturnType<typeof cookies>> | null = null;
 
     if (cookieValue === undefined) {
       try {
-        const cookieStore = await cookies();
+        cookieStore = await cookies();
         cookieValue = cookieStore.get(SESSION_COOKIE_NAME)?.value;
       } catch {
         // When invoked outside a Next.js request scope without an explicit cookie, fail closed.
@@ -114,6 +121,33 @@ export class CookieSessionProvider implements AuthSessionPort {
     );
 
     if (!verification.ok) {
+      if (
+        this.explicitCookie === undefined &&
+        cookieStore !== null &&
+        isDemoModeEnabled()
+      ) {
+        const personaCookie = cookieStore.get(DEMO_PERSONA_COOKIE_NAME)?.value;
+        const persona = getDemoPersonaById(personaCookie);
+        if (persona) {
+          await ensureDemoDataSeeded();
+          const accessSnapshot = await buildUserAccessSnapshot(persona.userId);
+          const nowMs = Date.now();
+          return {
+            userId: persona.userId,
+            email: persona.email,
+            displayName: persona.displayName,
+            emailVerified: true,
+            roles: accessSnapshot.roles,
+            activeTenantId: accessSnapshot.activeTenantId,
+            memberships: accessSnapshot.memberships,
+            assignments: accessSnapshot.activeAssignments,
+            institutions: accessSnapshot.institutions,
+            allowedWorkspaces: accessSnapshot.allowedWorkspaces,
+            sessionIssuedAt: new Date(nowMs).toISOString(),
+            expiresAt: new Date(nowMs + 24 * 60 * 60 * 1000).toISOString(),
+          };
+        }
+      }
       return null;
     }
 

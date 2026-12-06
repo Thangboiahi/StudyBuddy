@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Layers, Palette, ShieldCheck, Users } from 'lucide-react';
+import { DemoLaunchButton } from '@/components/demo/DemoLaunchButton';
 import { ThemeQuickSwitcher } from '@/components/theme/ThemeQuickSwitcher';
 
 const FOUNDATION_PILLARS = [
@@ -57,6 +58,8 @@ export default function PublicLandingPage() {
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
+          <DemoLaunchButton />
+
           <Link
             href="/app"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95"

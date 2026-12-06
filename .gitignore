@@ -14,9 +14,11 @@ coverage/
 .env
 .env.*
 !.env.example
+.firebaserc
 *.pem
 *.key
 service-account*.json
+*.service-account*.json
 
 # Local tooling and operating system
 .DS_Store
@@ -24,6 +26,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
 # Local test / browser artifacts
 playwright-report/

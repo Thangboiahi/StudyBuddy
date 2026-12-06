@@ -1,12 +1,10 @@
 import 'server-only';
-import {
-  cert,
-  getApps,
-  initializeApp,
-  type App,
-} from 'firebase-admin/app';
+import { type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { getFirebaseAdminConfig } from '@/server/config/env';
+import {
+  getOrInitFirebaseAdminApp,
+  isFirebaseAdminConfiguredForFirestore,
+} from '@/server/persistence/firebase-admin';
 import {
   deepCloneIntegration,
   validateAccountLinkRecord,
@@ -29,24 +27,7 @@ import {
 const FIREBASE_ADMIN_APP_NAME = 'studybuddy-auth';
 
 function getOrInitAdminApp(): App | null {
-  const config = getFirebaseAdminConfig();
-  if (!config) {
-    return null;
-  }
-  const existing = getApps().find((a) => a.name === FIREBASE_ADMIN_APP_NAME);
-  if (existing) {
-    return existing;
-  }
-  return initializeApp(
-    {
-      credential: cert({
-        projectId: config.projectId,
-        clientEmail: config.clientEmail,
-        privateKey: config.privateKey,
-      }),
-    },
-    FIREBASE_ADMIN_APP_NAME,
-  );
+  return getOrInitFirebaseAdminApp(FIREBASE_ADMIN_APP_NAME, 'firestore');
 }
 
 function getFirestoreDb(): Firestore | null {
@@ -62,7 +43,7 @@ export class FirestoreIntegrationRepository implements IntegrationRepository {
   private db: Firestore | null = null;
 
   isConfigured(): boolean {
-    return getFirebaseAdminConfig() !== null;
+    return isFirebaseAdminConfiguredForFirestore();
   }
 
   private assertDb(): Firestore {

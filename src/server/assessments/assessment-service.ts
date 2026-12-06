@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
   EntitlementService,
@@ -48,7 +50,13 @@ export const defaultAssessmentRepository: AssessmentRepository =
 let testingAssessmentRepository: AssessmentRepository | null = null;
 
 export function getActiveAssessmentRepository(): AssessmentRepository {
-  return testingAssessmentRepository ?? defaultAssessmentRepository;
+  if (testingAssessmentRepository) {
+    return testingAssessmentRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().assessments;
+  }
+  return defaultAssessmentRepository;
 }
 
 export function setAssessmentRepositoryForTesting(

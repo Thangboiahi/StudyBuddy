@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "clean": "next clean"
+    "clean": "next clean",
+    "env:doctor": "node scripts/env-doctor.mjs",
+    "emulators:start": "firebase emulators:start --only auth,firestore",
+    "emulators:seed": "node scripts/seed-emulator.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

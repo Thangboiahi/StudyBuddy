@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import {
   getActivePlannerRepository,
@@ -29,7 +31,13 @@ export const defaultAdaptivePlanningRepository: AdaptivePlanningRepository =
 let testingAdaptiveRepository: AdaptivePlanningRepository | null = null;
 
 export function getActiveAdaptivePlanningRepository(): AdaptivePlanningRepository {
-  return testingAdaptiveRepository ?? defaultAdaptivePlanningRepository;
+  if (testingAdaptiveRepository) {
+    return testingAdaptiveRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().adaptivePlanning;
+  }
+  return defaultAdaptivePlanningRepository;
 }
 
 export function setAdaptivePlanningRepositoryForTesting(

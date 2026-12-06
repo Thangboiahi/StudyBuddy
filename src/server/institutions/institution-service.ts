@@ -1,4 +1,6 @@
 import 'server-only';
+import { isDemoModeEnabled } from '@/server/demo/config';
+import { getDemoRepositories } from '@/server/demo/store';
 import { randomUUID } from 'node:crypto';
 import { AuditEventLogger } from '@/server/audit/audit-service';
 import type { AuditEventType } from '@/server/audit/types';
@@ -50,7 +52,13 @@ export const defaultInstitutionRepository: InstitutionRepository =
 let testingInstitutionRepository: InstitutionRepository | null = null;
 
 export function getActiveInstitutionRepository(): InstitutionRepository {
-  return testingInstitutionRepository ?? defaultInstitutionRepository;
+  if (testingInstitutionRepository) {
+    return testingInstitutionRepository;
+  }
+  if (isDemoModeEnabled()) {
+    return getDemoRepositories().institutions;
+  }
+  return defaultInstitutionRepository;
 }
 
 export function setInstitutionRepositoryForTesting(

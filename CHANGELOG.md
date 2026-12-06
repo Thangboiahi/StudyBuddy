@@ -2,6 +2,20 @@
 
 All notable product, governance, architecture, and implementation changes are recorded in this file. Detailed monthly notes live under [`docs/changelog/`](docs/changelog/2026-12.md) and milestone verification records live under [`docs/progress/`](docs/progress/MILESTONE_LOG.md).
 
+## [Unreleased] — 2026-12-06
+
+### Added
+- **Task P20-02 — Local Firebase Emulator Suite, Runtime Mode Switching & Phase 20 Exit Audit (Phase 20 Complete):**
+  - Added root [`firebase.json`](firebase.json) (Auth `9099`, Firestore `8080`, UI `4000`, `singleProjectMode: true`, wired to `firestore.rules` & `firestore.indexes.json`), [`.firebaserc.example`](.firebaserc.example), and [`.gitignore`](.gitignore) exclusions (`.firebaserc`, `*-debug.log`, `*.service-account*.json`).
+  - Added lazy fail-closed `getFirebaseEmulatorConfig()`, `isDemoModeEnabled()`, and `getRuntimePersistenceMode()` (`demo | firebase_emulator | firebase_live | unconfigured`) in [`src/server/config/env.ts`](src/server/config/env.ts) (re-exported in [`src/server/demo/config.ts`](src/server/demo/config.ts)) and created [`src/server/persistence/firebase-admin.ts`](src/server/persistence/firebase-admin.ts) wired into `FirebaseAdminSessionAdapter` and all 23 `Firestore*Repository` classes preserving fail-closed `AUTH_NOT_CONFIGURED` / `PERSISTENCE_NOT_CONFIGURED`.
+  - Added non-production-only client emulator support (`NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL`, idempotent `connectAuthEmulator` once per `Auth` instance in [`src/lib/firebase/client.ts`](src/lib/firebase/client.ts)) and optional `runtimeMode` reporting in `getPlatformHealthProbe()`.
+  - Added [`scripts/env-doctor.mjs`](scripts/env-doctor.mjs) (`npm run env:doctor`), fail-closed [`scripts/seed-emulator.mjs`](scripts/seed-emulator.mjs) (`npm run emulators:seed`), `"emulators:start"` script, three-mode [`.env.example`](.env.example), [`FIREBASE_SETUP_AND_EMULATORS.md`](docs/setup/FIREBASE_SETUP_AND_EMULATORS.md), [`tests/unit/firebase-emulator-and-modes.test.ts`](tests/unit/firebase-emulator-and-modes.test.ts) (`31` test files, `376/376` passing), and [`PHASE_20_ACCEPTANCE_AUDIT.md`](docs/progress/PHASE_20_ACCEPTANCE_AUDIT.md), closing Phase 20 and unlocking `P21-01`.
+- **Task P20-01 — Gated Interactive Multi-Role Demo Mode, 8-Persona Switcher & Full Seeded Dataset (Phase 20):**
+  - Built fail-closed Demo Mode engine under [`src/server/demo/`](src/server/demo/config.ts) (`config.ts` dynamic `isDemoModeEnabled()` + production fail-closed guard, `personas.ts` 8-persona catalog, `store.ts` shared `globalThis` singleton across all 23 `Memory*Repository` instances, `seed-context.ts`, `seeds/{identity,content,assessment,ecosystem}.ts`, and idempotent `ensureDemoDataSeeded()` / `resetDemoData()` in `seed-demo-data.ts`).
+  - Wired all 23 `getActive*Repository()` getters, `isPlatformOperator` ([`platform-ops-service.ts`](src/server/platform-ops/platform-ops-service.ts)), and `CookieSessionProvider.getVerifiedSession()` ([`session-guard.ts`](src/server/auth/session-guard.ts)) to resolve seeded demo sessions ONLY when Demo Mode is active and no real Firebase session cookie is present, preserving all real RBAC, tenant, guardian-privacy, and `ADR-0009` entitlement guards.
+  - Added fail-closed `404 no-store` Demo APIs (`/api/demo/status`, `/api/demo/persona`, `/api/demo/reset`) with CSRF + `.strict()` Zod validation, accessible [`DemoModeBar`](src/components/demo/DemoModeBar.tsx) and [`DemoLaunchButton`](src/components/demo/DemoLaunchButton.tsx) (zero `#hex`, zero `@/server/` client imports), and restored missing [`/app/integrations`](src/app/%28app%29/app/integrations/page.tsx) Server Component wrapper.
+  - Added [`tests/unit/demo-mode-security.test.ts`](tests/unit/demo-mode-security.test.ts) (`5` tests; `30` test files, `371/371` passing) and recorded real-browser QA across `1440x900` & `390x844` in [`PHASE_20_BROWSER_BASELINE.md`](docs/progress/PHASE_20_BROWSER_BASELINE.md). Next Milestone: `P20-02`.
+
 ## [Unreleased] — 2026-12-03
 
 ### Added
