@@ -1,7 +1,7 @@
 # Phase 22 — Real Human UI/UX Redesign & Workspace Information Architecture Overhaul
 
 - **Phase ID:** Phase 22
-- **Status:** `ACTIVE` (`P22-01`–`P22-03` Complete — `2026-12-06`; `P22-04` Next; `P22-05` Planned)
+- **Status:** `ACTIVE` (`P22-01`–`P22-04` Complete — `2026-12-06`; `P22-05` Next)
 - **Blueprint Alignment:** `docs/product/MASTER_BLUEPRINT.md` (Part II Experience Principles: Mobile-first ergonomics, custom overlays/drawers, restrained token-driven surfaces, keyboard/screen-reader accessibility, reduced-motion respect, zero security relaxation)
 - **Prerequisite Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md) — `COMPLETE`)
 
@@ -41,10 +41,20 @@ Replace flat developer-list workspace chrome across `/app/*`, `/institution`, `/
   - Applied deterministic UTC timestamp/date formatting (`formatUtcTimestamp`, `formatUtcDate` in `commerceClientTypes.ts` and `TestBuilderView.tsx`) eliminating SSR/client locale hydration mismatches on `/app/checkout`, `/app/tests`, and `/app/creator/payouts`, and aligned `/app/creator/payouts` balance summary currency lookup to creator payout currency (`INR`).
   - Added [`tests/unit/assessments-marketplace-redesign.test.ts`](../../../tests/unit/assessments-marketplace-redesign.test.ts) (`6` tests; `36` suites, `401/401` passing), compiled `52/52` static pages, and completed real-browser Light/Dark QA across `Maya Sen`, `Dr. Kavita Rao`, and `Devika Nair` at `1440x900` and `390x844` ([`../../progress/PHASE_22_BROWSER_QA.md`](../../progress/PHASE_22_BROWSER_QA.md)).
 
-### `P22-04` — Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign (`NEXT`)
+### `P22-04` — Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign (`COMPLETE` — `2026-12-06`)
 
-- Apply cohesive commercial workspace ergonomics and progressive-disclosure drawers across `/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, and `/app/account`.
+- **Scope Completed:**
+  - Redesigned the final 7 authenticated workspaces using `P22-01` primitives (`WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, `MetricStatTile`, `WorkspaceIcon`) and deterministic UTC timestamps:
+    - `/app/institutions` (`InstitutionWorkspaceView.tsx`): KPI strip, `Personal vs. Institutional Boundary` notice, `New Institution`, `Add Member`, `Create Cohort`, and `Publish Notice` drawers, pill switcher, responsive `< sm` cards vs `sm+` table, and confirmation-gated `Leave Institution`.
+    - `/app/assignments` (`AssignmentsWorkspaceView.tsx`): KPI strip, `Personal Schedule Protected` boundary badge, `New Assignment`, `Distribute`, `Submit Work`, and `Evaluate Submission` drawers, UTC due timestamps, and responsive teacher report cards/table.
+    - `/app/live` (`LiveLearningWorkspaceView.tsx`): `ADR-0012` readiness banner preserving `LIVE_PROVIDER_NOT_CONFIGURED`, KPI strip, `Schedule Live Session`, `Add Attachment`, `Publish Recording`, and `Mark Learner Attendance` drawers, UTC session windows, and confirmation-gated cancel/revoke modals.
+    - `/app/developers` (`DeveloperPortalView.tsx`): `Register App` & `Add Webhook` drawers, `OAuth 2.0 PKCE Guide` drawer, Monthly API Quota `MasteryBar`, OpenAPI 3.1.0 & SDK references, and preserved `restricted non-admin scopes` SSR contract.
+    - `/app/integrations` (`IntegrationsPortalView.tsx`): KPI strip, `Register Partner`, `Link Partner SSO`, `Manage Pilot Consent`, and `New Selective Dispatch` drawers, UTC timestamps, and preserved dead-letter monitoring & partner boundary contracts.
+    - `/app/platform-ops` (`src/app/(app)/app/platform-ops/page.tsx`, `PlatformOpsWorkspaceView.tsx`): Passed `runtimeMode` from `getRuntimePersistenceMode()`, added `ProgressRing` Release Readiness Hero + 3 `MetricStatTile`s, `MasteryBar` SLO targets & burn-rate meters, active kill-switch highlight banner, and `isOperator`-gated `ActionDrawerForm` drawers preserving `ADR-0013`.
+    - `/app/account` (`src/app/(app)/app/account/page.tsx`, `AccountPreferencesPanel.tsx`): Widened to `max-w-6xl`, added `WorkspacePageHeader` ("Account & Security"), 3 `MetricStatTile`s, `lg:grid-cols-12` profile + theme sync (`/theme`, zero `#hex`) + ownership guarantee + active concurrent roles + `<SignOutButton />` session security controls, retryable inline error alerts, and preserved Guardian Supervision `DISABLED (Pending Legal Gate — ADR-0008)`.
+  - Fixed `P22-03` / `P22-04` QA findings in shared primitives (`FormControls.tsx` `Select` single native arrow without duplicate `<ChevronDown />` overlay, `WorkspaceChrome.tsx` `WorkspacePageHeader` `xl:flex-row` non-squishing action wrapping, and `PlatformOpsWorkspaceView.tsx` wrapping verdict `StatusBadge`); confirmed 0 `/login` links in `src/`.
+  - Added [`tests/unit/operations-and-account-redesign.test.ts`](../../../tests/unit/operations-and-account-redesign.test.ts) (`9` tests; `37` suites, `410/410` passing) and completed real-browser Light/Dark QA across 5 personas (`Rohan Mehta`, `Dr. Kavita Rao`, `Nikhil Joshi`, `Aarav Kapoor`, `Maya Sen`) at `1440x900`, `1024x900`, `920x900`, and `390x844` ([`../../progress/PHASE_22_BROWSER_QA.md`](../../progress/PHASE_22_BROWSER_QA.md)).
 
-### `P22-05` — Multi-Breakpoint Playwright Audit & Phase 22 Exit (`PLANNED`)
+### `P22-05` — Multi-Breakpoint Playwright Audit & Phase 22 Exit (`NEXT`)
 
 - End-to-end Playwright suite across all 8 personas, WCAG 2.2 AA axe-core checks, keyboard navigation, `320px–1440px` visual regression checks, and `PHASE_22_ACCEPTANCE_AUDIT.md`.

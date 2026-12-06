@@ -2,7 +2,19 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE & Phase 22 `P22-01`–`P22-03` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `36` Vitest test files / `401/401` tests including `tests/unit/assessments-marketplace-redesign.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE & Phase 22 `P22-01`–`P22-04` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `37` Vitest test files / `410/410` tests including `tests/unit/operations-and-account-redesign.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P22-04` Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across all 7 redesigned views, `FormControls.tsx`, `WorkspaceChrome.tsx`, `platform-ops/page.tsx`, `account/page.tsx`, and `tests/unit/operations-and-account-redesign.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `37` test files, `410/410` tests passed (`tests/unit/operations-and-account-redesign.test.ts` `9/9` covering `<Select>` single arrow, populated & empty SSR across all 7 views, `ADR-0013` boundary, deterministic UTC formatting, and static hygiene; all 36 existing suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors |
+| Repo-wide static CSS, import & route hygiene | PowerShell `Select-String` across `src/app`, `src/components`, `src/` | PASS | `HEX:0 STATUS:0 CONTRAST:0 RADIUS_XL:0 SERVER:0 LOGIN:0` |
+| Real-browser Light/Dark & Multi-Width QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) across `Rohan Mehta`, `Dr. Kavita Rao`, `Nikhil Joshi`, `Aarav Kapoor`, `Maya Sen` at `1440x900`, `1024x900`, `920x900`, and `390x844` | PASS | Verified all 7 routes (`/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, `/app/account`), `ActionDrawerForm` drawers & `Escape` dismissal, `ProgressRing` readiness hero, SLO & API quota `MasteryBar`s, post-QA single `<Select>` arrow (`parentSvgCount: 0`), unclipped `CONDITIONAL GO` badge, non-squished `WorkspacePageHeader` at `920px`/`1024px`, `0` console/hydration errors, `0` HTTP `>= 400`, and `0px` horizontal overflow ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P22-03` Assessments, Marketplace, Commerce & Creator Studio Redesign Log (2026-12-06)
 

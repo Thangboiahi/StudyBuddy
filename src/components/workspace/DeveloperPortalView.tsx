@@ -24,16 +24,24 @@ import {
   X,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
+  Drawer,
   Input,
+  MasteryBar,
+  MetricStatTile,
   Modal,
   Select,
   Tabs,
   useToast,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   ALL_DEVELOPER_SCOPES_CLIENT,
   ALL_WEBHOOK_EVENTS_CLIENT,
@@ -117,16 +125,17 @@ const USAGE_UNIT_LABELS: Record<
   active_learners: 'Active Learners',
 };
 
+const EN_US_NUMBER = new Intl.NumberFormat('en-US');
+
+function formatCount(value: number): string {
+  return EN_US_NUMBER.format(Number.isFinite(value) ? value : 0);
+}
+
 function formatTimestamp(iso: string | null): string {
   if (!iso) return 'Never';
   const parsed = Date.parse(iso);
   if (Number.isNaN(parsed)) return iso;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(parsed));
+  return `${new Date(parsed).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 export function DeveloperPortalView({
@@ -162,6 +171,9 @@ export function DeveloperPortalView({
   >({ ...initialUsageByApp });
 
   const [activeTab, setActiveTab] = useState<string>(initialActiveTab);
+  const [registerAppDrawerOpen, setRegisterAppDrawerOpen] = useState(false);
+  const [addWebhookDrawerOpen, setAddWebhookDrawerOpen] = useState(false);
+  const [oauthGuideDrawerOpen, setOauthGuideDrawerOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [actionError, setActionError] = useState<ActionErrorState | null>(
@@ -414,6 +426,7 @@ export function DeveloperPortalView({
       setSelectedAppId(created.id);
       setAppName('');
       setAppDescription('');
+      setRegisterAppDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Developer application registered',
@@ -683,6 +696,7 @@ export function DeveloperPortalView({
         secretLabel: 'HMAC-SHA256 Signing Secret',
         secretValue: payload.signingSecretOnce,
       });
+      setAddWebhookDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Webhook endpoint registered',
@@ -997,141 +1011,14 @@ export function DeveloperPortalView({
 
   const appsAndCredentialsTab = (
     <div className="space-y-6">
-      <section
-        id="register-dev-app-section"
-        aria-labelledby="register-dev-app-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2
-              id="register-dev-app-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Register Developer Application
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Create a Sandbox or Production OAuth 2.0 &amp; REST API v1
-              integration with restricted non-admin scopes.
-            </p>
-          </div>
-        </div>
-
-        <form
-          onSubmit={handleRegisterApp}
-          className="mt-4 space-y-4"
-          noValidate
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Application name"
-              name="appName"
-              placeholder="e.g., Campus LMS Sync Connector"
-              maxLength={120}
-              value={appName}
-              onChange={(e) => setAppName(e.target.value)}
-            />
-            <Input
-              label="Description"
-              name="appDescription"
-              placeholder="e.g., Syncs syllabuses, study plans, and released results"
-              maxLength={300}
-              value={appDescription}
-              onChange={(e) => setAppDescription(e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Select
-              label="Environment"
-              value={appEnvironment}
-              onChange={(e) =>
-                setAppEnvironment(e.target.value as DeveloperEnvironmentClient)
-              }
-              options={[
-                {
-                  value: 'sandbox',
-                  label: 'Sandbox (sb_test_* · localhost allowed)',
-                },
-                {
-                  value: 'production',
-                  label: 'Production (sb_live_* · HTTPS required)',
-                },
-              ]}
-            />
-            <Select
-              label="Plan Tier & Rate Limit"
-              value={appTier}
-              onChange={(e) =>
-                setAppTier(e.target.value as DeveloperPlanTierClient)
-              }
-              options={(
-                Object.keys(PLAN_TIER_LABELS) as DeveloperPlanTierClient[]
-              ).map((tier) => ({
-                value: tier,
-                label: PLAN_TIER_LABELS[tier],
-              }))}
-            />
-            <Input
-              label="OAuth 2.0 Redirect URI"
-              name="redirectUri"
-              placeholder="https://app.example.com/oauth/callback"
-              value={appRedirectUri}
-              onChange={(e) => setAppRedirectUri(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-[var(--color-text)]">
-              Allowed Non-Admin Scopes ({selectedScopes.length} selected)
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Wildcard (<code className="font-mono">*</code>) and platform-admin
-              scopes are strictly forbidden on external developer tokens.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {ALL_DEVELOPER_SCOPES_CLIENT.map((scope) => {
-                const active = selectedScopes.includes(scope);
-                return (
-                  <button
-                    key={scope}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleScopeSelection(scope)}
-                    className={cn(
-                      'inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                      active
-                        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-                    )}
-                  >
-                    <span>{scope}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isRegisteringApp}
-              loadingLabel="Registering..."
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Register Application</span>
-            </Button>
-          </div>
-        </form>
-      </section>
-
       {apps.length === 0 ? (
         <StateSurface
           variant="empty"
           badgeLabel="No developer apps yet"
           title="Register your first Developer Platform application"
           description="Developer applications issue SHA-256 hashed credentials, exchange OAuth 2.0 PKCE S256 or client_credentials tokens, and subscribe to HMAC-SHA256 signed webhooks."
+          actionLabel="Register App"
+          onAction={() => setRegisterAppDrawerOpen(true)}
         />
       ) : (
         <>
@@ -1178,6 +1065,19 @@ export function DeveloperPortalView({
                     ]}
                   />
                 </div>
+                {(appSearchQuery.trim().length > 0 || appEnvFilter !== 'all') ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setAppSearchQuery('');
+                      setAppEnvFilter('all');
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                ) : null}
               </div>
             </div>
 
@@ -1404,104 +1304,52 @@ export function DeveloperPortalView({
       ) : (
         <>
           <section
-            aria-labelledby="register-webhook-heading"
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <h2
-                id="register-webhook-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                Register Signed Webhook Endpoint ({selectedApp.name})
-              </h2>
-              {renderEnvironmentBadge(selectedApp.environment)}
-            </div>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Deliveries include{' '}
-              <code className="font-mono text-[var(--color-text)]">
-                X-StudyBuddy-Signature: t=&lt;unixSeconds&gt;,v1=&lt;hmacSha256Hex&gt;
-              </code>{' '}
-              and retry up to 3 attempts with exponential backoff before
-              transitioning to <code className="font-mono">dead_letter</code>.
-            </p>
-
-            <form
-              onSubmit={handleRegisterWebhook}
-              className="mt-4 space-y-4"
-              noValidate
-            >
-              <Input
-                label="Endpoint URL (HTTPS required in production; SSRF metadata IPs blocked)"
-                name="webhookUrl"
-                placeholder="https://hooks.example.com/studybuddy/events"
-                value={webhookUrl}
-                onChange={(e) => setWebhookUrl(e.target.value)}
-              />
-
-              <div>
-                <p className="text-xs font-medium text-[var(--color-text)]">
-                  Subscribed Events ({selectedWebhookEvents.length} selected)
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {ALL_WEBHOOK_EVENTS_CLIENT.map((eventName) => {
-                    const active = selectedWebhookEvents.includes(eventName);
-                    return (
-                      <button
-                        key={eventName}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleWebhookEventSelection(eventName)}
-                        className={cn(
-                          'inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                          active
-                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                            : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-                        )}
-                      >
-                        <span>{eventName}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  isLoading={isRegisteringWebhook}
-                  loadingLabel="Registering..."
-                >
-                  <Webhook className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Register Webhook Endpoint</span>
-                </Button>
-              </div>
-            </form>
-          </section>
-
-          <section
             aria-labelledby="webhook-endpoints-list-heading"
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2
-                id="webhook-endpoints-list-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                Active Webhook Endpoints ({activeWebhooks.length})
-              </h2>
-              <div className="w-64">
-                <Select
-                  label="Test event type"
-                  value={testEventName}
-                  onChange={(e) =>
-                    setTestEventName(e.target.value as WebhookEventNameClient)
-                  }
-                  options={ALL_WEBHOOK_EVENTS_CLIENT.map((ev) => ({
-                    value: ev,
-                    label: ev,
-                  }))}
-                />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2
+                    id="webhook-endpoints-list-heading"
+                    className="text-base font-semibold text-[var(--color-text)]"
+                  >
+                    Active Webhook Endpoints ({activeWebhooks.length})
+                  </h2>
+                  {renderEnvironmentBadge(selectedApp.environment)}
+                </div>
+                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                  Signed via{' '}
+                  <code className="font-mono text-[var(--color-text)]">
+                    X-StudyBuddy-Signature
+                  </code>{' '}
+                  with exponential retries before{' '}
+                  <code className="font-mono">dead_letter</code>.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="w-60">
+                  <Select
+                    label="Test event type"
+                    value={testEventName}
+                    onChange={(e) =>
+                      setTestEventName(e.target.value as WebhookEventNameClient)
+                    }
+                    options={ALL_WEBHOOK_EVENTS_CLIENT.map((ev) => ({
+                      value: ev,
+                      label: ev,
+                    }))}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setAddWebhookDrawerOpen(true)}
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Add Webhook</span>
+                </Button>
               </div>
             </div>
 
@@ -1512,7 +1360,9 @@ export function DeveloperPortalView({
                   variant="empty"
                   badgeLabel="No webhooks registered"
                   title="No webhook endpoints configured for this app"
-                  description="Register an HTTPS endpoint above to receive signed real-time event payloads."
+                  description="Register an HTTPS endpoint to receive signed real-time event payloads."
+                  actionLabel="Add Webhook"
+                  onAction={() => setAddWebhookDrawerOpen(true)}
                 />
               </div>
             ) : (
@@ -1686,11 +1536,21 @@ export function DeveloperPortalView({
                 </code>{' '}
                 · Monthly request quota:{' '}
                 <code className="font-mono">
-                  {(activeUsage.counts.api_requests ?? 0).toLocaleString()} /{' '}
-                  {activeUsage.monthlyRequestQuota.toLocaleString()}
+                  {formatCount(activeUsage.counts.api_requests ?? 0)} /{' '}
+                  {formatCount(activeUsage.monthlyRequestQuota)}
                 </code>
               </p>
             </div>
+          </div>
+
+          <div className="mt-4">
+            <MasteryBar
+              label={`Monthly API Quota (${selectedApp.name})`}
+              value={activeUsage.counts.api_requests ?? 0}
+              max={activeUsage.monthlyRequestQuota}
+              meta={`${formatCount(activeUsage.counts.api_requests ?? 0)} / ${formatCount(activeUsage.monthlyRequestQuota)}`}
+              tone="primary"
+            />
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -1707,7 +1567,7 @@ export function DeveloperPortalView({
                   {USAGE_UNIT_LABELS[unit]}
                 </p>
                 <p className="mt-1 font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                  {(activeUsage.counts[unit] ?? 0).toLocaleString()}
+                  {formatCount(activeUsage.counts[unit] ?? 0)}
                 </p>
               </div>
             ))}
@@ -1729,17 +1589,35 @@ export function DeveloperPortalView({
         aria-labelledby="sandbox-explorer-heading"
         className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
       >
-        <div className="flex items-center gap-2">
-          <Terminal
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <h2
-            id="sandbox-explorer-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Interactive REST API v1 Sandbox Explorer &amp; SDK Reference
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Terminal
+              className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+              aria-hidden="true"
+            />
+            <h2
+              id="sandbox-explorer-heading"
+              className="text-base font-semibold text-[var(--color-text)]"
+            >
+              Interactive REST API v1 Sandbox Explorer &amp; SDK Reference
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <a
+              href="/api/v1/openapi"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+            >
+              <span>OpenAPI 3.1.0 JSON</span>
+            </a>
+            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-1 font-mono text-[var(--color-text-muted)]">
+              TypeScript: sdk/typescript/study-buddy-sdk.ts
+            </span>
+            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-1 font-mono text-[var(--color-text-muted)]">
+              Python: sdk/python/study_buddy_sdk.py
+            </span>
+          </div>
         </div>
         <p className="mt-1 text-xs text-[var(--color-text-muted)]">
           Test versioned <code className="font-mono">/api/v1/*</code> endpoints
@@ -1851,8 +1729,183 @@ export function DeveloperPortalView({
     },
   ];
 
+  const totalActiveKeysCount = Object.values(credentialsByApp)
+    .flat()
+    .filter((cred) => cred.status === 'active').length;
+  const totalWebhooksCount = Object.values(webhooksByApp).flat().length;
+  const activeUsageQuota = activeUsage?.monthlyRequestQuota ?? 10000;
+  const activeUsageRequests = activeUsage?.counts.api_requests ?? 0;
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="Developer Platform"
+        title="Developer Platform & Public REST API v1"
+        subtitle={`Manage Sandbox and Production applications with restricted non-admin scopes for account ${userId}, SHA-256 hashed credentials, PKCE S256 OAuth flows, HMAC-SHA256 webhooks, and OpenAPI 3.1.0 SDK integrations.`}
+        actions={
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => setRegisterAppDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Register App</span>
+            </Button>
+            {selectedApp ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setAddWebhookDrawerOpen(true)}
+              >
+                <Webhook className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Add Webhook</span>
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setOauthGuideDrawerOpen(true)}
+            >
+              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>OAuth 2.0 PKCE Guide</span>
+            </Button>
+            <a
+              href="/api/v1/openapi"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>OpenAPI 3.1.0</span>
+            </a>
+            <Button
+              size="sm"
+              variant="ghost"
+              isLoading={isRefreshing}
+              loadingLabel="Refreshing..."
+              onClick={() => void handleRefreshPortal()}
+            >
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Refresh</span>
+            </Button>
+          </>
+        }
+      />
+
+      {/* KPI Strip & Active App Quota Meter */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricStatTile
+          label="Registered Apps"
+          value={apps.length}
+          caption="Sandbox & production OAuth clients"
+          icon={<WorkspaceIcon id="code" size={16} />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Active Keys"
+          value={totalActiveKeysCount}
+          caption="SHA-256 hashed credentials"
+          icon={<WorkspaceIcon id="shield" size={16} />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Webhooks"
+          value={totalWebhooksCount}
+          caption="HMAC-SHA256 signed endpoints"
+          icon={<WorkspaceIcon id="link" size={16} />}
+          tone="accent"
+        />
+        <MetricStatTile
+          label="Monthly API Quota"
+          value={
+            activeUsage
+              ? `${formatCount(activeUsageRequests)} / ${formatCount(activeUsageQuota)}`
+              : '0 / 10,000'
+          }
+          caption={
+            selectedApp
+              ? `${selectedApp.rateLimitPerMinute} req/min (${selectedApp.tier})`
+              : 'Select an app to monitor usage'
+          }
+          icon={<WorkspaceIcon id="chart" size={16} />}
+          tone="success"
+        />
+      </div>
+
+      {activeUsage ? (
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
+          <MasteryBar
+            label={`API Quota Utilization · ${selectedApp?.name ?? 'Selected App'} (${activeUsage.periodKey})`}
+            value={activeUsageRequests}
+            max={activeUsageQuota}
+            threshold={80}
+            meta={`${formatCount(activeUsageRequests)} / ${formatCount(activeUsageQuota)} requests`}
+            tone="primary"
+          />
+        </div>
+      ) : null}
+
+      {apps.length > 0 ? (
+        <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
+          <div className="w-full sm:w-72">
+            <Select
+              label="Active Application"
+              value={selectedApp?.id ?? ''}
+              onChange={(e) => setSelectedAppId(e.target.value)}
+              options={apps.map((app) => ({
+                value: app.id,
+                label: `${app.name} (${app.environment})`,
+              }))}
+            />
+          </div>
+          <div
+            role="note"
+            aria-label="Developer platform security invariants"
+            className="flex min-w-0 flex-1 items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
+          >
+            <ShieldCheck
+              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-0.5 text-xs text-[var(--color-text-muted)]">
+              <p className="font-semibold text-[var(--color-text)]">
+                API Credentials Are Not User Passwords — No Admin Wildcard Scopes
+                · SHA-256 Hashed Secrets · Zero Pre-Release Exam Leakage
+              </p>
+              <p>
+                Client secrets, OAuth codes, Bearer tokens, and webhook signing keys
+                are SHA-256 hashed at rest with Idempotency-Key replay protection.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          role="note"
+          aria-label="Developer platform security invariants"
+          className="flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
+        >
+          <ShieldCheck
+            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-1 text-xs text-[var(--color-text-muted)]">
+            <p className="font-semibold text-[var(--color-text)]">
+              API Credentials Are Not User Passwords — No Admin Wildcard Scopes
+              · SHA-256 Hashed Secrets · Zero Pre-Release Exam Leakage
+            </p>
+            <p>
+              All client secrets, OAuth authorization codes, Bearer tokens, and
+              webhook signing keys are hashed with SHA-256 at rest.
+            </p>
+          </div>
+        </div>
+      )}
+
       {isOffline ? (
         <StateSurface
           compact
@@ -2034,84 +2087,6 @@ export function DeveloperPortalView({
         </section>
       ) : null}
 
-      <section
-        aria-labelledby="developer-portal-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span className="font-semibold text-[var(--color-brand-primary-ink)]">
-                Phase 16 · Developer Platform &amp; Public REST API v1
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Account: {userId}</span>
-            </div>
-            <h1
-              id="developer-portal-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              Developer Portal, OAuth 2.0 &amp; Webhooks
-            </h1>
-            <p className="text-xs text-[var(--color-text-muted)]">
-              Manage Sandbox and Production applications, SHA-256 hashed
-              credentials, PKCE S256 OAuth flows, HMAC-SHA256 webhooks, and
-              OpenAPI 3.1.0 SDK integrations.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {apps.length > 0 ? (
-              <div className="w-60">
-                <Select
-                  label="Active Application"
-                  value={selectedApp?.id ?? ''}
-                  onChange={(e) => setSelectedAppId(e.target.value)}
-                  options={apps.map((app) => ({
-                    value: app.id,
-                    label: `${app.name} (${app.environment})`,
-                  }))}
-                />
-              </div>
-            ) : null}
-
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshPortal()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-          </div>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Developer platform security invariants"
-          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1 text-xs text-[var(--color-text-muted)]">
-            <p className="font-semibold text-[var(--color-text)]">
-              API Credentials Are Not User Passwords — No Admin Wildcard Scopes
-              · SHA-256 Hashed Secrets · Zero Pre-Release Exam Leakage
-            </p>
-            <p>
-              All client secrets, OAuth authorization codes, Bearer tokens, and
-              webhook signing keys are hashed with SHA-256 at rest. Public REST
-              API v1 endpoints enforce per-app rate limits, Idempotency-Key
-              replay protection, and candidate-safe result projections.
-            </p>
-          </div>
-        </div>
-      </section>
-
       {isRefreshing && apps.length === 0 ? (
         <div className="space-y-4">
           <SkeletonCard />
@@ -2125,6 +2100,194 @@ export function DeveloperPortalView({
           onValueChange={setActiveTab}
         />
       )}
+
+      {/* Drawer: Register Application */}
+      <ActionDrawerForm
+        open={registerAppDrawerOpen}
+        onClose={() => setRegisterAppDrawerOpen(false)}
+        title="Register App"
+        description="Create a Sandbox or Production OAuth 2.0 & REST API v1 integration with restricted non-admin scopes."
+        submitLabel="Register Application"
+        isSubmitting={isRegisteringApp}
+        onSubmit={handleRegisterApp}
+      >
+        <Input
+          label="Application name"
+          name="appName"
+          placeholder="e.g., Campus LMS Sync Connector"
+          maxLength={120}
+          value={appName}
+          onChange={(e) => setAppName(e.target.value)}
+        />
+        <Input
+          label="Description"
+          name="appDescription"
+          placeholder="e.g., Syncs syllabuses, study plans, and released results"
+          maxLength={300}
+          value={appDescription}
+          onChange={(e) => setAppDescription(e.target.value)}
+        />
+        <Select
+          label="Environment"
+          value={appEnvironment}
+          onChange={(e) =>
+            setAppEnvironment(e.target.value as DeveloperEnvironmentClient)
+          }
+          options={[
+            {
+              value: 'sandbox',
+              label: 'Sandbox (sb_test_* · localhost allowed)',
+            },
+            {
+              value: 'production',
+              label: 'Production (sb_live_* · HTTPS required)',
+            },
+          ]}
+        />
+        <Select
+          label="Plan Tier & Rate Limit"
+          value={appTier}
+          onChange={(e) =>
+            setAppTier(e.target.value as DeveloperPlanTierClient)
+          }
+          options={(
+            Object.keys(PLAN_TIER_LABELS) as DeveloperPlanTierClient[]
+          ).map((tier) => ({
+            value: tier,
+            label: PLAN_TIER_LABELS[tier],
+          }))}
+        />
+        <Input
+          label="OAuth 2.0 Redirect URI"
+          name="redirectUri"
+          placeholder="https://app.example.com/oauth/callback"
+          value={appRedirectUri}
+          onChange={(e) => setAppRedirectUri(e.target.value)}
+        />
+        <div>
+          <p className="text-xs font-medium text-[var(--color-text)]">
+            Allowed Non-Admin Scopes ({selectedScopes.length} selected)
+          </p>
+          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            Wildcard (<code className="font-mono">*</code>) and platform-admin
+            scopes are strictly forbidden on external developer tokens.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ALL_DEVELOPER_SCOPES_CLIENT.map((scope) => {
+              const active = selectedScopes.includes(scope);
+              return (
+                <button
+                  key={scope}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleScopeSelection(scope)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    active
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  <span>{scope}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </ActionDrawerForm>
+
+      {/* Drawer: Add Webhook Endpoint */}
+      <ActionDrawerForm
+        open={addWebhookDrawerOpen}
+        onClose={() => setAddWebhookDrawerOpen(false)}
+        title="Add Webhook"
+        description={
+          selectedApp
+            ? `Register a signed HMAC-SHA256 endpoint for ${selectedApp.name}.`
+            : 'Select a developer app first.'
+        }
+        submitLabel="Register Webhook Endpoint"
+        isSubmitting={isRegisteringWebhook}
+        submitDisabled={!selectedApp}
+        onSubmit={handleRegisterWebhook}
+      >
+        <Input
+          label="Endpoint URL (HTTPS required in production; SSRF metadata IPs blocked)"
+          name="webhookUrl"
+          placeholder="https://hooks.example.com/studybuddy/events"
+          value={webhookUrl}
+          onChange={(e) => setWebhookUrl(e.target.value)}
+        />
+        <div>
+          <p className="text-xs font-medium text-[var(--color-text)]">
+            Subscribed Events ({selectedWebhookEvents.length} selected)
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ALL_WEBHOOK_EVENTS_CLIENT.map((eventName) => {
+              const active = selectedWebhookEvents.includes(eventName);
+              return (
+                <button
+                  key={eventName}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleWebhookEventSelection(eventName)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    active
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  <span>{eventName}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </ActionDrawerForm>
+
+      {/* Drawer: OAuth 2.0 PKCE & Client Credentials Reference */}
+      <Drawer
+        open={oauthGuideDrawerOpen}
+        onClose={() => setOauthGuideDrawerOpen(false)}
+        side="right"
+        bottomSheetOnMobile
+        title="OAuth 2.0 PKCE & Client Credentials"
+        description="Integration guide for Study Buddy REST API v1 and HMAC-SHA256 webhooks."
+      >
+        <div className="space-y-4 text-xs text-[var(--color-text-muted)]">
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
+            <p className="font-semibold text-[var(--color-text)]">
+              1. Authorization Code + PKCE (S256)
+            </p>
+            <p className="mt-1 leading-5">
+              Exchange single-use authorization codes at{' '}
+              <code className="font-mono text-[var(--color-text)]">POST /api/v1/oauth/token</code>{' '}
+              with an exact registered <code className="font-mono">redirectUri</code> and 43+ char{' '}
+              <code className="font-mono">codeVerifier</code> matching SHA-256 S256 challenge.
+            </p>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
+            <p className="font-semibold text-[var(--color-text)]">
+              2. Client Credentials Grant
+            </p>
+            <p className="mt-1 leading-5">
+              Server-to-server connectors exchange <code className="font-mono">credentialId</code> and
+              one-time <code className="font-mono">clientSecret</code> for short-lived Bearer tokens.
+            </p>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
+            <p className="font-semibold text-[var(--color-text)]">
+              3. Official SDKs &amp; Spec
+            </p>
+            <ul className="mt-1.5 space-y-1 font-mono text-[var(--color-text)]">
+              <li>OpenAPI 3.1.0: /api/v1/openapi</li>
+              <li>TypeScript: sdk/typescript/study-buddy-sdk.ts</li>
+              <li>Python: sdk/python/study_buddy_sdk.py</li>
+            </ul>
+          </div>
+        </div>
+      </Drawer>
 
       <Modal
         open={revokeConfirmCredential !== null}

@@ -85,3 +85,29 @@ Real-browser visual and functional QA passed across all 8 redesigned routes (`/a
 
 1. **Deterministic UTC Date Formatting (`commerceClientTypes.ts`, `TestBuilderView.tsx`, `CommerceCheckoutView.tsx`, `CreatorPayoutsView.tsx`):** Added deterministic UTC formatters (`formatUtcTimestamp`, `formatUtcDate`, ISO UTC slice) replacing client-locale `toLocaleString()` / `toLocaleDateString()` in initial SSR renders. Re-verified `/app/checkout`, `/app/tests`, and `/app/creator/payouts` in headless Chromium (`0` console errors across all routes).
 2. **Payout Summary Currency Alignment (`src/app/(app)/app/creator/payouts/page.tsx`, `CreatorPayoutsView.tsx`):** Derived `defaultCurrency` from the creator's first payout record (`payouts[0]?.currencyCode ?? 'USD'`) when loading balance summary and reconciliation, and initialized `payoutCurrency` from `initialBalanceSummary?.currencyCode ?? initialPayouts[0]?.currencyCode ?? 'USD'`. Re-verified `/app/creator/payouts` shows `Settled Payouts: ₹381.73` matching `payout_devika_nov`.
+
+---
+
+## `P22-04` Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign QA (2026-12-06)
+
+### 1. Summary
+
+Real-browser visual and functional QA passed across all 7 redesigned routes (`/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, `/app/account`) across 5 Demo Mode personas (**Rohan Mehta**, **Dr. Kavita Rao**, **Nikhil Joshi**, **Aarav Kapoor**, **Maya Sen**) in Desktop (`1440x900`), intermediate widths (`1024x900`, `920x900`), and Mobile Portrait (`390x844`), across Light and Dark themes, with `0` console/React hydration errors, `0` failed HTTP responses (`>= 400`), and `0px` horizontal overflow (`html` bounding-box width stayed within viewport width across all routes).
+
+### 2. Route-by-Route Interactive & Layout Checks
+
+| Route & Persona | Key Checks Verified in Real Browser | Status |
+|---|---|---|
+| `/app/institutions` (`Rohan Mehta`) | `WorkspacePageHeader` ("Institutions, Roles & Cohorts"), 4 `MetricStatTile`s (`Institutions`, `Active Roles`, `Cohorts`, `Notices`), Personal vs. Institutional Boundary callout, `New Institution` `ActionDrawerForm` (`448x900` desktop, `390.4x560.4` mobile bottom sheet) + `Escape` dismissal, single native `<Select>` arrow (`parentSvgCount: 0`), and post-fix readable `<h1>` width across `1440x900`, `1024x900`, `920x900`, and `390x844`. | PASS |
+| `/app/assignments` (`Dr. Kavita Rao`) | 4 `MetricStatTile`s (`Active Assignments`, `Submitted`, `Evaluated`, `Pending Review`), `Personal Schedule Protected` badge, deterministic UTC due timestamps (`2026-12-08 13:14 UTC`, `2026-12-12 13:14 UTC`), filter `<Select>` controls, and responsive `390x844` layout (`0px` overflow). | PASS |
+| `/app/live` (`Dr. Kavita Rao`) | 4 `MetricStatTile`s (`Live Now`, `Upcoming`, `Recorded`, `Attendance Records`), `ADR-0012` provider boundary banner, `Schedule Live Session` drawer opened & dismissed via `Escape` on desktop and mobile (`390x844`), and clean filter bar (`0px` overflow). | PASS |
+| `/app/developers` (`Nikhil Joshi`) | `WorkspacePageHeader` ("Developer Platform & Public REST API v1"), `Register App` drawer (`448x900` desktop, `390.4x717.4` mobile) + `Escape` dismissal, `Usage, Rate Limits & Sandbox Explorer` tab Monthly API Quota `MasteryBar` (`3% · 1,420 / 50,000 requests`), and clean header wrapping. | PASS |
+| `/app/integrations` (`Nikhil Joshi`) | 4 KPI `MetricStatTile`s (`Ecosystem Partners`, `SSO Links`, `Active Pilot Consents`, `Scoped Reports`), `Register Partner` and `Link Partner SSO` drawers opened & dismissed cleanly via `Escape` across Light/Dark `1440x900` and `390x844` (`0px` overflow). | PASS |
+| `/app/platform-ops` (`Aarav Kapoor`) | `WorkspacePageHeader` with `Runtime: demo` & `ADR-0013` badges, Readiness Hero `ProgressRing` (`75%`, `Release Gates`, `3/4 pass`) + unclipped `CONDITIONAL GO — Staged Rollout Only` badge on desktop (`1440x900`) and mobile (`390x844`), `Feature Flag / Kill Switch` drawer + `Escape` dismissal, `Operator Governance` `MasteryBar` SLO targets, and 6 single-arrow `<Select>` controls (`parentSvgCount: 0`). | PASS |
+| `/app/account` (`Maya Sen`) | `WorkspacePageHeader` ("Account & Security"), 3 `MetricStatTile`s (`Account Scope`, `Active Roles`, `Institution Links`), Theme Sync swatches (`--color-brand-primary/secondary/accent`), Active Roles summary, Session Security (`Sign out current session`, `Revoke all devices`), Guardian Supervision (`DISABLED (Pending Legal Gate — ADR-0008)`), and single-arrow `Preferred locale` & `Time zone` `<Select>` fields on `390x844`. | PASS |
+
+### 3. Post-QA Fixes Applied & Re-Verified
+
+1. **Duplicate `<Select>` Chevron Fix (`src/components/ui/FormControls.tsx`):** Removed the redundant Lucide `<ChevronDown />` overlay and `appearance-none` overrides that caused WebView/Chromium `<select>` controls to render a duplicate native triangle next to the custom SVG chevron; verified `<select>` elements render `1` clean native arrow (`parentSvgCount: 0`) across `/app/institutions`, `/app/platform-ops`, and `/app/account`.
+2. **Verdict Badge Wrapping (`src/components/workspace/PlatformOpsWorkspaceView.tsx`):** Replaced `whitespace-nowrap` with `max-w-full whitespace-normal text-left leading-snug` on `StatusBadge` and widened the Readiness Hero card to `lg:col-span-6`, eliminating clipping of `"CONDITIONAL GO — Staged Rollout Only"` on `1440x900` and `390x844`.
+3. **Header Action Wrapping (`src/components/workspace/WorkspaceChrome.tsx`):** Switched `WorkspacePageHeader` horizontal breakpoint from `sm:flex-row` to `xl:flex-row`, added `flex-1` on the heading block, and allowed action buttons to wrap (`xl:max-w-[54%] xl:justify-end`) without `shrink-0`, fixing `<h1>` squishing at `920px–1024px` widths.

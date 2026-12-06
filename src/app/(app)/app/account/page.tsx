@@ -71,12 +71,14 @@ export default async function AccountPreferencesPage() {
       activePath="/app/account"
       headerActions={<SignOutButton />}
     >
-      <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <AccountPreferencesPanel
           initialProfile={initialProfile}
           initialSavedTheme={initialSavedTheme}
           persistenceConfigured={persistenceConfigured}
           initialError={initialError}
+          sessionRoles={access.session.roles}
+          memberships={access.session.memberships}
         />
 
         <section

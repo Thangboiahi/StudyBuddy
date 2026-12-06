@@ -10,22 +10,31 @@ import {
   ClipboardList,
   Lock,
   LogOut,
+  Plus,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import {
   Button,
   Checkbox,
   Input,
+  MetricStatTile,
+  Modal,
   Select,
   Tabs,
   Textarea,
   useToast,
   type SelectOption,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   ALL_INSTITUTION_ROLES,
   PERSONAL_SHARE_CONSENT_SCOPE_DEFINITIONS,
@@ -111,7 +120,9 @@ export function InstitutionWorkspaceView({
 }: InstitutionWorkspaceViewProps) {
   const { pushToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<string>(initialActiveTab);
+  const normalizedInitialTab =
+    initialActiveTab === 'cohorts' ? 'directory' : initialActiveTab;
+  const [activeTab, setActiveTab] = useState<string>(normalizedInitialTab);
   const [institutions, setInstitutions] =
     useState<readonly UserInstitutionSummaryClient[]>(initialInstitutions);
   const [selectedInstitutionId, setSelectedInstitutionId] = useState<string>(
@@ -131,6 +142,14 @@ export function InstitutionWorkspaceView({
   const [lastRetryAction, setLastRetryAction] = useState<(() => Promise<void>) | null>(
     null,
   );
+
+  // Progressive disclosure drawers & confirmation modal
+  const [createInstDrawerOpen, setCreateInstDrawerOpen] = useState(false);
+  const [addMemberDrawerOpen, setAddMemberDrawerOpen] = useState(false);
+  const [createCohortDrawerOpen, setCreateCohortDrawerOpen] = useState(false);
+  const [updateRosterDrawerOpen, setUpdateRosterDrawerOpen] = useState(false);
+  const [publishNoticeDrawerOpen, setPublishNoticeDrawerOpen] = useState(false);
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
 
   // Create institution draft (preserved on error)
   const [instName, setInstName] = useState('');
@@ -345,6 +364,7 @@ export function InstitutionWorkspaceView({
       setInstSlug('');
       setInstDescription('');
       setLastRetryAction(null);
+      setCreateInstDrawerOpen(false);
       pushToast({
         title: 'Institution workspace created',
         description: `${payload.institution.name} is active with your admin role.`,
@@ -405,6 +425,7 @@ export function InstitutionWorkspaceView({
       }
 
       setTargetUserId('');
+      setAddMemberDrawerOpen(false);
       pushToast({
         title: 'Membership updated',
         description: `Updated roles for ${payload.membership.userId}.`,
@@ -464,6 +485,7 @@ export function InstitutionWorkspaceView({
       setRosterCohortId(payload.cohort.id);
       setRosterTeachersCsv(payload.cohort.teacherUserIds.join(', '));
       setRosterStudentsCsv(payload.cohort.studentUserIds.join(', '));
+      setCreateCohortDrawerOpen(false);
       pushToast({
         title: 'Cohort created',
         description: `${payload.cohort.name} (${payload.cohort.code}) is ready.`,
@@ -511,6 +533,7 @@ export function InstitutionWorkspaceView({
         return;
       }
 
+      setUpdateRosterDrawerOpen(false);
       pushToast({
         title: 'Cohort roster saved',
         description: `${payload.cohort.name} now lists ${payload.cohort.studentUserIds.length} students.`,
@@ -566,6 +589,7 @@ export function InstitutionWorkspaceView({
       setNoticeBody('');
       setNoticeCohortIdsCsv('');
       setNoticeLearnersCsv('');
+      setPublishNoticeDrawerOpen(false);
       pushToast({
         title: 'Selective notice published',
         description: 'Delivered only to explicitly targeted recipients.',
@@ -671,6 +695,7 @@ export function InstitutionWorkspaceView({
       }
 
       setConfirmLeaveChecked(false);
+      setLeaveModalOpen(false);
       pushToast({
         title: 'Left institution workspace',
         description:
@@ -695,43 +720,82 @@ export function InstitutionWorkspaceView({
     label: `${cohort.name} (${cohort.code} · ${cohort.academicTerm})`,
   }));
 
+  const activeConsentsCount = consents.filter(
+    (c) => c.status === 'active',
+  ).length;
+  const activeRoleLabels = callerRoles.map(formatInstitutionRoleLabel);
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Universal Account — Personal &amp; Institutional Data Separated
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-muted)]">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                membership !== admin
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-              Institutions, Roles &amp; Cohorts
-            </h1>
-            <p className="max-w-3xl text-sm text-[var(--color-text-muted)]">
-              Create or participate in multi-tenant institutional workspaces from your universal
-              account (<span className="font-mono text-xs">{userId}</span>). Institutional rosters,
-              selective distributions, and consent toggles stay strictly separated from your personal
-              study workspace.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <WorkspacePageHeader
+        groupLabel="Institutions"
+        title="Institutions, Roles & Cohorts"
+        subtitle={`Manage institutional memberships, classes, and revocable consent boundaries from your universal account (${userId}).`}
+        badges={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Universal Account — Personal &amp; Institutional Data Separated</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-muted)]">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>membership !== admin</span>
+            </span>
+          </>
+        }
+        actions={
+          <>
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
+              size="sm"
+              onClick={() => setCreateInstDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>New Institution</span>
+            </Button>
+            {activeInstitution && isAdmin ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setAddMemberDrawerOpen(true)}
+              >
+                <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Add Member</span>
+              </Button>
+            ) : null}
+            {activeInstitution && isStaff ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setCreateCohortDrawerOpen(true)}
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Create Cohort</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPublishNoticeDrawerOpen(true)}
+                >
+                  <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Publish Notice</span>
+                </Button>
+              </>
+            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
               size="sm"
               isLoading={loadingWorkspace}
               onClick={() => void refreshAllInstitutions(selectedInstitutionId)}
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Refresh
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Refresh</span>
             </Button>
             <Link
               href={
@@ -739,42 +803,118 @@ export function InstitutionWorkspaceView({
                   ? `/app/assignments?institutionId=${encodeURIComponent(selectedInstitutionId)}`
                   : '/app/assignments'
               }
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-primary-contrast)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <ClipboardList className="h-4 w-4" aria-hidden="true" />
-              Assignments &amp; Notices
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Assignments</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </Link>
+          </>
+        }
+      />
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricStatTile
+          label="Institutions"
+          value={institutions.length}
+          caption="Active universal account memberships"
+          icon={<WorkspaceIcon id="building" size={16} />}
+          tone="primary"
+        />
+        <MetricStatTile
+          label="Active Roles"
+          value={activeRoleLabels.length}
+          caption={
+            activeRoleLabels.length > 0
+              ? activeRoleLabels.join(', ')
+              : 'No institution selected'
+          }
+          icon={<WorkspaceIcon id="shield" size={16} />}
+          tone="secondary"
+        />
+        <MetricStatTile
+          label="Cohorts"
+          value={cohorts.length}
+          caption={
+            activeInstitution
+              ? `Visible in ${activeInstitution.name}`
+              : 'Select an institution'
+          }
+          icon={<WorkspaceIcon id="layers" size={16} />}
+          tone="accent"
+        />
+        <MetricStatTile
+          label="Notices"
+          value={distributions.length}
+          caption="Selective cohort or learner notices"
+          icon={<WorkspaceIcon id="clipboard" size={16} />}
+          tone="success"
+        />
+      </div>
+
+      {/* Personal vs. Institutional Boundary Callout & Institution Selector */}
+      <section
+        aria-label="Personal vs institutional data boundary and workspace selector"
+        className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5"
+      >
+        <div className="flex flex-wrap items-start gap-3">
+          <ShieldCheck
+            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1 space-y-1 text-xs">
+            <p className="font-semibold text-[var(--color-text)]">
+              Personal vs. Institutional Boundary (<span className="font-mono">membership !== admin</span>)
+            </p>
+            <p className="text-[var(--color-text-muted)]">
+              Joining or leaving an institution never deletes your universal Study Buddy
+              account, personal goals, study plans, notes, or practice attempts. Admin
+              operations remain strictly gated to explicit <span className="font-mono">institution_admin</span> grants.
+            </p>
           </div>
         </div>
 
         {institutions.length > 0 ? (
-          <div className="mt-5 grid gap-4 border-t border-[var(--color-divider)] pt-4 sm:grid-cols-2 lg:items-end">
-            <Select
-              label="Active Institution Workspace"
-              value={selectedInstitutionId}
-              options={institutionOptions}
-              onChange={(event) => {
-                const nextId = event.target.value;
-                setSelectedInstitutionId(nextId);
-                setConfirmLeaveChecked(false);
-                void loadWorkspaceDetails(nextId);
-              }}
-            />
-            {selectedSummary ? (
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs">
-                <p className="font-semibold text-[var(--color-text)]">
-                  Your Roles in {selectedSummary.institution.name}:{' '}
-                  {selectedSummary.membership.roles
-                    .map(formatInstitutionRoleLabel)
-                    .join(', ')}
-                </p>
-                <p className="mt-1 font-mono text-[var(--color-text-muted)]">
-                  Tenant ID: {selectedSummary.institution.id} · Slug:{' '}
-                  {selectedSummary.institution.slug}
-                </p>
-              </div>
-            ) : null}
+          <div className="flex flex-col gap-3 border-t border-[var(--color-divider)] pt-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              {institutions.map((item) => {
+                const active = item.institution.id === selectedInstitutionId;
+                return (
+                  <button
+                    key={item.institution.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedInstitutionId(item.institution.id);
+                      setConfirmLeaveChecked(false);
+                      void loadWorkspaceDetails(item.institution.id);
+                    }}
+                    className={
+                      active
+                        ? 'inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-brand-primary-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'
+                        : 'inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'
+                    }
+                  >
+                    <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{item.institution.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="w-full sm:w-72">
+              <Select
+                label="Active Institution Workspace"
+                value={selectedInstitutionId}
+                options={institutionOptions}
+                onChange={(event) => {
+                  const nextId = event.target.value;
+                  setSelectedInstitutionId(nextId);
+                  setConfirmLeaveChecked(false);
+                  void loadWorkspaceDetails(nextId);
+                }}
+              />
+            </div>
           </div>
         ) : null}
       </section>
@@ -838,18 +978,29 @@ export function InstitutionWorkspaceView({
         items={[
           {
             id: 'directory',
-            label: `Workspaces & Create (${institutions.length})`,
+            label: `Overview & Cohorts (${institutions.length})`,
             content: (
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-6">
                 <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <div className="mb-4 flex items-center gap-2">
-                    <Building2
-                      className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                      Your Active Institutions
-                    </h2>
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Building2
+                        className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Your Active Institutions
+                      </h2>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setCreateInstDrawerOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>New Institution</span>
+                    </Button>
                   </div>
 
                   {institutions.length === 0 ? (
@@ -858,8 +1009,10 @@ export function InstitutionWorkspaceView({
                         variant="empty"
                         title="No institutional memberships yet"
                         description="You are currently studying purely with your independent learner account. Create an institution workspace or ask an institution admin to add your account ID."
-                        actionLabel="Refresh memberships"
-                        onAction={() => void refreshAllInstitutions()}
+                        actionLabel="New Institution"
+                        onAction={() => setCreateInstDrawerOpen(true)}
+                        secondaryActionLabel="Back to Learner Overview"
+                        secondaryActionHref="/app"
                       />
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <Link
@@ -867,19 +1020,19 @@ export function InstitutionWorkspaceView({
                           className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
                         >
                           <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-                          Go to Assignments &amp; Notices
+                          <span>Go to Assignments &amp; Notices</span>
                         </Link>
                         <Link
                           href="/app"
                           className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
                         >
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          Back to Personal Learner Workspace (/app)
+                          <span>Back to Personal Learner Workspace (/app)</span>
                         </Link>
                       </div>
                     </div>
                   ) : (
-                    <ul className="space-y-3">
+                    <ul className="grid gap-3 md:grid-cols-2">
                       {institutions.map((item) => {
                         const isSelected =
                           item.institution.id === selectedInstitutionId;
@@ -928,52 +1081,136 @@ export function InstitutionWorkspaceView({
                 </section>
 
                 <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                    Create Institution Workspace
-                  </h2>
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                    Creating a workspace grants you the founding{' '}
-                    <span className="font-mono">institution_admin</span> role for
-                    that tenant only.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Cohorts &amp; Study Structures ({cohorts.length})
+                      </h2>
+                      <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                        Selective Non-Broadcast Distribution — Personal Study Plans Never Overwritten.
+                      </p>
+                    </div>
+                    {activeInstitution && isStaff ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setCreateCohortDrawerOpen(true)}
+                      >
+                        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Create Cohort</span>
+                      </Button>
+                    ) : null}
+                  </div>
 
-                  <form
-                    onSubmit={(event) => void handleCreateInstitution(event)}
-                    className="mt-4 space-y-4"
-                  >
-                    <Input
-                      label="Institution Name"
-                      required
-                      placeholder="e.g. Horizon Academy"
-                      value={instName}
-                      onChange={(event) => setInstName(event.target.value)}
-                    />
-                    <Input
-                      label="URL Slug"
-                      required
-                      placeholder="e.g. horizon-academy"
-                      hint="3-64 lowercase alphanumeric characters (hyphens/underscores allowed internally)."
-                      value={instSlug}
-                      onChange={(event) => setInstSlug(event.target.value)}
-                    />
-                    <Textarea
-                      label="Workspace Description"
-                      placeholder="Describe cohorts, academic focus, or institutional guidelines."
-                      rows={3}
-                      value={instDescription}
-                      onChange={(event) => setInstDescription(event.target.value)}
-                    />
-                    <Button type="submit" isLoading={creatingInst}>
-                      Create Institution Workspace
-                    </Button>
-                  </form>
+                  {!activeInstitution ? (
+                    <div className="mt-4">
+                      <StateSurface
+                        compact
+                        variant="empty"
+                        title="Select or create an institution first"
+                        description="Choose an institution workspace to inspect or manage classes, courses, batches, and selective distributions."
+                      />
+                    </div>
+                  ) : cohorts.length === 0 ? (
+                    <div className="mt-4 space-y-3">
+                      <StateSurface
+                        variant="empty"
+                        title="No cohorts visible for your account"
+                        description="Teachers and admins can create classes, courses, batches, or groups to target distributions selectively."
+                        actionLabel={isStaff ? 'Create Cohort' : 'Refresh cohorts'}
+                        onAction={() =>
+                          isStaff
+                            ? setCreateCohortDrawerOpen(true)
+                            : void loadWorkspaceDetails(selectedInstitutionId)
+                        }
+                      />
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <Link
+                          href={
+                            selectedInstitutionId
+                              ? `/app/assignments?institutionId=${encodeURIComponent(selectedInstitutionId)}`
+                              : '/app/assignments'
+                          }
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+                        >
+                          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>View Assignments &amp; Notices (/app/assignments)</span>
+                        </Link>
+                        <Link
+                          href="/app"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+                        >
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Personal Workspace (/app)</span>
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {cohorts.map((cohort) => (
+                        <article
+                          key={cohort.id}
+                          className="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                                  {cohort.name}
+                                </h3>
+                                <p className="mt-0.5 font-mono text-[var(--color-text-muted)]">
+                                  {cohort.code} · {cohort.kind} · {cohort.academicTerm}
+                                </p>
+                              </div>
+                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-semibold uppercase text-[var(--color-text-muted)]">
+                                {cohort.status}
+                              </span>
+                            </div>
+                            {cohort.description ? (
+                              <p className="mt-2 text-[var(--color-text-muted)]">
+                                {cohort.description}
+                              </p>
+                            ) : null}
+                            <p className="mt-2 font-mono text-[var(--color-text-muted)]">
+                              Cohort ID: {cohort.id}
+                            </p>
+                            <p className="mt-1 text-[var(--color-text-muted)]">
+                              Teachers ({cohort.teacherUserIds.length}):{' '}
+                              {cohort.teacherUserIds.join(', ') || 'None'} · Students (
+                              {cohort.studentUserIds.length}):{' '}
+                              {cohort.studentUserIds.join(', ') || 'None'}
+                            </p>
+                          </div>
+                          {isStaff ? (
+                            <div className="mt-3 flex justify-end border-t border-[var(--color-divider)] pt-2.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => {
+                                  setRosterCohortId(cohort.id);
+                                  setRosterTeachersCsv(cohort.teacherUserIds.join(', '));
+                                  setRosterStudentsCsv(cohort.studentUserIds.join(', '));
+                                  setRosterStatus(cohort.status);
+                                  setUpdateRosterDrawerOpen(true);
+                                }}
+                              >
+                                Update Cohort Roster
+                              </Button>
+                            </div>
+                          ) : null}
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </section>
               </div>
             ),
           },
           {
             id: 'memberships',
-            label: `Memberships & Roles (${memberships.length})`,
+            label: `Members & Roles (${memberships.length})`,
             content: !activeInstitution ? (
               <StateSurface
                 variant="empty"
@@ -981,16 +1218,60 @@ export function InstitutionWorkspaceView({
                 description="Choose an institution workspace to view or administer tenant memberships and roles."
               />
             ) : (
-              <div className="grid gap-6 lg:grid-cols-2">
-                <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Users
-                      className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                      aria-hidden="true"
+              <div className="space-y-6">
+                {!isAdmin ? (
+                  <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] space-y-3">
+                    <StateSurface
+                      variant="denied"
+                      badgeLabel="membership !== admin"
+                      title="Institution admin role required"
+                      description="Your membership in this tenant does not hold the institution_admin role. Joining as a student, teacher, evaluator, or guardian does not grant admin powers."
                     />
-                    <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                      Tenant Memberships ({activeInstitution.name})
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <Link
+                        href={
+                          selectedInstitutionId
+                            ? `/app/assignments?institutionId=${encodeURIComponent(selectedInstitutionId)}`
+                            : '/app/assignments'
+                        }
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+                      >
+                        <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Open Targeted Assignments (/app/assignments)</span>
+                      </Link>
+                      <Link
+                        href="/app"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Personal Workspace (/app)</span>
+                      </Link>
+                    </div>
+                  </section>
+                ) : null}
+
+                <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Users
+                        className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Tenant Memberships ({activeInstitution.name})
+                      </h2>
+                    </div>
+                    {isAdmin ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        onClick={() => setAddMemberDrawerOpen(true)}
+                      >
+                        <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Add Member</span>
+                      </Button>
+                    ) : null}
                   </div>
                   <p className="mb-4 text-xs text-[var(--color-text-muted)]">
                     Rule enforced server-side: <span className="font-mono">membership !== admin</span>.
@@ -1004,441 +1285,136 @@ export function InstitutionWorkspaceView({
                       description="Refresh or check your institutional role scope."
                     />
                   ) : (
-                    <ul className="space-y-2.5">
-                      {memberships.map((mem) => (
-                        <li
-                          key={mem.id}
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-[var(--color-text)]">
-                              {mem.userId}
-                            </span>
-                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-semibold uppercase text-[var(--color-text-muted)]">
-                              {mem.status}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-[var(--color-text-muted)]">
-                            Roles: {mem.roles.map(formatInstitutionRoleLabel).join(', ')}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
+                    <>
+                      {/* Mobile < sm card list */}
+                      <ul className="space-y-2.5 sm:hidden">
+                        {memberships.map((mem) => (
+                          <li
+                            key={mem.id}
+                            className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono font-semibold text-[var(--color-text)]">
+                                {mem.userId}
+                              </span>
+                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-semibold uppercase text-[var(--color-text-muted)]">
+                                {mem.status}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-[var(--color-text-muted)]">
+                              Roles: {mem.roles.map(formatInstitutionRoleLabel).join(', ')}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
 
-                <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                    Administer Member Roles
-                  </h2>
-                  {!isAdmin ? (
-                    <div className="mt-3 space-y-3">
-                      <StateSurface
-                        variant="denied"
-                        badgeLabel="membership !== admin"
-                        title="Institution admin role required"
-                        description="Your membership in this tenant does not hold the institution_admin role. Joining as a student, teacher, evaluator, or guardian does not grant admin powers."
-                      />
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <Link
-                          href={
-                            selectedInstitutionId
-                              ? `/app/assignments?institutionId=${encodeURIComponent(selectedInstitutionId)}`
-                              : '/app/assignments'
-                          }
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
-                        >
-                          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-                          Open Targeted Assignments (/app/assignments)
-                        </Link>
-                        <Link
-                          href="/app"
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
-                        >
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          Personal Workspace (/app)
-                        </Link>
+                      {/* Desktop sm+ table */}
+                      <div className="hidden overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] sm:block">
+                        <table className="min-w-full divide-y divide-[var(--color-divider)] text-left text-xs">
+                          <thead className="bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]">
+                            <tr>
+                              <th scope="col" className="px-4 py-2.5 font-semibold">
+                                Universal User ID
+                              </th>
+                              <th scope="col" className="px-4 py-2.5 font-semibold">
+                                Institutional Roles
+                              </th>
+                              <th scope="col" className="px-4 py-2.5 font-semibold">
+                                Status
+                              </th>
+                              {isAdmin ? (
+                                <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                                  Action
+                                </th>
+                              ) : null}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--color-divider)] bg-[var(--color-surface)]">
+                            {memberships.map((mem) => (
+                              <tr key={mem.id}>
+                                <td className="px-4 py-3 font-mono font-semibold text-[var(--color-text)]">
+                                  {mem.userId}
+                                </td>
+                                <td className="px-4 py-3 text-[var(--color-text-muted)]">
+                                  {mem.roles.map(formatInstitutionRoleLabel).join(', ')}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-semibold uppercase text-[var(--color-text-muted)]">
+                                    {mem.status}
+                                  </span>
+                                </td>
+                                {isAdmin ? (
+                                  <td className="px-4 py-3 text-right">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setTargetUserId(mem.userId);
+                                        setTargetRoles([...mem.roles]);
+                                        setTargetStatus(mem.status);
+                                        setAddMemberDrawerOpen(true);
+                                      }}
+                                    >
+                                      Edit Roles
+                                    </Button>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={(event) => void handleManageMembership(event)}
-                      className="mt-4 space-y-4"
-                    >
-                      <Input
-                        label="Target Universal Account ID"
-                        required
-                        placeholder="e.g. teacher-user-1"
-                        value={targetUserId}
-                        onChange={(event) => setTargetUserId(event.target.value)}
-                      />
-
-                      <fieldset className="space-y-2">
-                        <legend className="text-sm font-medium text-[var(--color-text)]">
-                          Assigned Institution Roles
-                        </legend>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          {ALL_INSTITUTION_ROLES.map((role) => (
-                            <Checkbox
-                              key={role}
-                              label={formatInstitutionRoleLabel(role)}
-                              checked={targetRoles.includes(role)}
-                              onChange={() => toggleTargetRole(role)}
-                            />
-                          ))}
-                        </div>
-                      </fieldset>
-
-                      <Select
-                        label="Membership Status"
-                        value={targetStatus}
-                        options={MEMBERSHIP_STATUS_OPTIONS}
-                        onChange={(event) =>
-                          setTargetStatus(
-                            event.target.value as InstitutionMembershipStatusClient,
-                          )
-                        }
-                      />
-
-                      <Button
-                        type="submit"
-                        isLoading={savingMembership}
-                        disabled={targetRoles.length === 0}
-                      >
-                        Save Membership
-                      </Button>
-                    </form>
+                    </>
                   )}
                 </section>
               </div>
             ),
           },
           {
-            id: 'cohorts',
-            label: `Cohorts & Selective Notices (${cohorts.length})`,
+            id: 'consents',
+            label: `Selective Notices & Consents (${activeConsentsCount})`,
             content: !activeInstitution ? (
               <StateSurface
                 variant="empty"
                 title="Select or create an institution first"
-                description="Choose an institution workspace to inspect or manage classes, courses, batches, and selective distributions."
+                description="Choose an institution workspace to view selective notices, manage revocable personal-share consents, or leave that tenant."
               />
             ) : (
               <div className="space-y-6">
                 <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                    Cohorts &amp; Study Structures ({cohorts.length})
-                  </h2>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-muted)]">
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      Selective Non-Broadcast Distribution — Personal Study Plans Never Overwritten
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Selective Notices Targeted to You ({distributions.length})
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                        Broadcasts without explicit cohort or learner IDs are blocked server-side.
+                      </p>
+                    </div>
+                    {isStaff ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setPublishNoticeDrawerOpen(true)}
+                      >
+                        <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Publish Notice</span>
+                      </Button>
+                    ) : null}
                   </div>
-                  {cohorts.length === 0 ? (
-                    <div className="mt-3 space-y-3">
+                  {distributions.length === 0 ? (
+                    <div className="mt-3">
                       <StateSurface
+                        compact
                         variant="empty"
-                        title="No cohorts visible for your account"
-                        description="Teachers and admins can create classes, courses, batches, or groups to target distributions selectively."
-                        actionLabel="Refresh cohorts"
-                        onAction={() => void loadWorkspaceDetails(selectedInstitutionId)}
+                        title="No selective notices targeted to you"
+                        description="Notices published to your cohort or universal account appear here."
                       />
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <Link
-                          href={
-                            selectedInstitutionId
-                              ? `/app/assignments?institutionId=${encodeURIComponent(selectedInstitutionId)}`
-                              : '/app/assignments'
-                          }
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
-                        >
-                          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-                          View Assignments &amp; Notices (/app/assignments)
-                        </Link>
-                        <Link
-                          href="/app"
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]"
-                        >
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          Personal Workspace (/app)
-                        </Link>
-                      </div>
                     </div>
                   ) : (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {cohorts.map((cohort) => (
-                        <article
-                          key={cohort.id}
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                                {cohort.name}
-                              </h3>
-                              <p className="mt-0.5 font-mono text-[var(--color-text-muted)]">
-                                {cohort.code} · {cohort.kind} · {cohort.academicTerm}
-                              </p>
-                            </div>
-                            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-semibold uppercase text-[var(--color-text-muted)]">
-                              {cohort.status}
-                            </span>
-                          </div>
-                          {cohort.description ? (
-                            <p className="mt-2 text-[var(--color-text-muted)]">
-                              {cohort.description}
-                            </p>
-                          ) : null}
-                          <p className="mt-2 font-mono text-[var(--color-text-muted)]">
-                            Cohort ID: {cohort.id}
-                          </p>
-                          <p className="mt-1 text-[var(--color-text-muted)]">
-                            Teachers ({cohort.teacherUserIds.length}):{' '}
-                            {cohort.teacherUserIds.join(', ') || 'None'} · Students (
-                            {cohort.studentUserIds.length}):{' '}
-                            {cohort.studentUserIds.join(', ') || 'None'}
-                          </p>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {isStaff ? (
-                  <div className="grid gap-6 lg:grid-cols-2">
-                    <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                      <h3 className="text-base font-semibold text-[var(--color-text)]">
-                        Create Cohort
-                      </h3>
-                      <form
-                        onSubmit={(event) => void handleCreateCohort(event)}
-                        className="mt-4 space-y-3"
-                      >
-                        <Select
-                          label="Structure Kind"
-                          value={cohortKind}
-                          options={COHORT_KIND_OPTIONS}
-                          onChange={(event) =>
-                            setCohortKind(event.target.value as CohortStructureKindClient)
-                          }
-                        />
-                        <Input
-                          label="Cohort Name"
-                          required
-                          placeholder="e.g. Physics Grade 12 - Section A"
-                          value={cohortName}
-                          onChange={(event) => setCohortName(event.target.value)}
-                        />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Input
-                            label="Cohort Code"
-                            required
-                            placeholder="e.g. PHY-12A"
-                            value={cohortCode}
-                            onChange={(event) => setCohortCode(event.target.value)}
-                          />
-                          <Input
-                            label="Academic Term"
-                            required
-                            placeholder="e.g. 2026-2027"
-                            value={cohortTerm}
-                            onChange={(event) => setCohortTerm(event.target.value)}
-                          />
-                        </div>
-                        <Textarea
-                          label="Description"
-                          rows={2}
-                          value={cohortDescription}
-                          onChange={(event) =>
-                            setCohortDescription(event.target.value)
-                          }
-                        />
-                        <Input
-                          label="Teacher User IDs (comma-separated)"
-                          placeholder="e.g. teacher-1"
-                          value={cohortTeachersCsv}
-                          onChange={(event) =>
-                            setCohortTeachersCsv(event.target.value)
-                          }
-                        />
-                        <Input
-                          label="Student User IDs (comma-separated)"
-                          placeholder="e.g. student-1, student-2"
-                          value={cohortStudentsCsv}
-                          onChange={(event) =>
-                            setCohortStudentsCsv(event.target.value)
-                          }
-                        />
-                        <Button type="submit" isLoading={creatingCohort}>
-                          Create Cohort
-                        </Button>
-                      </form>
-                    </section>
-
-                    <div className="space-y-6">
-                      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                        <h3 className="text-base font-semibold text-[var(--color-text)]">
-                          Update Cohort Roster
-                        </h3>
-                        {cohorts.length === 0 ? (
-                          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                            Create a cohort first to manage its teacher and student
-                            rosters.
-                          </p>
-                        ) : (
-                          <form
-                            onSubmit={(event) => void handleUpdateCohortRoster(event)}
-                            className="mt-4 space-y-3"
-                          >
-                            <Select
-                              label="Target Cohort"
-                              value={rosterCohortId}
-                              options={cohortOptions}
-                              onChange={(event) => {
-                                const id = event.target.value;
-                                setRosterCohortId(id);
-                                const found = cohorts.find((c) => c.id === id);
-                                if (found) {
-                                  setRosterTeachersCsv(
-                                    found.teacherUserIds.join(', '),
-                                  );
-                                  setRosterStudentsCsv(
-                                    found.studentUserIds.join(', '),
-                                  );
-                                  setRosterStatus(found.status);
-                                }
-                              }}
-                            />
-                            <Input
-                              label="Teacher User IDs (comma-separated)"
-                              value={rosterTeachersCsv}
-                              onChange={(event) =>
-                                setRosterTeachersCsv(event.target.value)
-                              }
-                            />
-                            <Input
-                              label="Student User IDs (comma-separated)"
-                              value={rosterStudentsCsv}
-                              onChange={(event) =>
-                                setRosterStudentsCsv(event.target.value)
-                              }
-                            />
-                            <Select
-                              label="Cohort Status"
-                              value={rosterStatus}
-                              options={[
-                                { value: 'active', label: 'Active' },
-                                { value: 'archived', label: 'Archived' },
-                              ]}
-                              onChange={(event) =>
-                                setRosterStatus(
-                                  event.target.value as 'active' | 'archived',
-                                )
-                              }
-                            />
-                            <Button type="submit" isLoading={updatingRoster}>
-                              Save Cohort Roster
-                            </Button>
-                          </form>
-                        )}
-                      </section>
-
-                      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                        <h3 className="text-base font-semibold text-[var(--color-text)]">
-                          Publish Selective Notice / Resource
-                        </h3>
-                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                          Broadcasts without explicit cohort or learner IDs are blocked.
-                        </p>
-                        <form
-                          onSubmit={(event) =>
-                            void handlePublishSelectiveNotice(event)
-                          }
-                          className="mt-4 space-y-3"
-                        >
-                          <Input
-                            label="Notice Title"
-                            required
-                            placeholder="e.g. Lab Safety Briefing"
-                            value={noticeTitle}
-                            onChange={(event) => setNoticeTitle(event.target.value)}
-                          />
-                          <Textarea
-                            label="Notice Details"
-                            rows={2}
-                            value={noticeBody}
-                            onChange={(event) => setNoticeBody(event.target.value)}
-                          />
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <Select
-                              label="Resource Kind"
-                              value={noticeKind}
-                              options={DISTRIBUTION_KIND_OPTIONS}
-                              onChange={(event) =>
-                                setNoticeKind(
-                                  event.target.value as
-                                    | 'notice'
-                                    | 'syllabus_ref'
-                                    | 'resource_ref'
-                                    | 'schedule_notice',
-                                )
-                              }
-                            />
-                            <Select
-                              label="Targeting Scope"
-                              value={noticeScope}
-                              options={[
-                                { value: 'cohort', label: 'Selected Cohorts' },
-                                {
-                                  value: 'selected_learners',
-                                  label: 'Selected Learners',
-                                },
-                              ]}
-                              onChange={(event) =>
-                                setNoticeScope(
-                                  event.target.value as
-                                    | 'cohort'
-                                    | 'selected_learners',
-                                )
-                              }
-                            />
-                          </div>
-                          {noticeScope === 'cohort' ? (
-                            <Input
-                              label="Target Cohort IDs (comma-separated)"
-                              required
-                              placeholder="e.g. cohort_abc123"
-                              value={noticeCohortIdsCsv}
-                              onChange={(event) =>
-                                setNoticeCohortIdsCsv(event.target.value)
-                              }
-                            />
-                          ) : (
-                            <Input
-                              label="Target Learner User IDs (comma-separated)"
-                              required
-                              placeholder="e.g. student-1"
-                              value={noticeLearnersCsv}
-                              onChange={(event) =>
-                                setNoticeLearnersCsv(event.target.value)
-                              }
-                            />
-                          )}
-                          <Button type="submit" isLoading={publishingNotice}>
-                            Publish Selective Notice
-                          </Button>
-                        </form>
-                      </section>
-                    </div>
-                  </div>
-                ) : null}
-
-                {distributions.length > 0 ? (
-                  <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                    <h3 className="text-base font-semibold text-[var(--color-text)]">
-                      Selective Notices Targeted to You ({distributions.length})
-                    </h3>
-                    <ul className="mt-3 space-y-2.5">
+                    <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                       {distributions.map((dist) => (
                         <li
                           key={dist.id}
@@ -1460,146 +1436,451 @@ export function InstitutionWorkspaceView({
                         </li>
                       ))}
                     </ul>
-                  </section>
-                ) : null}
-              </div>
-            ),
-          },
-          {
-            id: 'consents',
-            label: `Privacy Consents & Leave (${consents.filter((c) => c.status === 'active').length})`,
-            content: !activeInstitution ? (
-              <StateSurface
-                variant="empty"
-                title="Select or create an institution first"
-                description="Choose an institution workspace to manage revocable personal-share consents or leave that tenant."
-              />
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-2">
-                <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <div className="mb-2 flex items-center gap-2">
-                    <ShieldCheck
-                      className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                      Revocable Personal-Share Consents
-                    </h2>
-                  </div>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    Personal Study Buddy notes, bookmarks, private study plans, and
-                    self-practice attempts stay isolated by default. Grant or revoke
-                    summary visibility for{' '}
-                    <span className="font-semibold text-[var(--color-text)]">
-                      {activeInstitution.name}
-                    </span>{' '}
-                    at any time.
-                  </p>
+                  )}
+                </section>
 
-                  <ul className="mt-4 space-y-3">
-                    {PERSONAL_SHARE_CONSENT_SCOPE_DEFINITIONS.map((def) => {
-                      const record = consents.find(
-                        (item) =>
-                          item.institutionId === activeInstitution.id &&
-                          item.scope === def.scope,
-                      );
-                      const isActive = record?.status === 'active';
-                      return (
-                        <li
-                          key={def.scope}
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold text-[var(--color-text)]">
-                                  {def.label}
-                                </span>
-                                {isActive ? (
-                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-success-ink)]">
-                                    <CheckCircle2
-                                      className="h-3 w-3"
-                                      aria-hidden="true"
-                                    />
-                                    Shared (active)
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+                    <div className="mb-2 flex items-center gap-2">
+                      <ShieldCheck
+                        className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Revocable Personal-Share Consents
+                      </h2>
+                    </div>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Personal Study Buddy notes, bookmarks, private study plans, and
+                      self-practice attempts stay isolated by default. Grant or revoke
+                      summary visibility for{' '}
+                      <span className="font-semibold text-[var(--color-text)]">
+                        {activeInstitution.name}
+                      </span>{' '}
+                      at any time.
+                    </p>
+
+                    <ul className="mt-4 space-y-3">
+                      {PERSONAL_SHARE_CONSENT_SCOPE_DEFINITIONS.map((def) => {
+                        const record = consents.find(
+                          (item) =>
+                            item.institutionId === activeInstitution.id &&
+                            item.scope === def.scope,
+                        );
+                        const isActive = record?.status === 'active';
+                        return (
+                          <li
+                            key={def.scope}
+                            className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-semibold text-[var(--color-text)]">
+                                    {def.label}
                                   </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
-                                    <Lock className="h-3 w-3" aria-hidden="true" />
-                                    {record?.status === 'revoked'
-                                      ? 'Private (revoked)'
-                                      : 'Private (not shared)'}
-                                  </span>
-                                )}
+                                  {isActive ? (
+                                    <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-success-ink)]">
+                                      <CheckCircle2
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Shared (active)</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
+                                      <Lock className="h-3 w-3" aria-hidden="true" />
+                                      <span>
+                                        {record?.status === 'revoked'
+                                          ? 'Private (revoked)'
+                                          : 'Private (not shared)'}
+                                      </span>
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-[var(--color-text-muted)]">
+                                  {def.description}
+                                </p>
                               </div>
-                              <p className="text-xs text-[var(--color-text-muted)]">
-                                {def.description}
-                              </p>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={isActive ? 'secondary' : 'primary'}
+                                isLoading={updatingConsentScope === def.scope}
+                                onClick={() =>
+                                  void handleConsentToggle(def.scope, isActive)
+                                }
+                              >
+                                {isActive ? 'Revoke Consent' : 'Grant Consent'}
+                              </Button>
                             </div>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={isActive ? 'secondary' : 'primary'}
-                              isLoading={updatingConsentScope === def.scope}
-                              onClick={() =>
-                                void handleConsentToggle(def.scope, isActive)
-                              }
-                            >
-                              {isActive ? 'Revoke Consent' : 'Grant Consent'}
-                            </Button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
 
-                <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                  <div className="mb-2 flex items-center gap-2">
-                    <ShieldAlert
-                      className="h-5 w-5 text-[var(--color-warning-ink)]"
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                      Non-Destructive Institution Exit
-                    </h2>
-                  </div>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    Leaving <span className="font-semibold">{activeInstitution.name}</span>{' '}
-                    revokes your tenant membership visibility only. Your universal
-                    Study Buddy account, personal study plans, goals, notes,
-                    bookmarks, and personal exam attempts remain completely intact.
-                  </p>
-                  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                    Note: If you are the last active <span className="font-mono">institution_admin</span>,
-                    transfer admin responsibilities to another active member before leaving.
-                  </p>
+                  <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+                    <div className="mb-2 flex items-center gap-2">
+                      <ShieldAlert
+                        className="h-5 w-5 text-[var(--color-warning-ink)]"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                        Non-Destructive Institution Exit
+                      </h2>
+                    </div>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Leaving <span className="font-semibold">{activeInstitution.name}</span>{' '}
+                      revokes your tenant membership visibility only. Your universal
+                      Study Buddy account, personal study plans, goals, notes,
+                      bookmarks, and personal exam attempts remain completely intact.
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+                      Note: If you are the last active <span className="font-mono">institution_admin</span>,
+                      transfer admin responsibilities to another active member before leaving.
+                    </p>
 
-                  <div className="mt-4 space-y-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-                    <Checkbox
-                      label="I understand leaving revokes tenant access while keeping my personal Study Buddy account and personal records untouched."
-                      checked={confirmLeaveChecked}
-                      onChange={(event) =>
-                        setConfirmLeaveChecked(event.target.checked)
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="danger"
-                      disabled={!confirmLeaveChecked}
-                      isLoading={leavingInstitution}
-                      onClick={() => void handleLeaveInstitution()}
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      Leave Institution
-                    </Button>
-                  </div>
-                </section>
+                    <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                      <Button
+                        type="button"
+                        variant="danger"
+                        onClick={() => {
+                          setConfirmLeaveChecked(false);
+                          setLeaveModalOpen(true);
+                        }}
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        <span>Leave Institution</span>
+                      </Button>
+                    </div>
+                  </section>
+                </div>
               </div>
             ),
           },
         ]}
       />
+
+      {/* Drawer: New Institution */}
+      <ActionDrawerForm
+        open={createInstDrawerOpen}
+        onClose={() => setCreateInstDrawerOpen(false)}
+        title="New Institution"
+        description="Creating a workspace grants you the founding institution_admin role for that tenant only."
+        submitLabel="Create Institution Workspace"
+        isSubmitting={creatingInst}
+        onSubmit={(event) => void handleCreateInstitution(event)}
+      >
+        <Input
+          label="Institution Name"
+          required
+          placeholder="e.g. Horizon Academy"
+          value={instName}
+          onChange={(event) => setInstName(event.target.value)}
+        />
+        <Input
+          label="URL Slug"
+          required
+          placeholder="e.g. horizon-academy"
+          hint="3-64 lowercase alphanumeric characters (hyphens/underscores allowed internally)."
+          value={instSlug}
+          onChange={(event) => setInstSlug(event.target.value)}
+        />
+        <Textarea
+          label="Workspace Description"
+          placeholder="Describe cohorts, academic focus, or institutional guidelines."
+          rows={3}
+          value={instDescription}
+          onChange={(event) => setInstDescription(event.target.value)}
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Add / Manage Member */}
+      <ActionDrawerForm
+        open={addMemberDrawerOpen}
+        onClose={() => setAddMemberDrawerOpen(false)}
+        title="Add Member"
+        description={
+          activeInstitution
+            ? `Administer roles and membership status in ${activeInstitution.name}.`
+            : 'Select an institution first.'
+        }
+        submitLabel="Save Membership"
+        isSubmitting={savingMembership}
+        submitDisabled={!activeInstitution || !isAdmin || targetRoles.length === 0}
+        onSubmit={(event) => void handleManageMembership(event)}
+      >
+        <Input
+          label="Target Universal Account ID"
+          required
+          placeholder="e.g. teacher-user-1"
+          value={targetUserId}
+          onChange={(event) => setTargetUserId(event.target.value)}
+        />
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-[var(--color-text)]">
+            Assigned Institution Roles
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ALL_INSTITUTION_ROLES.map((role) => (
+              <Checkbox
+                key={role}
+                label={formatInstitutionRoleLabel(role)}
+                checked={targetRoles.includes(role)}
+                onChange={() => toggleTargetRole(role)}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <Select
+          label="Membership Status"
+          value={targetStatus}
+          options={MEMBERSHIP_STATUS_OPTIONS}
+          onChange={(event) =>
+            setTargetStatus(
+              event.target.value as InstitutionMembershipStatusClient,
+            )
+          }
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Create Cohort */}
+      <ActionDrawerForm
+        open={createCohortDrawerOpen}
+        onClose={() => setCreateCohortDrawerOpen(false)}
+        title="Create Cohort"
+        description="Group classes, courses, batches, or study groups for selective assignments and notices."
+        submitLabel="Create Cohort"
+        isSubmitting={creatingCohort}
+        submitDisabled={!activeInstitution || !isStaff}
+        onSubmit={(event) => void handleCreateCohort(event)}
+      >
+        <Select
+          label="Structure Kind"
+          value={cohortKind}
+          options={COHORT_KIND_OPTIONS}
+          onChange={(event) =>
+            setCohortKind(event.target.value as CohortStructureKindClient)
+          }
+        />
+        <Input
+          label="Cohort Name"
+          required
+          placeholder="e.g. Physics Grade 12 - Section A"
+          value={cohortName}
+          onChange={(event) => setCohortName(event.target.value)}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Cohort Code"
+            required
+            placeholder="e.g. PHY-12A"
+            value={cohortCode}
+            onChange={(event) => setCohortCode(event.target.value)}
+          />
+          <Input
+            label="Academic Term"
+            required
+            placeholder="e.g. 2026-2027"
+            value={cohortTerm}
+            onChange={(event) => setCohortTerm(event.target.value)}
+          />
+        </div>
+        <Textarea
+          label="Description"
+          rows={2}
+          value={cohortDescription}
+          onChange={(event) => setCohortDescription(event.target.value)}
+        />
+        <Input
+          label="Teacher User IDs (comma-separated)"
+          placeholder="e.g. teacher-1"
+          value={cohortTeachersCsv}
+          onChange={(event) => setCohortTeachersCsv(event.target.value)}
+        />
+        <Input
+          label="Student User IDs (comma-separated)"
+          placeholder="e.g. student-1, student-2"
+          value={cohortStudentsCsv}
+          onChange={(event) => setCohortStudentsCsv(event.target.value)}
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Update Cohort Roster */}
+      <ActionDrawerForm
+        open={updateRosterDrawerOpen}
+        onClose={() => setUpdateRosterDrawerOpen(false)}
+        title="Update Cohort Roster"
+        description="Assign teachers, students, or archive status for an existing cohort."
+        submitLabel="Save Cohort Roster"
+        isSubmitting={updatingRoster}
+        submitDisabled={!activeInstitution || !isStaff || cohorts.length === 0}
+        onSubmit={(event) => void handleUpdateCohortRoster(event)}
+      >
+        <Select
+          label="Target Cohort"
+          value={rosterCohortId}
+          options={cohortOptions}
+          onChange={(event) => {
+            const id = event.target.value;
+            setRosterCohortId(id);
+            const found = cohorts.find((c) => c.id === id);
+            if (found) {
+              setRosterTeachersCsv(found.teacherUserIds.join(', '));
+              setRosterStudentsCsv(found.studentUserIds.join(', '));
+              setRosterStatus(found.status);
+            }
+          }}
+        />
+        <Input
+          label="Teacher User IDs (comma-separated)"
+          value={rosterTeachersCsv}
+          onChange={(event) => setRosterTeachersCsv(event.target.value)}
+        />
+        <Input
+          label="Student User IDs (comma-separated)"
+          value={rosterStudentsCsv}
+          onChange={(event) => setRosterStudentsCsv(event.target.value)}
+        />
+        <Select
+          label="Cohort Status"
+          value={rosterStatus}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'archived', label: 'Archived' },
+          ]}
+          onChange={(event) =>
+            setRosterStatus(event.target.value as 'active' | 'archived')
+          }
+        />
+      </ActionDrawerForm>
+
+      {/* Drawer: Publish Selective Notice */}
+      <ActionDrawerForm
+        open={publishNoticeDrawerOpen}
+        onClose={() => setPublishNoticeDrawerOpen(false)}
+        title="Publish Notice"
+        description="Deliver announcements or references exclusively to targeted cohorts or learners."
+        submitLabel="Publish Selective Notice"
+        isSubmitting={publishingNotice}
+        submitDisabled={!activeInstitution || !isStaff}
+        onSubmit={(event) => void handlePublishSelectiveNotice(event)}
+      >
+        <Input
+          label="Notice Title"
+          required
+          placeholder="e.g. Lab Safety Briefing"
+          value={noticeTitle}
+          onChange={(event) => setNoticeTitle(event.target.value)}
+        />
+        <Textarea
+          label="Notice Details"
+          rows={2}
+          value={noticeBody}
+          onChange={(event) => setNoticeBody(event.target.value)}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label="Resource Kind"
+            value={noticeKind}
+            options={DISTRIBUTION_KIND_OPTIONS}
+            onChange={(event) =>
+              setNoticeKind(
+                event.target.value as
+                  | 'notice'
+                  | 'syllabus_ref'
+                  | 'resource_ref'
+                  | 'schedule_notice',
+              )
+            }
+          />
+          <Select
+            label="Targeting Scope"
+            value={noticeScope}
+            options={[
+              { value: 'cohort', label: 'Selected Cohorts' },
+              {
+                value: 'selected_learners',
+                label: 'Selected Learners',
+              },
+            ]}
+            onChange={(event) =>
+              setNoticeScope(
+                event.target.value as 'cohort' | 'selected_learners',
+              )
+            }
+          />
+        </div>
+        {noticeScope === 'cohort' ? (
+          <Input
+            label="Target Cohort IDs (comma-separated)"
+            required
+            placeholder="e.g. cohort_abc123"
+            value={noticeCohortIdsCsv}
+            onChange={(event) => setNoticeCohortIdsCsv(event.target.value)}
+          />
+        ) : (
+          <Input
+            label="Target Learner User IDs (comma-separated)"
+            required
+            placeholder="e.g. student-1"
+            value={noticeLearnersCsv}
+            onChange={(event) => setNoticeLearnersCsv(event.target.value)}
+          />
+        )}
+      </ActionDrawerForm>
+
+      {/* Confirmation Modal: Leave Institution */}
+      <Modal
+        open={leaveModalOpen}
+        onClose={() => {
+          if (!leavingInstitution) {
+            setLeaveModalOpen(false);
+          }
+        }}
+        title="Confirm Leave Institution"
+        description="Leaving revokes your institutional membership visibility while preserving your universal Study Buddy account and all personal study plans, notes, and attempts."
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={leavingInstitution}
+              onClick={() => setLeaveModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={!confirmLeaveChecked}
+              isLoading={leavingInstitution}
+              onClick={() => void handleLeaveInstitution()}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Confirm Leave Institution</span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {activeInstitution ? (
+            <p className="text-sm text-[var(--color-text-muted)]">
+              Target workspace:{' '}
+              <strong className="text-[var(--color-text)]">
+                {activeInstitution.name}
+              </strong>
+              .
+            </p>
+          ) : null}
+          <Checkbox
+            label="I understand leaving revokes tenant access while keeping my personal Study Buddy account and personal records untouched."
+            checked={confirmLeaveChecked}
+            onChange={(event) => setConfirmLeaveChecked(event.target.checked)}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }
