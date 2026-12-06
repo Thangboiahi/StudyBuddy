@@ -2,7 +2,19 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE & Phase 21 `P21-01` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `32` Vitest test files / `382/382` tests including `tests/unit/public-landing-overhaul.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `33` Vitest test files / `387/387` tests including `tests/unit/public-commercial-pages.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA across all 6 commercial public routes all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P21-02` Dedicated Commercial Public Pages, Compact `DemoModeBar` & Phase 21 Exit Audit Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `DemoModeBar.tsx`, `PublicHeader.tsx`, `PublicFooter.tsx`, `FeaturesExplorer.tsx`, `PricingFaqAccordion.tsx`, `InteractiveProductTour.tsx`, all 5 new `(public)` pages, and `tests/unit/public-commercial-pages.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `33` test files, `387/387` tests passed (`tests/unit/public-commercial-pages.test.ts` `5/5` covering `/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour` SSR in Demo Mode enabled & disabled states, `PublicHeader` active `aria-current="page"` without QA links, `/pricing` zero fabricated prices + zero-credit separation, and zero `#hex` / zero `@/server/`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages including `/`, `/features`, `/for-creators`, `/for-institutions`, `/pricing`, `/tour`) with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900` and `390x844` | PASS | Verified `DemoModeBar` `48.8px` single-row height on desktop & mobile, unclipped `Switch Role (8)` / `Roles (8)` popover after `< sm` viewport-inset fix (`x = 12px, width = 351.2px`), all 6 routes (`/`, `/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`) in Light & Dark modes, `/pricing` FAQ toggle, `/tour` 5-step stepper, mobile `Drawer`, `/for-creators` -> `/creator` (`Devika Nair`), `0` console/HTTP `>= 400` errors, and `0px` horizontal overflow ([`PHASE_21_BROWSER_QA.md`](PHASE_21_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P21-01` Commercial Public Header/Footer Refactor & Flagship Homepage Redesign Log (2026-12-06)
 

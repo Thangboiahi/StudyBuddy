@@ -2,21 +2,25 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import { DemoLaunchButton } from '@/components/demo/DemoLaunchButton';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { Drawer } from '@/components/ui/Drawer';
+import { cn } from '@/lib/cn';
 import { isPublicDemoModeEnabled } from '@/lib/env/public';
 
 const PRIMARY_NAV_LINKS = [
-  { href: '/#capabilities', label: 'Features' },
-  { href: '/#roles', label: 'For Roles' },
-  { href: '/#workflow', label: 'How It Works' },
-  { href: '/#ownership', label: 'Trust & Privacy' },
+  { href: '/features', label: 'Features' },
+  { href: '/for-institutions', label: 'Institutions' },
+  { href: '/for-creators', label: 'Creators' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/tour', label: 'Tour' },
 ] as const;
 
 export function PublicHeader() {
+  const pathname = usePathname() ?? '/';
   const { resolvedMode, mounted, setMode } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -25,6 +29,10 @@ export function PublicHeader() {
 
   function handleToggleTheme() {
     setMode(isDark ? 'light' : 'dark');
+  }
+
+  function isRouteActive(href: string): boolean {
+    return pathname === href || pathname.startsWith(`${href}/`);
   }
 
   return (
@@ -42,15 +50,24 @@ export function PublicHeader() {
             aria-label="Primary navigation"
             className="hidden items-center gap-1 lg:flex"
           >
-            {PRIMARY_NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {PRIMARY_NAV_LINKS.map((item) => {
+              const active = isRouteActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-3 py-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
+                    active
+                      ? 'bg-[var(--color-brand-primary-subtle)] font-semibold text-[var(--color-brand-primary-ink)]'
+                      : 'font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -71,6 +88,7 @@ export function PublicHeader() {
 
             <Link
               href="/auth/sign-in"
+              aria-current={isRouteActive('/auth/sign-in') ? 'page' : undefined}
               className="hidden min-h-11 shrink-0 items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-sm font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] sm:inline-flex motion-reduce:transition-none"
             >
               Sign in
@@ -119,16 +137,25 @@ export function PublicHeader() {
           aria-label="Mobile navigation"
           className="flex flex-col gap-1"
         >
-          {PRIMARY_NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-11 items-center rounded-[var(--radius-md)] px-3 py-2.5 text-base font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {PRIMARY_NAV_LINKS.map((item) => {
+            const active = isRouteActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  'flex min-h-11 items-center rounded-[var(--radius-md)] px-3 py-2.5 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
+                  active
+                    ? 'bg-[var(--color-brand-primary-subtle)] font-semibold text-[var(--color-brand-primary-ink)]'
+                    : 'font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]',
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
 
           <div className="my-3 border-t border-[var(--color-divider)]" />
 

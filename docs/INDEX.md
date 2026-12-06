@@ -120,6 +120,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 20 real-browser multi-role sandbox baseline: [`progress/PHASE_20_BROWSER_BASELINE.md`](progress/PHASE_20_BROWSER_BASELINE.md)
 - Phase 20 interactive demo & local emulator acceptance audit: [`progress/PHASE_20_ACCEPTANCE_AUDIT.md`](progress/PHASE_20_ACCEPTANCE_AUDIT.md)
 - Phase 21 real-browser commercial public experience QA: [`progress/PHASE_21_BROWSER_QA.md`](progress/PHASE_21_BROWSER_QA.md)
+- Phase 21 commercial public experience acceptance audit: [`progress/PHASE_21_ACCEPTANCE_AUDIT.md`](progress/PHASE_21_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

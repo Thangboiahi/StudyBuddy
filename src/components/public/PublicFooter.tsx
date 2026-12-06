@@ -2,16 +2,17 @@ import Link from 'next/link';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 
 const PLATFORM_LINKS = [
-  { href: '/#capabilities', label: 'Capabilities' },
-  { href: '/#roles', label: 'Interactive Demo' },
+  { href: '/features', label: 'Features' },
+  { href: '/tour', label: 'Interactive Tour' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/auth/sign-in', label: 'Sign In' },
   { href: '/app', label: 'Learner Workspace' },
 ] as const;
 
 const AUDIENCE_LINKS = [
   { href: '/#roles', label: 'Independent Learners' },
-  { href: '/#roles', label: 'Institutions & Teachers' },
-  { href: '/#roles', label: 'Edu-Creators' },
+  { href: '/for-institutions', label: 'Institutions & Teachers' },
+  { href: '/for-creators', label: 'Edu-Creators' },
   { href: '/app/developers', label: 'Developers' },
 ] as const;
 
@@ -76,7 +77,7 @@ export function PublicFooter() {
 
           <div className="lg:col-span-2">
             <h2 className="text-sm font-semibold text-[var(--color-text)]">
-              Design &amp; QA
+              Design &amp; Developer Tools
             </h2>
             <ul className="mt-3 space-y-1.5">
               {DESIGN_QA_LINKS.map((item) => (
