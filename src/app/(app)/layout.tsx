@@ -29,6 +29,9 @@ export default async function LearnerWorkspaceLayout({
       roles={access.session.roles}
       memberships={access.session.memberships}
       workspaceMode="learner"
+      userDisplayName={
+        access.session.displayName ?? access.session.email ?? access.session.userId
+      }
     >
       {children}
     </WorkspaceSessionNavProvider>
