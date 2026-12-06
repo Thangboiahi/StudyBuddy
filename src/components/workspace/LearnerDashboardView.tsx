@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -8,24 +8,32 @@ import {
   CalendarClock,
   CheckCircle2,
   Circle,
-  Compass,
+  Lock,
   Plus,
   RefreshCw,
   ShieldCheck,
   Target,
-  UserCog,
+  Trash2,
 } from 'lucide-react';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { StateSurface } from '@/components/feedback/StateSurface';
+import { WorkspaceIcon, type WorkspaceIconId } from '@/components/layout/WorkspaceIcons';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
   Collapsible,
   Input,
-  Tabs,
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
+  Select,
+  Textarea,
   useToast,
-  type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
@@ -75,6 +83,31 @@ export interface PersonalActivityEntryView {
   readonly category: 'plan' | 'practice' | 'account';
 }
 
+export interface PersonalNoteSummaryView {
+  readonly id: string;
+  readonly schemaVersion: 1;
+  readonly workspaceScope: 'personal';
+  readonly ownerUserId: string;
+  readonly title: string;
+  readonly topicTag: string;
+  readonly body: string;
+  readonly updatedAt: string;
+}
+
+export type PersonalBookmarkKindView = 'note' | 'topic' | 'question' | 'guide';
+
+export interface PersonalBookmarkSummaryView {
+  readonly id: string;
+  readonly schemaVersion: 1;
+  readonly workspaceScope: 'personal';
+  readonly ownerUserId: string;
+  readonly title: string;
+  readonly topicTag: string;
+  readonly resourceKind: PersonalBookmarkKindView;
+  readonly note?: string;
+  readonly createdAt: string;
+}
+
 export interface LearnerDashboardDataView {
   readonly profileDisplayName: string;
   readonly roles: readonly string[];
@@ -102,6 +135,8 @@ export interface LearnerAccountContextMeta {
 
 export interface LearnerDashboardViewProps {
   readonly initialDashboard: LearnerDashboardDataView | null;
+  readonly initialNotes?: readonly PersonalNoteSummaryView[];
+  readonly initialBookmarks?: readonly PersonalBookmarkSummaryView[];
   readonly accountMeta: LearnerAccountContextMeta;
   readonly persistenceConfigured?: boolean;
   readonly initialError?: string | null;
@@ -113,6 +148,9 @@ interface ApiErrorPayload {
     readonly message?: string;
   };
 }
+
+type FeedFilterMode = 'all' | 'notes' | 'bookmarks';
+type QuickCaptureMode = 'note' | 'bookmark';
 
 const DEADLINE_KIND_LABELS: Record<PersonalDeadlineItemView['kind'], string> = {
   goal_checkpoint: 'Goal Checkpoint',
@@ -129,6 +167,56 @@ const ACTIVITY_CATEGORY_LABELS: Record<
   account: 'Account',
 };
 
+const CORE_NEXT_ACTIONS: readonly {
+  readonly href: string;
+  readonly title: string;
+  readonly description: string;
+  readonly iconId: WorkspaceIconId;
+  readonly badge?: string;
+}[] = [
+  {
+    href: '/app/planner',
+    title: 'Study Planner',
+    description: 'Manage your daily agenda, Error Notebook, and calendar sync.',
+    iconId: 'calendar',
+  },
+  {
+    href: '/app/progress',
+    title: 'Progress & Mastery',
+    description: 'Compare schedule coverage against measured test mastery.',
+    iconId: 'chart',
+  },
+  {
+    href: '/app/prompt-studio',
+    title: 'Prompt Studio',
+    description: 'Draft structured prompts for external AI without spending credits.',
+    iconId: 'sparkles',
+    badge: '0 Credits',
+  },
+  {
+    href: '/app/exams',
+    title: 'Timed Practice & Exams',
+    description: 'Run practice drills or timed mocks with server-authoritative timing.',
+    iconId: 'timer',
+  },
+];
+
+const WORKSPACE_SHORTCUT_TILES: readonly {
+  readonly href: string;
+  readonly label: string;
+  readonly caption: string;
+  readonly iconId: WorkspaceIconId;
+}[] = [
+  { href: '/app/goals', label: 'Personal Goals', caption: 'Targets & milestones', iconId: 'target' },
+  { href: '/app/syllabus', label: 'Syllabus Explorer', caption: 'Curriculum tree', iconId: 'book' },
+  { href: '/app/resources', label: 'Resource Library', caption: 'Mapped materials', iconId: 'library' },
+  { href: '/app/imports', label: 'JSON Import Centre', caption: 'Validate drafts', iconId: 'upload' },
+  { href: '/app/bookmarks', label: 'Saved Bookmarks', caption: 'Quick references', iconId: 'bookmark' },
+  { href: '/app/history', label: 'Practice History', caption: 'Session log', iconId: 'history' },
+  { href: '/app/notes', label: 'Personal Notes', caption: 'Private reflections', iconId: 'notes' },
+  { href: '/app/account', label: 'Account & Preferences', caption: 'Roles & privacy', iconId: 'user' },
+];
+
 function formatShortTimestamp(isoString: string): string {
   const timestamp = Date.parse(isoString);
   if (Number.isNaN(timestamp)) {
@@ -144,6 +232,8 @@ function formatShortTimestamp(isoString: string): string {
 
 export function LearnerDashboardView({
   initialDashboard,
+  initialNotes = [],
+  initialBookmarks = [],
   accountMeta,
   persistenceConfigured = true,
   initialError = null,
@@ -153,11 +243,19 @@ export function LearnerDashboardView({
   const [dashboard, setDashboard] = useState<LearnerDashboardDataView | null>(
     initialDashboard,
   );
-  const [activeTab, setActiveTab] = useState<string>('all');
+  const [notes, setNotes] = useState<readonly PersonalNoteSummaryView[]>(initialNotes);
+  const [bookmarks, setBookmarks] =
+    useState<readonly PersonalBookmarkSummaryView[]>(initialBookmarks);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [isOffline, setIsOffline] = useState(false);
 
+  // Progressive disclosure drawers
+  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState(false);
+  const [isCaptureDrawerOpen, setIsCaptureDrawerOpen] = useState(false);
+  const [captureMode, setCaptureMode] = useState<QuickCaptureMode>('note');
+
+  // Add Goal form state
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goalTitleError, setGoalTitleError] = useState<string | undefined>(
@@ -168,6 +266,20 @@ export function LearnerDashboardView({
   );
   const [isCreatingGoal, setIsCreatingGoal] = useState(false);
   const [togglingItemId, setTogglingItemId] = useState<string | null>(null);
+
+  // Quick Note / Bookmark form state
+  const [captureTitle, setCaptureTitle] = useState('');
+  const [captureTopicTag, setCaptureTopicTag] = useState('');
+  const [captureBody, setCaptureBody] = useState('');
+  const [captureBookmarkKind, setCaptureBookmarkKind] =
+    useState<PersonalBookmarkKindView>('topic');
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const [isSavingCapture, setIsSavingCapture] = useState(false);
+
+  // Notes & Bookmarks feed state
+  const [feedFilter, setFeedFilter] = useState<FeedFilterMode>('all');
+  const [feedQuery, setFeedQuery] = useState('');
+  const [deletingFeedId, setDeletingFeedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -188,6 +300,56 @@ export function LearnerDashboardView({
     };
   }, []);
 
+  const filteredFeedItems = useMemo(() => {
+    const query = feedQuery.trim().toLowerCase();
+    const combined: Array<{
+      readonly kind: 'note' | 'bookmark';
+      readonly id: string;
+      readonly title: string;
+      readonly topicTag: string;
+      readonly preview: string;
+      readonly meta: string;
+      readonly sortDate: string;
+    }> = [];
+
+    if (feedFilter === 'all' || feedFilter === 'notes') {
+      for (const note of notes) {
+        combined.push({
+          kind: 'note',
+          id: note.id,
+          title: note.title,
+          topicTag: note.topicTag,
+          preview: note.body,
+          meta: formatShortTimestamp(note.updatedAt),
+          sortDate: note.updatedAt,
+        });
+      }
+    }
+
+    if (feedFilter === 'all' || feedFilter === 'bookmarks') {
+      for (const bm of bookmarks) {
+        combined.push({
+          kind: 'bookmark',
+          id: bm.id,
+          title: bm.title,
+          topicTag: bm.topicTag,
+          preview: bm.note ?? `Saved ${bm.resourceKind} reference`,
+          meta: bm.resourceKind,
+          sortDate: bm.createdAt,
+        });
+      }
+    }
+
+    const sorted = combined.sort((a, b) => b.sortDate.localeCompare(a.sortDate));
+    if (!query) {
+      return sorted;
+    }
+
+    return sorted.filter((item) =>
+      `${item.title} ${item.topicTag} ${item.preview}`.toLowerCase().includes(query),
+    );
+  }, [notes, bookmarks, feedFilter, feedQuery]);
+
   async function handleRefreshDashboard() {
     if (isRefreshing) {
       return;
@@ -207,19 +369,29 @@ export function LearnerDashboardView({
     setIsRefreshing(true);
     setLoadError(null);
     try {
-      const response = await fetch('/api/workspace/learner/dashboard', {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
-        cache: 'no-store',
-      });
+      const [dashRes, notesRes, bookmarksRes] = await Promise.all([
+        fetch('/api/workspace/learner/dashboard', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        }),
+        fetch('/api/workspace/learner/notes', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        }),
+        fetch('/api/workspace/learner/bookmarks', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        }),
+      ]);
 
-      const payload = (await response.json().catch(() => ({}))) as {
+      const payload = (await dashRes.json().catch(() => ({}))) as {
         dashboard?: LearnerDashboardDataView;
       } & ApiErrorPayload;
 
-      if (!response.ok || !payload.dashboard) {
+      if (!dashRes.ok || !payload.dashboard) {
         throw new Error(
           payload.error?.message ??
             'Unable to refresh your personal learner workspace.',
@@ -227,6 +399,22 @@ export function LearnerDashboardView({
       }
 
       setDashboard(payload.dashboard);
+      if (notesRes.ok) {
+        const notesPayload = (await notesRes.json().catch(() => ({}))) as {
+          notes?: PersonalNoteSummaryView[];
+        };
+        if (notesPayload.notes) {
+          setNotes(notesPayload.notes);
+        }
+      }
+      if (bookmarksRes.ok) {
+        const bookmarksPayload = (await bookmarksRes.json().catch(() => ({}))) as {
+          bookmarks?: PersonalBookmarkSummaryView[];
+        };
+        if (bookmarksPayload.bookmarks) {
+          setBookmarks(bookmarksPayload.bookmarks);
+        }
+      }
       setIsOffline(false);
     } catch (error) {
       const message =
@@ -413,6 +601,7 @@ export function LearnerDashboardView({
 
       setGoalTitle('');
       setGoalTarget('');
+      setIsGoalDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Personal goal saved',
@@ -433,9 +622,144 @@ export function LearnerDashboardView({
     }
   }
 
+  function openQuickCapture(mode: QuickCaptureMode) {
+    setCaptureMode(mode);
+    setCaptureError(null);
+    setCaptureTitle('');
+    setCaptureTopicTag('');
+    setCaptureBody('');
+    setCaptureBookmarkKind('topic');
+    setIsCaptureDrawerOpen(true);
+  }
+
+  async function handleSaveQuickCapture(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSavingCapture) {
+      return;
+    }
+
+    const title = captureTitle.trim();
+    const topicTag = captureTopicTag.trim();
+    const body = captureBody.trim();
+
+    if (!title || !topicTag) {
+      setCaptureError('Title and topic tag are required.');
+      return;
+    }
+    if (captureMode === 'note' && !body) {
+      setCaptureError('Write a brief study note before saving.');
+      return;
+    }
+
+    setCaptureError(null);
+    setIsSavingCapture(true);
+    try {
+      if (captureMode === 'note') {
+        const response = await fetch('/api/workspace/learner/notes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          },
+          body: JSON.stringify({ title, topicTag, body }),
+        });
+        const payload = (await response.json().catch(() => ({}))) as {
+          note?: PersonalNoteSummaryView;
+        } & ApiErrorPayload;
+        if (!response.ok || !payload.note) {
+          throw new Error(
+            payload.error?.message ?? 'Unable to save personal note.',
+          );
+        }
+        setNotes((prev) => [payload.note!, ...prev]);
+        pushToast({
+          variant: 'success',
+          title: 'Personal note saved',
+          description: `"${payload.note.title}" saved privately to your account.`,
+        });
+      } else {
+        const response = await fetch('/api/workspace/learner/bookmarks', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          },
+          body: JSON.stringify({
+            title,
+            topicTag,
+            resourceKind: captureBookmarkKind,
+            ...(body ? { note: body } : {}),
+          }),
+        });
+        const payload = (await response.json().catch(() => ({}))) as {
+          bookmark?: PersonalBookmarkSummaryView;
+        } & ApiErrorPayload;
+        if (!response.ok || !payload.bookmark) {
+          throw new Error(
+            payload.error?.message ?? 'Unable to save personal bookmark.',
+          );
+        }
+        setBookmarks((prev) => [payload.bookmark!, ...prev]);
+        pushToast({
+          variant: 'success',
+          title: 'Personal bookmark saved',
+          description: `"${payload.bookmark.title}" added to your private feed.`,
+        });
+      }
+      setIsCaptureDrawerOpen(false);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to save item.';
+      setCaptureError(message);
+    } finally {
+      setIsSavingCapture(false);
+    }
+  }
+
+  async function handleDeleteFeedItem(kind: 'note' | 'bookmark', id: string) {
+    if (deletingFeedId) {
+      return;
+    }
+    setDeletingFeedId(id);
+    try {
+      const endpoint =
+        kind === 'note'
+          ? `/api/workspace/learner/notes?noteId=${encodeURIComponent(id)}`
+          : `/api/workspace/learner/bookmarks?bookmarkId=${encodeURIComponent(id)}`;
+      const response = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: {
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        },
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+        throw new Error(payload.error?.message ?? 'Unable to delete item.');
+      }
+      if (kind === 'note') {
+        setNotes((prev) => prev.filter((item) => item.id !== id));
+      } else {
+        setBookmarks((prev) => prev.filter((item) => item.id !== id));
+      }
+      pushToast({
+        variant: 'info',
+        title: kind === 'note' ? 'Note removed' : 'Bookmark removed',
+      });
+    } catch (error) {
+      pushToast({
+        variant: 'danger',
+        title: 'Delete failed',
+        description:
+          error instanceof Error ? error.message : 'Could not delete item.',
+      });
+    } finally {
+      setDeletingFeedId(null);
+    }
+  }
+
   if (!persistenceConfigured || (!dashboard && !isRefreshing)) {
     return (
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <StateSurface
           variant={loadError ? 'error' : 'empty'}
           badgeLabel={
@@ -462,7 +786,7 @@ export function LearnerDashboardView({
 
   if (isRefreshing && !dashboard) {
     return (
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <SkeletonCard />
         <div className="grid gap-6 lg:grid-cols-2">
           <SkeletonList rows={3} />
@@ -480,6 +804,13 @@ export function LearnerDashboardView({
     (sum, item) => sum + item.estimatedMinutes,
     0,
   );
+  const avgGoalProgress =
+    activeDashboard.goals.length > 0
+      ? Math.round(
+          activeDashboard.goals.reduce((sum, g) => sum + g.progressPercent, 0) /
+            activeDashboard.goals.length,
+        )
+      : 0;
   const hasAnyPersonalItems =
     activeDashboard.goals.length > 0 || activeDashboard.todayFocus.length > 0;
   const displayRoles =
@@ -487,306 +818,8 @@ export function LearnerDashboardView({
       ? activeDashboard.roles
       : ['independent_learner'];
 
-  const focusSection = (
-    <section
-      aria-labelledby="todays-focus-heading"
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2
-            id="todays-focus-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Today&apos;s Learning Focus
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)] tabular-nums">
-            {completedFocusCount} of {activeDashboard.todayFocus.length} completed
-            {' · '}
-            {totalFocusMinutes} min planned
-          </p>
-        </div>
-      </div>
-
-      {activeDashboard.todayFocus.length === 0 ? (
-        <div className="mt-4">
-          <StateSurface
-            compact
-            variant="empty"
-            badgeLabel="No focus blocks"
-            title="No focus items scheduled for today"
-            description="Add a personal goal below or return after configuring your learning schedule."
-          />
-        </div>
-      ) : (
-        <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-          {activeDashboard.todayFocus.map((item) => {
-            const isToggling = togglingItemId === item.id;
-            return (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p
-                    className={cn(
-                      'text-sm font-medium',
-                      item.completed
-                        ? 'text-[var(--color-text-muted)] line-through'
-                        : 'text-[var(--color-text)]',
-                    )}
-                  >
-                    {item.title}
-                  </p>
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-muted)] tabular-nums">
-                    <span>{item.topicTag}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{item.scheduledWindow}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{item.estimatedMinutes} min</span>
-                  </p>
-                </div>
-
-                <Button
-                  size="sm"
-                  variant={item.completed ? 'secondary' : 'primary'}
-                  aria-pressed={item.completed}
-                  isLoading={isToggling}
-                  loadingLabel="Saving..."
-                  onClick={() => void handleToggleFocusItem(item.id)}
-                >
-                  {item.completed ? (
-                    <>
-                      <CheckCircle2
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>Done</span>
-                    </>
-                  ) : (
-                    <>
-                      <Circle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Mark done</span>
-                    </>
-                  )}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-
-  const goalsAndDeadlinesSection = (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section
-        aria-labelledby="personal-goals-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Target
-              className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-              aria-hidden="true"
-            />
-            <h2
-              id="personal-goals-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Active Personal Goals
-            </h2>
-          </div>
-          <span className="text-xs font-medium text-[var(--color-text-muted)] tabular-nums">
-            {activeDashboard.goals.length} total
-          </span>
-        </div>
-
-        {activeDashboard.goals.length === 0 ? (
-          <div className="mt-4">
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="No goals yet"
-              title="Create your first personal learning goal"
-              description="Personal goals stay private to your Universal Account and work independently of any institution."
-            />
-          </div>
-        ) : (
-          <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-            {activeDashboard.goals.map((goal) => (
-              <li key={goal.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[var(--color-text)]">
-                      {goal.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                      {goal.targetLabel} · {goal.status}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[var(--color-text)] tabular-nums">
-                    {goal.progressPercent}%
-                  </span>
-                </div>
-                <div
-                  aria-label={`${goal.title} progress ${goal.progressPercent}%`}
-                  role="progressbar"
-                  aria-valuenow={goal.progressPercent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]"
-                >
-                  <div
-                    className="h-full rounded-full bg-[var(--color-brand-primary)] transition-[width] duration-150"
-                    style={{ width: `${goal.progressPercent}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section
-        aria-labelledby="upcoming-deadlines-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <CalendarClock
-              className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
-              aria-hidden="true"
-            />
-            <h2
-              id="upcoming-deadlines-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Upcoming Deadlines &amp; Checkpoints
-            </h2>
-          </div>
-          <span className="text-xs font-medium text-[var(--color-text-muted)] tabular-nums">
-            {activeDashboard.deadlines.length} queued
-          </span>
-        </div>
-
-        {activeDashboard.deadlines.length === 0 ? (
-          <div className="mt-4">
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="Clear schedule"
-              title="No upcoming personal deadlines"
-              description="Checkpoints and self-assessment reminders will appear here once scheduled."
-            />
-          </div>
-        ) : (
-          <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-            {activeDashboard.deadlines.map((deadline) => (
-              <li
-                key={deadline.id}
-                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--color-text)]">
-                    {deadline.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                    {DEADLINE_KIND_LABELS[deadline.kind]}
-                  </p>
-                </div>
-                <span className="shrink-0 font-mono text-xs font-medium text-[var(--color-brand-secondary-ink)] tabular-nums">
-                  {deadline.dueLabel}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-
-  const activitySection = (
-    <section
-      aria-labelledby="recent-activity-heading"
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-    >
-      <h2
-        id="recent-activity-heading"
-        className="text-base font-semibold text-[var(--color-text)]"
-      >
-        Recent Personal Activity
-      </h2>
-
-      {activeDashboard.recentActivity.length === 0 ? (
-        <div className="mt-4">
-          <StateSurface
-            compact
-            variant="empty"
-            badgeLabel="No recent activity"
-            title="Your personal study log is ready"
-            description="Toggling a focus item or creating a personal goal will record private activity here."
-          />
-        </div>
-      ) : (
-        <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-          {activeDashboard.recentActivity.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-[var(--color-text)]">
-                  {entry.summary}
-                </p>
-              </div>
-              <p className="shrink-0 text-xs text-[var(--color-text-muted)] tabular-nums">
-                {ACTIVITY_CATEGORY_LABELS[entry.category]} ·{' '}
-                {formatShortTimestamp(entry.recordedAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-
-  const tabItems: readonly TabItem[] = [
-    {
-      id: 'all',
-      label: 'All',
-      content: (
-        <div className="space-y-6">
-          {!hasAnyPersonalItems ? (
-            <StateSurface
-              variant="empty"
-              badgeLabel="Empty personal workspace"
-              title="No personal goals or focus blocks yet"
-              description="Start with your own study target below. Study Buddy works completely independently without requiring any school or institution membership."
-              actionLabel="Manage Account & Preferences"
-              actionHref="/app/account"
-            />
-          ) : null}
-          {focusSection}
-          {goalsAndDeadlinesSection}
-          {activitySection}
-        </div>
-      ),
-    },
-    {
-      id: 'focus',
-      label: "Today's Focus",
-      content: focusSection,
-    },
-    {
-      id: 'goals',
-      label: 'Goals & Deadlines',
-      content: goalsAndDeadlinesSection,
-    },
-  ];
-
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {isOffline ? (
         <StateSurface
           compact
@@ -811,50 +844,31 @@ export function LearnerDashboardView({
         />
       ) : null}
 
-      <section
-        aria-labelledby="learner-workspace-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span className="font-semibold text-[var(--color-brand-primary-ink)]">
-                Universal Personal Workspace
+      <WorkspacePageHeader
+        groupLabel="Today Hub"
+        title={`Welcome, ${activeDashboard.profileDisplayName}`}
+        subtitle="Your independent daily command centre — track focus blocks, personal goals, private notes, and quick study actions."
+        badges={
+          <>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>PERSONAL WORKSPACE ONLY</span>
+            </span>
+            {displayRoles.map((role) => (
+              <span
+                key={role}
+                className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]"
+              >
+                {role}
               </span>
-              {activeDashboard.isStarterTemplate ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Starter template</span>
-                </>
-              ) : null}
-            </div>
-
-            <h1
-              id="learner-workspace-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              Welcome, {activeDashboard.profileDisplayName}
-            </h1>
-
-            <div
-              aria-label="Active concurrent roles"
-              className="flex flex-wrap items-center gap-1.5 pt-0.5"
-            >
-              {displayRoles.map((role) => (
-                <span
-                  key={role}
-                  className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--color-text)]"
-                >
-                  {role}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+            ))}
+          </>
+        }
+        actions={
+          <>
             <Button
               size="sm"
-              variant="secondary"
+              variant="ghost"
               isLoading={isRefreshing}
               loadingLabel="Refreshing..."
               onClick={() => void handleRefreshDashboard()}
@@ -862,418 +876,759 @@ export function LearnerDashboardView({
               <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
             </Button>
-
-            <Link
-              href="/app/account"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => openQuickCapture('note')}
             >
-              <UserCog className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Account &amp; Preferences</span>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Quick Note / Bookmark</span>
+            </Button>
+            <Link
+              href="/app/planner"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[var(--color-brand-primary-fg)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <span>Open Study Planner</span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
+          </>
+        }
+      />
 
-            <SignOutButton
-              revokeAllDevices
-              label="Sign out everywhere"
-              variant="ghost"
-            />
-          </div>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Personal workspace boundary notice"
-          className="mt-5 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold tracking-wide text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Separate from institutional records
-            </p>
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              Personal goals, focus checklists, deadlines, and activity entries
-              are scoped to your Universal Account (
-              <code className="font-mono text-[var(--color-text)]">
-                workspaceScope: personal
-              </code>
-              ) and never merge into or get overwritten by institutional records.
-            </p>
-          </div>
-        </div>
-      </section>
-
+      {/* KPI & Pulse Row */}
       <section
-        aria-labelledby="quick-add-goal-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+        aria-label="Daily learning pulse"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        <h2
-          id="quick-add-goal-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Quick-Add Personal Goal
-        </h2>
-        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-          Add a private learning objective to your personal workspace without
-          needing an institution or course assignment.
-        </p>
-
-        <form
-          onSubmit={(event) => void handleCreateGoal(event)}
-          className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-          noValidate
-        >
-          <Input
-            label="Goal title"
-            name="goalTitle"
-            placeholder="e.g., Master Calculus Derivatives"
-            maxLength={120}
-            value={goalTitle}
-            onChange={(event) => {
-              setGoalTitle(event.target.value);
-              if (goalTitleError) {
-                setGoalTitleError(undefined);
-              }
-            }}
-            error={goalTitleError}
+        <div className="flex items-center rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
+          <ProgressRing
+            value={completedFocusCount}
+            max={Math.max(1, activeDashboard.todayFocus.length)}
+            size={60}
+            strokeWidth={6}
+            label="Today's Focus"
+            sublabel={
+              activeDashboard.todayFocus.length > 0
+                ? `${completedFocusCount}/${activeDashboard.todayFocus.length} · ${totalFocusMinutes} min`
+                : 'No blocks queued'
+            }
+            tone="primary"
           />
-          <Input
-            label="Target milestone"
-            name="goalTarget"
-            placeholder="e.g., 3 practice sets this week"
-            maxLength={120}
-            value={goalTarget}
-            onChange={(event) => {
-              setGoalTarget(event.target.value);
-              if (goalTargetError) {
-                setGoalTargetError(undefined);
-              }
-            }}
-            error={goalTargetError}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isCreatingGoal}
-            loadingLabel="Adding..."
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Add Goal</span>
-          </Button>
-        </form>
-      </section>
-
-      {isRefreshing ? (
-        <div className="space-y-4">
-          <SkeletonCard />
-          <SkeletonList rows={3} />
         </div>
-      ) : (
-        <Tabs
-          ariaLabel="Personal learner workspace sections"
-          items={tabItems}
-          value={activeTab}
-          onValueChange={setActiveTab}
+
+        <MetricStatTile
+          label="Active Goals"
+          value={activeDashboard.goals.length}
+          caption={
+            activeDashboard.goals.length > 0
+              ? `Avg ${avgGoalProgress}% progress`
+              : 'Private to your account'
+          }
+          icon={<WorkspaceIcon id="target" size={16} />}
+          tone="secondary"
         />
-      )}
 
-      <section
-        aria-labelledby="workspace-quick-links-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center gap-2">
-          <Compass
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <h2
-            id="workspace-quick-links-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Workspace &amp; Platform Links
-          </h2>
-        </div>
+        <MetricStatTile
+          label="Notes & Bookmarks"
+          value={notes.length + bookmarks.length}
+          caption={`${notes.length} ${notes.length === 1 ? 'note' : 'notes'} · ${bookmarks.length} ${bookmarks.length === 1 ? 'bookmark' : 'bookmarks'}`}
+          icon={<WorkspaceIcon id="notes" size={16} />}
+          tone="accent"
+        />
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Link
-            href="/app/goals"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Personal Goals</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/planner"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Study Planner &amp; Schedule</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/syllabus"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Syllabus Explorer</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/resources"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Resource Library</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/prompt-studio"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Prompt Studio (0 Credits)</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/imports"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>JSON Import Centre</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/question-bank"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Question Bank &amp; Authoring</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/tests"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Test Builder &amp; Snapshots</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/exams"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Exams &amp; Practice Runner</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/results"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Results &amp; Official Rankings</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/progress"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Progress &amp; Learning Loop</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/discover"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Community Discovery</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/creator"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Creator Workspace</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/checkout"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Checkout &amp; Subscriptions</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/creator/payouts"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Creator Payouts</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/institutions"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Institutions &amp; Cohorts</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/assignments"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Assignments &amp; Notices</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/developers"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Developer Portal &amp; APIs</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/integrations"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Partner Integrations</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/live"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Live Classes &amp; Recordings</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/platform-ops"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Platform Ops &amp; Privacy</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/bookmarks"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Saved Bookmarks</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/history"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Practice History</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/notes"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Personal Notes</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/account"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Profile &amp; Account</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/theme"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Theme Studio</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/ui-preview"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>UI Kit Preview</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
+        <MetricStatTile
+          label="Upcoming Deadlines"
+          value={activeDashboard.deadlines.length}
+          caption={activeDashboard.deadlines[0]?.dueLabel ?? 'All clear'}
+          icon={<WorkspaceIcon id="calendar" size={16} />}
+          tone="primary"
+        />
+      </section>
 
-        {accountMeta.allowedWorkspaces.some((ws) => ws !== 'app') ||
-        accountMeta.activeInstitutions.length > 0 ? (
-          <div className="mt-4 border-t border-[var(--color-divider)] pt-4">
-            <div className="flex items-center gap-2">
-              <Building2
-                className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
-                aria-hidden="true"
-              />
-              <p className="text-xs font-semibold text-[var(--color-text)]">
-                Other Authorized Workspaces (Tenant &amp; Role Scoped)
-              </p>
+      {/* Asymmetric Bento Workspace */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Primary Column (8 cols) */}
+        <div className="space-y-6 lg:col-span-8">
+          {!hasAnyPersonalItems ? (
+            <StateSurface
+              variant="empty"
+              badgeLabel="Empty personal workspace"
+              title="No personal goals or focus blocks yet"
+              description="Start with your own study target. Study Buddy works completely independently without requiring any school or institution membership."
+              actionLabel="+ Add Personal Goal"
+              onAction={() => setIsGoalDrawerOpen(true)}
+              secondaryActionLabel="Manage Account"
+              secondaryActionHref="/app/account"
+            />
+          ) : null}
+
+          {/* Continue Learning / Next Actions */}
+          <section aria-labelledby="continue-learning-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="continue-learning-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Continue Learning
+              </h2>
+              <span className="text-xs text-[var(--color-text-muted)]">
+                Core daily loop
+              </span>
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {accountMeta.activeInstitutions.map((inst) => (
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {CORE_NEXT_ACTIONS.map((action) => (
                 <Link
-                  key={inst.institutionId}
-                  href={`/institution?tenantId=${encodeURIComponent(inst.institutionId)}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  key={action.href}
+                  href={action.href}
+                  className="group flex items-start justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-brand-primary)] hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
-                  <span>{inst.institutionName}</span>
-                  <span className="font-mono text-[var(--color-text-muted)]">
-                    ({inst.institutionId})
-                  </span>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]">
+                      <WorkspaceIcon id={action.iconId} size={18} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-[var(--color-text)]">
+                          {action.title}
+                        </span>
+                        {action.badge ? (
+                          <span className="rounded-[var(--radius-sm)] bg-[var(--color-brand-secondary-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-brand-secondary-ink)]">
+                            {action.badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+                        {action.description}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="mt-1 h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-text)]"
+                    aria-hidden="true"
+                  />
                 </Link>
               ))}
-              {accountMeta.allowedWorkspaces.includes('creator') ? (
-                <Link
-                  href="/creator"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                >
-                  <span>Creator Studio</span>
-                </Link>
-              ) : null}
-              {accountMeta.allowedWorkspaces.includes('admin') ? (
-                <Link
-                  href="/admin"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                >
-                  <span>Platform Admin</span>
-                </Link>
-              ) : null}
             </div>
-          </div>
-        ) : null}
-      </section>
+          </section>
 
-      <Collapsible
-        title="Universal Account & Workspace Isolation Details"
-        description="Inspect server-verified session metadata without cluttering your study focus."
+          {/* Today's Focus & Active Personal Goals */}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <section
+              aria-labelledby="todays-focus-heading"
+              className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2
+                    id="todays-focus-heading"
+                    className="text-base font-semibold text-[var(--color-text)]"
+                  >
+                    Today&apos;s Learning Focus
+                  </h2>
+                  <p className="mt-0.5 text-xs tabular-nums text-[var(--color-text-muted)]">
+                    {completedFocusCount} of {activeDashboard.todayFocus.length} completed ·{' '}
+                    {totalFocusMinutes} min planned
+                  </p>
+                </div>
+              </div>
+
+              {activeDashboard.todayFocus.length === 0 ? (
+                <div className="mt-4">
+                  <StateSurface
+                    compact
+                    variant="empty"
+                    badgeLabel="No focus blocks"
+                    title="No focus items scheduled for today"
+                    description="Open Study Planner or add a personal goal to queue today's focus."
+                  />
+                </div>
+              ) : (
+                <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+                  {activeDashboard.todayFocus.map((item) => {
+                    const isToggling = togglingItemId === item.id;
+                    return (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p
+                            className={cn(
+                              'text-sm font-medium',
+                              item.completed
+                                ? 'text-[var(--color-text-muted)] line-through'
+                                : 'text-[var(--color-text)]',
+                            )}
+                          >
+                            {item.title}
+                          </p>
+                          <p className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-[var(--color-text-muted)]">
+                            <span>{item.topicTag}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{item.scheduledWindow}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{item.estimatedMinutes} min</span>
+                          </p>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant={item.completed ? 'secondary' : 'primary'}
+                          aria-pressed={item.completed}
+                          isLoading={isToggling}
+                          loadingLabel="Saving..."
+                          onClick={() => void handleToggleFocusItem(item.id)}
+                        >
+                          {item.completed ? (
+                            <>
+                              <CheckCircle2
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>Done</span>
+                            </>
+                          ) : (
+                            <>
+                              <Circle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>Mark done</span>
+                            </>
+                          )}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <section
+              aria-labelledby="personal-goals-heading"
+              className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Target
+                    className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="personal-goals-heading"
+                    className="text-base font-semibold text-[var(--color-text)]"
+                  >
+                    Active Personal Goals
+                  </h2>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setIsGoalDrawerOpen(true)}
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Add Goal</span>
+                </Button>
+              </div>
+
+              {activeDashboard.goals.length === 0 ? (
+                <div className="mt-4">
+                  <StateSurface
+                    compact
+                    variant="empty"
+                    badgeLabel="No goals yet"
+                    title="Create your first personal learning goal"
+                    description="Personal goals stay private to your Universal Account."
+                  />
+                </div>
+              ) : (
+                <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+                  {activeDashboard.goals.map((goal) => (
+                    <li key={goal.id} className="py-3 first:pt-0 last:pb-0">
+                      <MasteryBar
+                        label={goal.title}
+                        value={goal.progressPercent}
+                        meta={`${goal.targetLabel} · ${goal.status}`}
+                        tone="primary"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          {/* Core Workspace Grid */}
+          <section aria-labelledby="workspace-quick-links-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="workspace-quick-links-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Core Workspace Grid
+              </h2>
+              <span className="text-xs text-[var(--color-text-muted)]">
+                Personal &amp; learning tools
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {WORKSPACE_SHORTCUT_TILES.map((tile) => (
+                <Link
+                  key={tile.href}
+                  href={tile.href}
+                  className="flex min-h-11 flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 transition-colors hover:border-[var(--color-brand-primary)] hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] text-[var(--color-brand-primary-ink)]">
+                    <WorkspaceIcon id={tile.iconId} size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[var(--color-text)]">
+                      {tile.label}
+                    </p>
+                    <p className="truncate text-xs text-[var(--color-text-muted)]">
+                      {tile.caption}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {accountMeta.allowedWorkspaces.some((ws) => ws !== 'app') ||
+            accountMeta.activeInstitutions.length > 0 ? (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <div className="flex items-center gap-2">
+                  <Building2
+                    className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
+                    aria-hidden="true"
+                  />
+                  <p className="text-xs font-semibold text-[var(--color-text)]">
+                    Other Authorized Workspaces (Tenant &amp; Role Scoped)
+                  </p>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {accountMeta.activeInstitutions.map((inst) => (
+                    <Link
+                      key={inst.institutionId}
+                      href={`/institution?tenantId=${encodeURIComponent(inst.institutionId)}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                    >
+                      <span>{inst.institutionName}</span>
+                      <span className="font-mono text-[var(--color-text-muted)]">
+                        ({inst.institutionId})
+                      </span>
+                    </Link>
+                  ))}
+                  {accountMeta.allowedWorkspaces.includes('creator') ? (
+                    <Link
+                      href="/creator"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                    >
+                      <span>Creator Studio</span>
+                    </Link>
+                  ) : null}
+                  {accountMeta.allowedWorkspaces.includes('admin') ? (
+                    <Link
+                      href="/admin"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-secondary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                    >
+                      <span>Platform Admin</span>
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </section>
+
+          {/* Upcoming Deadlines & Recent Activity */}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <section
+              aria-labelledby="upcoming-deadlines-heading"
+              className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CalendarClock
+                    className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="upcoming-deadlines-heading"
+                    className="text-base font-semibold text-[var(--color-text)]"
+                  >
+                    Upcoming Deadlines
+                  </h2>
+                </div>
+                <span className="text-xs font-medium tabular-nums text-[var(--color-text-muted)]">
+                  {activeDashboard.deadlines.length} queued
+                </span>
+              </div>
+
+              {activeDashboard.deadlines.length === 0 ? (
+                <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+                  No upcoming personal deadlines scheduled.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+                  {activeDashboard.deadlines.map((deadline) => (
+                    <li
+                      key={deadline.id}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--color-text)]">
+                          {deadline.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                          {DEADLINE_KIND_LABELS[deadline.kind]}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--color-brand-secondary-ink)]">
+                        {deadline.dueLabel}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section
+              aria-labelledby="recent-activity-heading"
+              className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <h2
+                id="recent-activity-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Recent Personal Activity
+              </h2>
+
+              {activeDashboard.recentActivity.length === 0 ? (
+                <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+                  Toggling a focus item or creating a goal records private activity here.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+                  {activeDashboard.recentActivity.slice(0, 5).map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex items-baseline justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--color-text)]">
+                        {entry.summary}
+                      </p>
+                      <span className="shrink-0 text-[11px] tabular-nums text-[var(--color-text-muted)]">
+                        {ACTIVITY_CATEGORY_LABELS[entry.category]} ·{' '}
+                        {formatShortTimestamp(entry.recordedAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* Secondary Rail (4 cols): Personal Notes & Bookmarks Feed */}
+        <aside className="space-y-6 lg:col-span-4">
+          <section
+            aria-labelledby="personal-feed-heading"
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="personal-feed-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Notes &amp; Bookmarks
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => openQuickCapture('note')}
+                >
+                  + Add Note
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openQuickCapture('bookmark')}
+                >
+                  + Add Bookmark
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {(['all', 'notes', 'bookmarks'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setFeedFilter(mode)}
+                  className={cn(
+                    'rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    feedFilter === mode
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3">
+              <Input
+                label="Filter notes & bookmarks"
+                placeholder="Search title or topic..."
+                value={feedQuery}
+                onChange={(e) => setFeedQuery(e.target.value)}
+              />
+            </div>
+
+            {filteredFeedItems.length === 0 ? (
+              <div className="mt-4 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-center">
+                <p className="text-xs font-medium text-[var(--color-text)]">
+                  {feedQuery.trim()
+                    ? 'No matching notes or bookmarks'
+                    : 'Your private feed is empty'}
+                </p>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  Capture a quick study takeaway or bookmark without leaving Today Hub.
+                </p>
+              </div>
+            ) : (
+              <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+                {filteredFeedItems.slice(0, 6).map((item) => (
+                  <li
+                    key={`${item.kind}-${item.id}`}
+                    className="py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-[11px] font-medium capitalize text-[var(--color-brand-primary-ink)]">
+                            {item.kind}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                            {item.topicTag}
+                          </span>
+                        </div>
+                        <p className="text-sm font-medium text-[var(--color-text)]">
+                          {item.title}
+                        </p>
+                        <p className="line-clamp-2 text-xs text-[var(--color-text-muted)]">
+                          {item.preview}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${item.kind} ${item.title}`}
+                        disabled={deletingFeedId === item.id}
+                        onClick={() => void handleDeleteFeedItem(item.kind, item.id)}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-danger-subtle)] hover:text-[var(--color-danger-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-4 flex items-start gap-2 border-t border-[var(--color-divider)] pt-3 text-xs text-[var(--color-text-muted)]">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Personal space — never visible to institutions or guardians.
+              </span>
+            </div>
+          </section>
+
+          <Collapsible
+            title="Universal Account & Workspace Isolation Details"
+            description="Inspect server-verified session metadata and account controls."
+          >
+            <dl className="space-y-3">
+              <div>
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Universal Account ID
+                </dt>
+                <dd className="mt-0.5 truncate font-mono text-xs text-[var(--color-text)]">
+                  {accountMeta.userId}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Verified Email
+                </dt>
+                <dd className="mt-0.5 truncate text-xs text-[var(--color-text)]">
+                  {accountMeta.email ?? 'Not provided'}{' '}
+                  {accountMeta.emailVerified ? '(Verified)' : '(Unverified)'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Authorized Workspaces
+                </dt>
+                <dd className="mt-0.5 font-mono text-xs text-[var(--color-text)]">
+                  {accountMeta.allowedWorkspaces.join(', ')}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Active Institution Context
+                </dt>
+                <dd className="mt-0.5 font-mono text-xs tabular-nums text-[var(--color-text)]">
+                  {activeDashboard.activeTenantId ?? 'None (Personal Only)'} ·{' '}
+                  {activeDashboard.activeMembershipCount} active memberships
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-4 border-t border-[var(--color-divider)] pt-3">
+              <SignOutButton
+                revokeAllDevices
+                label="Sign out everywhere"
+                variant="ghost"
+              />
+            </div>
+          </Collapsible>
+        </aside>
+      </div>
+
+      {/* Add Personal Goal Drawer */}
+      <ActionDrawerForm
+        open={isGoalDrawerOpen}
+        onClose={() => !isCreatingGoal && setIsGoalDrawerOpen(false)}
+        title="Add Personal Goal"
+        description="Stored strictly in your personal workspace (workspaceScope: personal), independent of any institution."
+        submitLabel="Add Goal"
+        isSubmitting={isCreatingGoal}
+        onSubmit={(event) => void handleCreateGoal(event)}
       >
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Universal Account ID
-            </dt>
-            <dd className="mt-1 truncate font-mono text-xs text-[var(--color-text)]">
-              {accountMeta.userId}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Verified Email
-            </dt>
-            <dd className="mt-1 truncate text-xs text-[var(--color-text)]">
-              {accountMeta.email ?? 'Not provided'}{' '}
-              {accountMeta.emailVerified ? '(Verified)' : '(Unverified)'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Authorized Workspaces
-            </dt>
-            <dd className="mt-1 font-mono text-xs text-[var(--color-text)]">
-              {accountMeta.allowedWorkspaces.join(', ')}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Active Institution Context
-            </dt>
-            <dd className="mt-1 font-mono text-xs text-[var(--color-text)] tabular-nums">
-              {activeDashboard.activeTenantId ?? 'None (Personal Only)'} ·{' '}
-              {activeDashboard.activeMembershipCount} active memberships
-            </dd>
-          </div>
-        </dl>
-      </Collapsible>
+        <Input
+          label="Goal title"
+          name="goalTitle"
+          placeholder="e.g., Master Calculus Derivatives"
+          maxLength={120}
+          value={goalTitle}
+          onChange={(event) => {
+            setGoalTitle(event.target.value);
+            if (goalTitleError) {
+              setGoalTitleError(undefined);
+            }
+          }}
+          error={goalTitleError}
+          required
+        />
+        <Input
+          label="Target milestone"
+          name="goalTarget"
+          placeholder="e.g., 3 practice sets this week"
+          maxLength={120}
+          value={goalTarget}
+          onChange={(event) => {
+            setGoalTarget(event.target.value);
+            if (goalTargetError) {
+              setGoalTargetError(undefined);
+            }
+          }}
+          error={goalTargetError}
+          required
+        />
+      </ActionDrawerForm>
+
+      {/* Quick Note / Bookmark Drawer */}
+      <ActionDrawerForm
+        open={isCaptureDrawerOpen}
+        onClose={() => !isSavingCapture && setIsCaptureDrawerOpen(false)}
+        title={captureMode === 'note' ? 'New Personal Study Note' : 'Save Personal Bookmark'}
+        description="Personal space — never visible to institutions or guardians."
+        submitLabel={captureMode === 'note' ? 'Save Note' : 'Save Bookmark'}
+        isSubmitting={isSavingCapture}
+        onSubmit={(event) => void handleSaveQuickCapture(event)}
+      >
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={captureMode === 'note' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setCaptureMode('note');
+              setCaptureError(null);
+            }}
+          >
+            Study Note
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={captureMode === 'bookmark' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setCaptureMode('bookmark');
+              setCaptureError(null);
+            }}
+          >
+            Bookmark
+          </Button>
+        </div>
+
+        <Input
+          label="Title"
+          placeholder={
+            captureMode === 'note'
+              ? 'e.g., Integration by Parts LIATE Rule'
+              : 'e.g., MIT 18.01 Lecture 4 Notes'
+          }
+          maxLength={120}
+          value={captureTitle}
+          onChange={(e) => setCaptureTitle(e.target.value)}
+          required
+        />
+
+        <Input
+          label="Topic tag"
+          placeholder="e.g., Calculus"
+          maxLength={60}
+          value={captureTopicTag}
+          onChange={(e) => setCaptureTopicTag(e.target.value)}
+          required
+        />
+
+        {captureMode === 'bookmark' ? (
+          <Select
+            label="Bookmark type"
+            value={captureBookmarkKind}
+            onChange={(e) =>
+              setCaptureBookmarkKind(e.target.value as PersonalBookmarkKindView)
+            }
+            options={[
+              { value: 'topic', label: 'Topic' },
+              { value: 'note', label: 'Note' },
+              { value: 'question', label: 'Question' },
+              { value: 'guide', label: 'Guide' },
+            ]}
+          />
+        ) : null}
+
+        <Textarea
+          label={captureMode === 'note' ? 'Study note' : 'Reference note (optional)'}
+          rows={4}
+          maxLength={captureMode === 'note' ? 10000 : 400}
+          placeholder={
+            captureMode === 'note'
+              ? 'Key formula, intuition, or mistake reminder...'
+              : 'Why you saved this reference...'
+          }
+          value={captureBody}
+          onChange={(e) => setCaptureBody(e.target.value)}
+          required={captureMode === 'note'}
+        />
+
+        {captureError ? (
+          <p role="alert" className="text-xs font-medium text-[var(--color-danger-ink)]">
+            {captureError}
+          </p>
+        ) : null}
+      </ActionDrawerForm>
     </div>
   );
 }

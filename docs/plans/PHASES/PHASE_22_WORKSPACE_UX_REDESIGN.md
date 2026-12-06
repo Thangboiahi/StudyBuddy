@@ -1,7 +1,7 @@
 # Phase 22 — Real Human UI/UX Redesign & Workspace Information Architecture Overhaul
 
 - **Phase ID:** Phase 22
-- **Status:** `ACTIVE` (`P22-01` Complete — `2026-12-06`; `P22-02`–`P22-04` Planned)
+- **Status:** `ACTIVE` (`P22-01`–`P22-02` Complete — `2026-12-06`; `P22-03`–`P22-04` Planned)
 - **Blueprint Alignment:** `docs/product/MASTER_BLUEPRINT.md` (Part II Experience Principles: Mobile-first ergonomics, custom overlays/drawers, restrained token-driven surfaces, keyboard/screen-reader accessibility, reduced-motion respect, zero security relaxation)
 - **Prerequisite Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md) — `COMPLETE`)
 
@@ -25,11 +25,11 @@ Replace flat developer-list workspace chrome across `/app/*`, `/institution`, `/
   - Created shared token-driven primitives: `src/components/ui/DataViz.tsx` (`ProgressRing`, `MasteryBar`, `MetricStatTile`) exported in `src/components/ui/index.ts`, plus `src/components/workspace/WorkspaceChrome.tsx` (`WorkspacePageHeader`, `ActionDrawerForm`).
   - Added `tests/unit/workspace-shell-ia.test.ts` (`5` tests; `34` test files, `392/392` passing), verified `52/52` static pages, and completed real-browser Light/Dark QA across Desktop (`1440x900`), Phone Portrait (`390x844`), and Phone Landscape (`844x390`) ([`../../progress/PHASE_22_BROWSER_QA.md`](../../progress/PHASE_22_BROWSER_QA.md)).
 
-### `P22-02` — Core Daily Learner Loop Redesign (`NEXT`)
+### `P22-02` — Core Daily Learner Loop Redesign (`COMPLETE` — `2026-12-06`)
 
 - Redesign `/app` Today Hub, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, and `/app/imports` using `WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, and `MetricStatTile`.
 
-### `P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign (`PLANNED`)
+### `P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign (`NEXT`)
 
 - Apply cohesive commercial workspace ergonomics and progressive-disclosure drawers across `/app/question-bank`, `/app/tests`, `/app/exams`, `/app/results`, `/app/discover`, `/app/creator`, `/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, and `/app/platform-ops`.
 

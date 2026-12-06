@@ -17,13 +17,14 @@ import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
   Collapsible,
+  Drawer,
   Input,
   Select,
-  Tabs,
+  StickyBar,
   Textarea,
   useToast,
-  type TabItem,
 } from '@/components/ui';
+import { WorkspacePageHeader } from '@/components/workspace/WorkspaceChrome';
 import {
   PROMPT_STUDIO_GUIDANCE_LIBRARY,
   PROMPT_STUDIO_TASK_OPTIONS,
@@ -74,7 +75,6 @@ export function PromptStudioView({
 }: PromptStudioViewProps) {
   const { pushToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState('generator');
   const [promptSpec, setPromptSpec] = useState<PromptSpecView | null>(
     initialPromptSpec,
   );
@@ -83,6 +83,7 @@ export function PromptStudioView({
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [isOffline, setIsOffline] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [isGuidesOpen, setIsGuidesOpen] = useState(false);
 
   const [taskKind, setTaskKind] = useState<PromptTaskKindView>(
     initialPromptSpec?.taskKind ?? 'syllabus_extraction',
@@ -275,343 +276,8 @@ export function PromptStudioView({
       ? guides
       : guides.filter((g) => g.category === guideCategory);
 
-  const generatorTabContent = (
-    <div className="space-y-6">
-      <section
-        aria-labelledby="prompt-builder-form-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <h2
-          id="prompt-builder-form-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Configure External-AI Prompt
-        </h2>
-        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-          Generates a versioned <code className="font-mono">schema_version: 1.0.0</code>{' '}
-          prompt tailored to your subject, book edition, and continuation batch.
-        </p>
-
-        <form
-          onSubmit={(event) => void handleGeneratePrompt(event)}
-          className="mt-4 space-y-4"
-          noValidate
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Select
-              label="Prompt task"
-              name="taskKind"
-              options={PROMPT_STUDIO_TASK_OPTIONS}
-              value={taskKind}
-              onChange={(event) =>
-                setTaskKind(event.target.value as PromptTaskKindView)
-              }
-            />
-            <Input
-              label="Batch size (optional)"
-              name="batchSize"
-              type="number"
-              min={1}
-              max={200}
-              placeholder="e.g., 15"
-              value={batchSize}
-              onChange={(event) => setBatchSize(event.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Input
-              label="Subject"
-              name="subject"
-              placeholder="e.g., Indian Polity / Calculus"
-              maxLength={160}
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-            />
-            <Input
-              label="Examination / Standard"
-              name="examination"
-              placeholder="e.g., A-Level / Independent"
-              maxLength={160}
-              value={examination}
-              onChange={(event) => setExamination(event.target.value)}
-            />
-            <Input
-              label="Syllabus title"
-              name="syllabusTitle"
-              placeholder="e.g., Core Mechanics 2026"
-              maxLength={200}
-              value={syllabusTitle}
-              onChange={(event) => setSyllabusTitle(event.target.value)}
-            />
-            <Input
-              label="Book title (optional)"
-              name="bookTitle"
-              placeholder="e.g., University Physics"
-              maxLength={200}
-              value={bookTitle}
-              onChange={(event) => setBookTitle(event.target.value)}
-            />
-            <Input
-              label="Book edition (optional)"
-              name="bookEdition"
-              placeholder="e.g., 15th Edition"
-              maxLength={100}
-              value={bookEdition}
-              onChange={(event) => setBookEdition(event.target.value)}
-            />
-            <Input
-              label="Chapter range (optional)"
-              name="chapterRange"
-              placeholder="e.g., Chapters 1-4"
-              maxLength={160}
-              value={chapterRange}
-              onChange={(event) => setChapterRange(event.target.value)}
-            />
-          </div>
-
-          <Input
-            label="Batch continuation marker (optional)"
-            name="continuationHint"
-            placeholder="e.g., Resume after Chapter 4 Section 4.2"
-            maxLength={300}
-            value={continuationHint}
-            onChange={(event) => setContinuationHint(event.target.value)}
-          />
-
-          <Textarea
-            label="User source notes or outline excerpt"
-            name="sourceNotes"
-            rows={4}
-            maxLength={4000}
-            placeholder="Paste table of contents, syllabus bullets, or study goals so your external AI avoids inventing facts..."
-            value={sourceNotes}
-            onChange={(event) => setSourceNotes(event.target.value)}
-          />
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isGenerating}
-              loadingLabel="Building prompt..."
-            >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Generate Prompt (0 Credits)</span>
-            </Button>
-
-            <Link
-              href="/app/imports"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <span>Paste Output into JSON Import Centre</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
-          </div>
-        </form>
-      </section>
-
-      {isGenerating ? (
-        <div className="space-y-4">
-          <SkeletonCard />
-          <SkeletonList rows={3} />
-        </div>
-      ) : !promptSpec ? (
-        <StateSurface
-          variant="empty"
-          badgeLabel="No prompt built yet"
-          title="Generate a structured external-AI prompt above"
-          description="Prompt Studio packages all 8 authoring rules, schema_version 1.0.0 contract, and provenance checks with 0 Study Buddy AI credits consumed."
-        />
-      ) : (
-        <section
-          aria-labelledby="generated-prompt-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2
-                id="generated-prompt-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                Generated External-AI Prompt
-              </h2>
-              <p className="mt-0.5 text-xs text-[var(--color-text-muted)] tabular-nums">
-                Task: <code className="font-mono">{promptSpec.taskKind}</code> · Schema{' '}
-                <code className="font-mono">{promptSpec.expectedSchemaVersion}</code> ·{' '}
-                <strong>{promptSpec.creditsConsumed} Study Buddy AI credits</strong>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                onClick={() => void handleCopyPrompt()}
-              >
-                {copiedPrompt ? (
-                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{copiedPrompt ? 'Copied' : 'Copy prompt'}</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={handleDownloadPrompt}
-              >
-                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Download .txt</span>
-              </Button>
-            </div>
-          </div>
-
-          <pre className="sb-scroll-surface mt-4 max-h-96 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 font-mono text-xs leading-5 whitespace-pre-wrap text-[var(--color-text)]">
-            {promptSpec.promptText}
-          </pre>
-
-          <div className="mt-4 space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-            <p className="text-xs font-semibold text-[var(--color-text)]">
-              Prompt Safety &amp; Review Checklist
-            </p>
-            <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--color-text-muted)]">
-              {promptSpec.guidanceChecklist.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-    </div>
-  );
-
-  const guidanceTabContent = (
-    <div className="space-y-4">
-      <section
-        aria-labelledby="guidance-library-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BookOpen
-              className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-              aria-hidden="true"
-            />
-            <div>
-              <h2
-                id="guidance-library-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                External AI &amp; Import Guidance Library
-              </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Printable and downloadable Markdown checklists for clean JSON authoring.
-              </p>
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={handlePrintGuides}
-          >
-            <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Print Guides</span>
-          </Button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {(['all', 'syllabus', 'books', 'planner', 'resources', 'batching', 'import'] as const).map(
-            (cat) => (
-              <Button
-                key={cat}
-                type="button"
-                size="sm"
-                variant={guideCategory === cat ? 'primary' : 'secondary'}
-                onClick={() => setGuideCategory(cat)}
-              >
-                {cat === 'all' ? 'All topics' : cat}
-              </Button>
-            ),
-          )}
-        </div>
-      </section>
-
-      {filteredGuides.length === 0 ? (
-        <StateSurface
-          compact
-          variant="empty"
-          badgeLabel="No matching guides"
-          title="No guides match this category"
-          description="Reset to all topics to inspect every downloadable Markdown checklist."
-          actionLabel="Show all guides"
-          onAction={() => setGuideCategory('all')}
-        />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {filteredGuides.map((guide) => (
-            <article
-              key={guide.id}
-              className="flex flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-            >
-              <div className="space-y-2">
-                <span className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
-                  {guide.category}
-                </span>
-                <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                  {guide.title}
-                </h3>
-                <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-                  {guide.summary}
-                </p>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                <Collapsible
-                  title="Preview Markdown checklist"
-                  description={guide.filename}
-                >
-                  <pre className="whitespace-pre-wrap font-mono text-xs leading-5 text-[var(--color-text)]">
-                    {guide.markdownBody}
-                  </pre>
-                </Collapsible>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleDownloadGuide(guide)}
-                >
-                  <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Download .md</span>
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  const tabItems: readonly TabItem[] = [
-    {
-      id: 'generator',
-      label: 'Prompt Generator',
-      content: generatorTabContent,
-    },
-    {
-      id: 'guides',
-      label: `Guidance Library (${guides.length})`,
-      content: guidanceTabContent,
-    },
-  ];
-
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {isOffline ? (
         <StateSurface
           compact
@@ -632,66 +298,385 @@ export function PromptStudioView({
         />
       ) : null}
 
-      <section
-        aria-labelledby="prompt-studio-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 font-semibold text-[var(--color-brand-secondary-ink)]">
-                0 Study Buddy AI credits
-              </span>
-              <span className="text-[var(--color-text-muted)]">
-                External AI Authoring Toolkit (v1.0.0)
-              </span>
-            </div>
-            <h1
-              id="prompt-studio-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
+      <WorkspacePageHeader
+        groupLabel="My Learning"
+        title="Prompt Studio"
+        subtitle="Build schema-aligned prompts for your own ChatGPT, Gemini, or Claude workspace, then stage the JSON output safely in the Import Centre."
+        badges={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>0 Study Buddy AI credits</span>
+            </span>
+            <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
+              Schema v1.0.0
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsGuidesOpen(true)}
             >
-              Prompt Studio
-            </h1>
-            <p className="max-w-3xl text-sm text-[var(--color-text-muted)]">
-              Build structured prompts for your own ChatGPT, Gemini, or Claude workspace,
-              then validate and stage the JSON output safely in the Import Centre.
-            </p>
+              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Workflow Guides · Guidance Library ({guides.length})</span>
+            </Button>
+            <Link
+              href="/app/imports"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <span>Stage JSON in Import Centre →</span>
+            </Link>
+          </>
+        }
+      />
+
+      {/* 2-Pane Studio Workbench */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Pane: Task & Context Configurator (5 cols) */}
+        <section
+          aria-labelledby="prompt-builder-form-heading"
+          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:col-span-5"
+        >
+          <h2
+            id="prompt-builder-form-heading"
+            className="text-base font-semibold text-[var(--color-text)]"
+          >
+            Configure External-AI Prompt
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            Packages <code className="font-mono">schema_version: 1.0.0</code>{' '}
+            and Principle 15 provenance rules with zero credit usage.
+          </p>
+
+          <form
+            onSubmit={(event) => void handleGeneratePrompt(event)}
+            className="mt-4 space-y-3.5"
+            noValidate
+          >
+            <Select
+              label="Prompt task"
+              name="taskKind"
+              options={PROMPT_STUDIO_TASK_OPTIONS}
+              value={taskKind}
+              onChange={(event) =>
+                setTaskKind(event.target.value as PromptTaskKindView)
+              }
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Subject"
+                name="subject"
+                placeholder="e.g., Calculus"
+                maxLength={160}
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+              />
+              <Input
+                label="Batch size (optional)"
+                name="batchSize"
+                type="number"
+                min={1}
+                max={200}
+                placeholder="e.g., 15"
+                value={batchSize}
+                onChange={(event) => setBatchSize(event.target.value)}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Examination / Standard"
+                name="examination"
+                placeholder="e.g., A-Level"
+                maxLength={160}
+                value={examination}
+                onChange={(event) => setExamination(event.target.value)}
+              />
+              <Input
+                label="Syllabus title"
+                name="syllabusTitle"
+                placeholder="e.g., Core Mechanics"
+                maxLength={200}
+                value={syllabusTitle}
+                onChange={(event) => setSyllabusTitle(event.target.value)}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Book title (optional)"
+                name="bookTitle"
+                placeholder="e.g., University Physics"
+                maxLength={200}
+                value={bookTitle}
+                onChange={(event) => setBookTitle(event.target.value)}
+              />
+              <Input
+                label="Book edition (optional)"
+                name="bookEdition"
+                placeholder="e.g., 15th Edition"
+                maxLength={100}
+                value={bookEdition}
+                onChange={(event) => setBookEdition(event.target.value)}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Chapter range (optional)"
+                name="chapterRange"
+                placeholder="e.g., Chapters 1-4"
+                maxLength={160}
+                value={chapterRange}
+                onChange={(event) => setChapterRange(event.target.value)}
+              />
+              <Input
+                label="Continuation marker"
+                name="continuationHint"
+                placeholder="e.g., After Sec 4.2"
+                maxLength={300}
+                value={continuationHint}
+                onChange={(event) => setContinuationHint(event.target.value)}
+              />
+            </div>
+
+            <Textarea
+              label="User source notes or outline excerpt"
+              name="sourceNotes"
+              rows={4}
+              maxLength={4000}
+              placeholder="Paste table of contents or syllabus bullets so your external AI avoids inventing facts..."
+              value={sourceNotes}
+              onChange={(event) => setSourceNotes(event.target.value)}
+            />
+
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              isLoading={isGenerating}
+              loadingLabel="Building prompt..."
+            >
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Generate Prompt (0 Credits)</span>
+            </Button>
+          </form>
+        </section>
+
+        {/* Right Pane: Elevated Prompt Preview Workbench (7 cols) */}
+        <section
+          aria-labelledby="generated-prompt-heading"
+          className="flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] lg:col-span-7"
+        >
+          {isGenerating ? (
+            <div className="space-y-4 p-5">
+              <SkeletonCard />
+              <SkeletonList rows={3} />
+            </div>
+          ) : !promptSpec ? (
+            <div className="p-6">
+              <StateSurface
+                variant="empty"
+                badgeLabel="No prompt built yet"
+                title="Generate a structured external-AI prompt on the left"
+                description="Prompt Studio packages all 8 authoring rules, schema_version 1.0.0 contract, and provenance checks with 0 Study Buddy AI credits consumed."
+              />
+            </div>
+          ) : (
+            <>
+              <StickyBar className="flex flex-wrap items-center justify-between gap-3 rounded-t-[var(--radius-lg)] border-b border-[var(--color-divider)] bg-[var(--color-surface)] px-5 py-3.5">
+                <div className="min-w-0">
+                  <h2
+                    id="generated-prompt-heading"
+                    className="text-sm font-semibold text-[var(--color-text)]"
+                  >
+                    Generated External-AI Prompt
+                  </h2>
+                  <p className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                    <code className="font-mono">{promptSpec.taskKind}</code> · v
+                    {promptSpec.expectedSchemaVersion} ·{' '}
+                    <strong className="text-[var(--color-text)]">
+                      {promptSpec.creditsConsumed} credits
+                    </strong>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => void handleCopyPrompt()}
+                  >
+                    {copiedPrompt ? (
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{copiedPrompt ? 'Copied' : 'Copy prompt'}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleDownloadPrompt}
+                  >
+                    <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Download .txt</span>
+                  </Button>
+                  <Link
+                    href="/app/imports"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    <span>Stage JSON in Import Centre →</span>
+                  </Link>
+                </div>
+              </StickyBar>
+
+              <div className="flex-1 space-y-4 p-5">
+                <pre className="sb-scroll-surface max-h-[440px] overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 font-mono text-xs leading-6 whitespace-pre-wrap text-[var(--color-text)]">
+                  {promptSpec.promptText}
+                </pre>
+
+                <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+                  <p className="text-xs font-semibold text-[var(--color-text)]">
+                    Prompt Safety &amp; Review Checklist
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--color-text-muted)]">
+                    {promptSpec.guidanceChecklist.map((rule) => (
+                      <li key={rule}>{rule}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Workflow Guides Drawer */}
+      <Drawer
+        open={isGuidesOpen}
+        onClose={() => setIsGuidesOpen(false)}
+        side="right"
+        bottomSheetOnMobile
+        title="External AI & Import Guidance Library"
+        description="Printable and downloadable Markdown checklists for clean, schema-aligned JSON authoring."
+        className="sm:max-w-xl"
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handlePrintGuides}
+            >
+              <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Print guide</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => setIsGuidesOpen(false)}
+            >
+              Done
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                'all',
+                'syllabus',
+                'books',
+                'planner',
+                'resources',
+                'batching',
+                'import',
+              ] as const
+            ).map((cat) => (
+              <Button
+                key={cat}
+                type="button"
+                size="sm"
+                variant={guideCategory === cat ? 'primary' : 'secondary'}
+                onClick={() => setGuideCategory(cat)}
+              >
+                {cat === 'all' ? 'All topics' : cat}
+              </Button>
+            ))}
           </div>
 
-          <Link
-            href="/app/imports"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Open JSON Import Centre</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
+          {filteredGuides.length === 0 ? (
+            <StateSurface
+              compact
+              variant="empty"
+              badgeLabel="No matching guides"
+              title="No guides match this category"
+              description="Reset to all topics to inspect every downloadable Markdown checklist."
+              actionLabel="Show all guides"
+              onAction={() => setGuideCategory('all')}
+            />
+          ) : (
+            <div className="space-y-4">
+              {filteredGuides.map((guide) => (
+                <article
+                  key={guide.id}
+                  className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
+                >
+                  <div className="space-y-1">
+                    <span className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
+                      {guide.category}
+                    </span>
+                    <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                      {guide.title}
+                    </h3>
+                    <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+                      {guide.summary}
+                    </p>
+                  </div>
 
-        <div
-          role="note"
-          aria-label="Zero credit external AI notice"
-          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-            Copying, editing, and downloading prompts consume{' '}
-            <strong className="text-[var(--color-text)]">
-              zero Study Buddy AI inference credits
-            </strong>
-            . Imported outputs remain unverified drafts until reviewed by you.
-          </p>
-        </div>
-      </section>
+                  <Collapsible
+                    title="Preview Markdown checklist"
+                    description={guide.filename}
+                  >
+                    <pre className="whitespace-pre-wrap font-mono text-xs leading-5 text-[var(--color-text)]">
+                      {guide.markdownBody}
+                    </pre>
+                  </Collapsible>
 
-      <Tabs
-        ariaLabel="Prompt Studio sections"
-        items={tabItems}
-        value={activeTab}
-        onValueChange={setActiveTab}
-      />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleDownloadGuide(guide)}
+                    >
+                      <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Download .md</span>
+                    </Button>
+                    <Link
+                      href="/app/imports"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-brand-primary-ink)] hover:underline"
+                    >
+                      <span>Import JSON</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </Drawer>
     </div>
   );
 }

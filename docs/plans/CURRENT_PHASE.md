@@ -2,10 +2,10 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **`ACTIVE (P22-01 COMPLETE; NEXT: P22-02)`**  
+**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **`ACTIVE (P22-01–P22-02 COMPLETE; NEXT: P22-03)`**  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
 **Previous Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)) — **COMPLETE (`2026-12-06`, `P21-01`–`P21-02`, [`../progress/PHASE_21_ACCEPTANCE_AUDIT.md`](../progress/PHASE_21_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE (`2026-12-06`); **`P22-01` COMPLETE (`2026-12-06`)** with role-adaptive grouped `AppShell`, `localStorage`-persisted compact icon rail, global `Cmd/Ctrl+K` `CommandPalette`, fixed safe-area Mobile Bottom Quick-Bar, bespoke `WorkspaceIcons`, `DataViz` & `WorkspaceChrome` primitives, `34` Vitest suites (`392/392` tests passing), `52/52` static pages, and real-browser Light/Dark QA across Desktop (`1440x900`), Phone Portrait (`390x844`), and Phone Landscape (`844x390`) ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)). Next step: **`P22-02` — Core Daily Learner Loop Redesign (`/app` Today Hub, Planner, Progress, Syllabuses, Resources, Prompt Studio & Imports)**.
+**Status:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE (`2026-12-06`); **`P22-01`–`P22-02` COMPLETE (`2026-12-06`)** with redesigned Core Daily Learner Loop across `/app` Today Hub, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, and `/app/imports` using `P22-01` primitives (`WorkspacePageHeader`, `ActionDrawerForm`, `ProgressRing`, `MasteryBar`, `MetricStatTile`, `WorkspaceIcon`), `35` Vitest suites (`395/395` tests passing), `52/52` static pages, and real-browser Light/Dark QA across Desktop (`1440x900`) and Phone Portrait (`390x844`) ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)). Next step: **`P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign**.
 
 ## Active Phase Objective
 
@@ -16,8 +16,8 @@ Redesign authenticated workspace navigation and information architecture across 
 | Task ID | Objective | Status |
 |---|---|---|
 | `P22-01` | Role-adaptive `AppShell` IA (`src/components/layout/{workspace-nav,WorkspaceIcons,CommandPalette,AppShell}.ts*`), 5 grouped collapsible sections with `getDefaultExpandedGroups()`, `localStorage`-persisted `68px` compact icon rail, global `Cmd/Ctrl+K` `CommandPalette`, safe-area Mobile Bottom Quick-Bar (`Today`, `Planner`, `Exams`, `Progress`, `More`) + `ToastViewport` `bottom-20 lg:bottom-4`, `(app)/(institution)/(creator)/(admin)` `userDisplayName` wiring, `DataViz` (`ProgressRing`, `MasteryBar`, `MetricStatTile`) & `WorkspaceChrome` (`WorkspacePageHeader`, `ActionDrawerForm`), `tests/unit/workspace-shell-ia.test.ts` (`5` tests; `34` files, `392/392` passing), and real-browser Light/Dark Desktop/Portrait/Landscape QA ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)) | **COMPLETE (`2026-12-06`)** |
-| `P22-02` | Core Daily Learner Loop Redesign (`/app` Today Hub, Planner, Progress, Syllabuses, Resources, Prompt Studio & Imports) | **NEXT** |
-| `P22-03` | Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign | **PLANNED** |
+| `P22-02` | Core Daily Learner Loop Redesign (`/app` Today Hub `LearnerDashboardView` + `/app` SSR notes/bookmarks hydration, `/app/planner` `LearningPlannerView`, `/app/progress` `LearningProgressView`, `/app/syllabus` `SyllabusManagerView`, `/app/resources` `ResourceLibraryView`, `/app/prompt-studio` `PromptStudioView`, `/app/imports` `ImportCentreView`, `tests/unit/daily-learner-redesign.test.ts` `3` tests; `35` files, `395/395` passing, real-browser Light/Dark Desktop & Mobile QA + post-QA polish) | **COMPLETE (`2026-12-06`)** |
+| `P22-03` | Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign | **NEXT** |
 | `P22-04` | Automated Playwright Visual, Accessibility & Responsive Verification + Phase 22 Exit Audit | **PLANNED** |
 
 ## Phase 21 Task Tracker (`COMPLETE`)
@@ -183,5 +183,5 @@ Redesign authenticated workspace navigation and information architecture across 
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P22-02` — Core Daily Learner Loop Redesign (`/app` Today Hub, Planner, Progress, Syllabuses, Resources, Prompt Studio & Imports)**.
+- Proceed to **`P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign**.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

@@ -15,7 +15,6 @@ import {
   Plus,
   RefreshCw,
   ShieldAlert,
-  Target,
   TrendingUp,
   XCircle,
 } from 'lucide-react';
@@ -23,11 +22,22 @@ import { StateSurface } from '@/components/feedback/StateSurface';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
+  Collapsible,
   Input,
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
   Select,
+  Tabs,
   Textarea,
   useToast,
+  type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
+import { cn } from '@/lib/cn';
 import {
   ERROR_CATEGORY_OPTIONS,
   RECURRENCE_OPTIONS,
@@ -169,10 +179,15 @@ export function LearningPlannerView({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [isOffline, setIsOffline] = useState(false);
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<string>('schedule');
   const [filterTab, setFilterTab] = useState<ScheduleFilterTab>('all');
 
+  // Progressive disclosure drawers
+  const [isCreatePlanDrawerOpen, setIsCreatePlanDrawerOpen] = useState(false);
+  const [isAddTaskDrawerOpen, setIsAddTaskDrawerOpen] = useState(false);
+  const [isLogErrorDrawerOpen, setIsLogErrorDrawerOpen] = useState(false);
+
   // Create & adopt personal study plan form state
-  const [showCreatePlanForm, setShowCreatePlanForm] = useState(false);
   const [planTitle, setPlanTitle] = useState('');
   const [planObjective, setPlanObjective] = useState('');
   const [planStartDate, setPlanStartDate] = useState(effectiveToday);
@@ -212,7 +227,7 @@ export function LearningPlannerView({
   const [progressNotes, setProgressNotes] = useState('');
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
 
-  // Phase 7: External calendar sync state
+  // External calendar sync state
   const [calendarBindings, setCalendarBindings] = useState<
     readonly SyncedCalendarBindingView[]
   >(initialCalendarBindings);
@@ -226,7 +241,7 @@ export function LearningPlannerView({
     null,
   );
 
-  // Phase 7: Error Notebook & adaptive planning proposals state
+  // Error Notebook & adaptive planning proposals state
   const [errorEntries, setErrorEntries] = useState<
     readonly ErrorNotebookEntryView[]
   >(initialErrorEntries);
@@ -333,6 +348,28 @@ export function LearningPlannerView({
     return sorted;
   }, [selectedInstance, filterTab, effectiveToday]);
 
+  const groupedAgenda = useMemo(() => {
+    const dueTodayOrOverdue: ScheduleActivityItemView[] = [];
+    const upcoming: ScheduleActivityItemView[] = [];
+    const completed: ScheduleActivityItemView[] = [];
+
+    for (const item of filteredItems) {
+      if (item.status === 'completed') {
+        completed.push(item);
+      } else if (extractDateKey(item.scheduledDate) <= effectiveToday) {
+        dueTodayOrOverdue.push(item);
+      } else {
+        upcoming.push(item);
+      }
+    }
+
+    return [
+      { id: 'due_today', label: 'Due Today & Overdue', items: dueTodayOrOverdue },
+      { id: 'upcoming', label: 'Upcoming', items: upcoming },
+      { id: 'completed', label: 'Completed', items: completed },
+    ].filter((group) => group.items.length > 0);
+  }, [filteredItems, effectiveToday]);
+
   const filteredErrorEntries = useMemo(() => {
     if (errorFilterCategory === 'all') {
       return errorEntries;
@@ -348,6 +385,17 @@ export function LearningPlannerView({
     }
     return proposals.filter((p) => p.instanceId === selectedInstance.id);
   }, [proposals, selectedInstance]);
+
+  const pendingProposalsCount = useMemo(
+    () =>
+      selectedInstanceProposals.filter((p) => p.status === 'pending').length,
+    [selectedInstanceProposals],
+  );
+
+  const unresolvedErrorsCount = useMemo(
+    () => errorEntries.filter((e) => !e.resolved).length,
+    [errorEntries],
+  );
 
   function replaceInstanceInState(updated: PersonalPlanInstanceView) {
     setInstances((prev) => {
@@ -483,7 +531,6 @@ export function LearningPlannerView({
       const createdPlan = createPayload.plan;
       setPlans((prev) => (prev ? [createdPlan, ...prev] : [createdPlan]));
 
-      // Immediately adopt into an isolated personal plan instance
       const adoptResponse = await fetch('/api/workspace/planner/plans', {
         method: 'POST',
         headers: {
@@ -512,7 +559,7 @@ export function LearningPlannerView({
       setPlanTitle('');
       setPlanObjective('');
       setFirstActivityTitle('');
-      setShowCreatePlanForm(false);
+      setIsCreatePlanDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Study plan created & adopted',
@@ -691,6 +738,7 @@ export function LearningPlannerView({
       setItemTitle('');
       setItemTopicRef('');
       setItemNotes('');
+      setIsAddTaskDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Activity scheduled',
@@ -926,6 +974,7 @@ export function LearningPlannerView({
       setErrorTopicTag('');
       setErrorPromptSummary('');
       setErrorTakeaway('');
+      setIsLogErrorDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Error Notebook updated',
@@ -1120,7 +1169,7 @@ export function LearningPlannerView({
 
   if (!persistenceConfigured) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <StateSurface
           variant="error"
           title="Learning planner persistence is not configured"
@@ -1134,7 +1183,7 @@ export function LearningPlannerView({
 
   if (loadError && (!instances || instances.length === 0)) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <StateSurface
           variant="error"
           title="Unable to load Learning Planner"
@@ -1148,7 +1197,10 @@ export function LearningPlannerView({
 
   if (instances === null || plans === null) {
     return (
-      <div className="space-y-6" aria-label="Loading Study Planner">
+      <div
+        className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"
+        aria-label="Loading Study Planner"
+      >
         <SkeletonCard />
         <SkeletonList rows={4} />
       </div>
@@ -1158,89 +1210,131 @@ export function LearningPlannerView({
   const totalPendingReminders =
     reminders.overdue.length + reminders.dueToday.length;
 
-  return (
+  const scheduleTabContent = (
     <div className="space-y-6">
-      {/* Header */}
-      <header className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-1 text-xs font-semibold tracking-wide text-[var(--color-brand-primary-ink)]">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>PERSONAL WORKSPACE ONLY</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">
-            Study Planner &amp; Schedule
-          </h1>
-          <p className="max-w-2xl text-sm text-[var(--color-text-muted)]">
-            Manage derived personal study schedules without altering source plans,
-            review source version updates on your terms, and track schedule coverage
-            independently from subject mastery.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleRefreshPlanner}
-            disabled={isRefreshing}
+      {/* Plan Selector Pill Bar */}
+      <section
+        aria-labelledby="personal-instances-heading"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="personal-instances-heading"
+            className="text-sm font-semibold text-[var(--color-text)]"
           >
-            <RefreshCw
-              className={`mr-1.5 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => setShowCreatePlanForm((prev) => !prev)}
-          >
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {showCreatePlanForm ? 'Close Plan Builder' : 'New Study Plan'}
-          </Button>
-        </div>
-      </header>
-
-      {isOffline && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-4 py-3 text-sm text-[var(--color-warning-ink)]"
-        >
-          <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            You appear offline. Schedule changes require an active connection.
+            My Personal Schedules ({instances.length})
+          </h2>
+          <span className="text-xs text-[var(--color-text-muted)]">
+            Derived personal copies — source plans are never mutated
           </span>
         </div>
-      )}
 
-      {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-4 py-3 text-sm text-[var(--color-danger-ink)]"
-        >
-          <span>{loadError}</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={handleRefreshPlanner}
-            disabled={isRefreshing}
-          >
-            Retry refresh
-          </Button>
-        </div>
-      )}
+        {instances.length === 0 ? (
+          <div className="mt-4">
+            <StateSurface
+              variant="empty"
+              title="No personal schedules yet"
+              description="Create a new study plan or adopt a source plan below to build your personal schedule."
+              actionLabel="Create Study Plan"
+              onAction={() => setIsCreatePlanDrawerOpen(true)}
+            />
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {instances.map((inst) => {
+              const instCoverage = computeClientCoveragePercent(inst.items);
+              const isSelected = selectedInstance?.id === inst.id;
+              return (
+                <button
+                  key={inst.id}
+                  type="button"
+                  onClick={() => setSelectedInstanceId(inst.id)}
+                  className={cn(
+                    'flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] border px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    isSelected
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)]',
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[var(--color-text)]">
+                        {inst.title}
+                      </span>
+                      {inst.pendingSourceUpdate ? (
+                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-warning-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-warning-ink)]">
+                          <GitMerge className="h-3 w-3" aria-hidden="true" />v
+                          {inst.pendingSourceUpdate.newVersionNumber}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                      {inst.items.length} tasks · {instCoverage}% coverage ·{' '}
+                      {inst.masteryPercent}% mastery
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {plans.length > 0 ? (
+          <div className="mt-4 border-t border-[var(--color-divider)] pt-3">
+            <Collapsible
+              title={`Adopt from Source Plans (${plans.length})`}
+              description="Create an isolated personal copy from an available curriculum or study template."
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                {plans.map((plan) => (
+                  <div
+                    key={plan.id}
+                    className="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-semibold text-[var(--color-text)]">
+                          {plan.title}
+                        </span>
+                        <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
+                          v{plan.versionNumber}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                        {plan.objective}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
+                      <span className="tabular-nums">{plan.dailyTargetMinutes} min/day</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={adoptingPlanId === plan.id}
+                        onClick={() => handleAdoptSourcePlan(plan.id)}
+                      >
+                        {adoptingPlanId === plan.id
+                          ? 'Adopting...'
+                          : 'Adopt to My Schedule'}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Collapsible>
+          </div>
+        ) : null}
+      </section>
 
       {/* Internal Reminders & Due Today Surface */}
       <section
         aria-labelledby="planner-reminders-heading"
-        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BellRing
-              className="h-5 w-5 text-[var(--color-brand-accent-ink)]"
+              className="h-4 w-4 text-[var(--color-brand-accent-ink)]"
               aria-hidden="true"
             />
             <h2
@@ -1250,7 +1344,7 @@ export function LearningPlannerView({
               Internal Reminders &amp; Due Today ({effectiveToday})
             </h2>
           </div>
-          <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-muted)]">
+          <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-medium tabular-nums text-[var(--color-text-muted)]">
             {totalPendingReminders} due or overdue · {reminders.upcoming.length}{' '}
             upcoming
           </span>
@@ -1264,10 +1358,10 @@ export function LearningPlannerView({
             scheduling sessions.
           </p>
         ) : (
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
             {/* Overdue */}
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-danger-ink)]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-danger-ink)]">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Overdue ({reminders.overdue.length})</span>
               </div>
@@ -1285,7 +1379,7 @@ export function LearningPlannerView({
                       <div className="font-semibold text-[var(--color-text)]">
                         {entry.item.title}
                       </div>
-                      <div className="mt-0.5 text-[var(--color-text-muted)]">
+                      <div className="mt-0.5 tabular-nums text-[var(--color-text-muted)]">
                         {entry.instanceTitle} · {entry.item.scheduledDate} ·{' '}
                         {formatRecurrenceLabel(entry.item.recurrence)}
                       </div>
@@ -1340,14 +1434,6 @@ export function LearningPlannerView({
                         >
                           Mark Complete
                         </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setSelectedInstanceId(entry.instanceId)}
-                        >
-                          Open
-                        </Button>
                       </div>
                     </li>
                   ))}
@@ -1357,7 +1443,7 @@ export function LearningPlannerView({
 
             {/* Due Today */}
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-brand-primary-ink)]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
                 <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Due Today ({reminders.dueToday.length})</span>
               </div>
@@ -1375,7 +1461,7 @@ export function LearningPlannerView({
                       <div className="font-semibold text-[var(--color-text)]">
                         {entry.item.title}
                       </div>
-                      <div className="mt-0.5 text-[var(--color-text-muted)]">
+                      <div className="mt-0.5 tabular-nums text-[var(--color-text-muted)]">
                         {entry.instanceTitle} · {entry.item.durationMinutes} min ·{' '}
                         {formatRecurrenceLabel(entry.item.recurrence)}
                       </div>
@@ -1425,14 +1511,6 @@ export function LearningPlannerView({
                         >
                           Complete
                         </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setSelectedInstanceId(entry.instanceId)}
-                        >
-                          Focus
-                        </Button>
                       </div>
                     </li>
                   ))}
@@ -1442,7 +1520,7 @@ export function LearningPlannerView({
 
             {/* Upcoming */}
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-brand-secondary-ink)]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Upcoming ({reminders.upcoming.length})</span>
               </div>
@@ -1460,7 +1538,7 @@ export function LearningPlannerView({
                       <div className="font-semibold text-[var(--color-text)]">
                         {entry.item.title}
                       </div>
-                      <div className="mt-0.5 text-[var(--color-text-muted)]">
+                      <div className="mt-0.5 tabular-nums text-[var(--color-text-muted)]">
                         {entry.item.scheduledDate} · {entry.item.durationMinutes}{' '}
                         min · {formatRecurrenceLabel(entry.item.recurrence)}
                       </div>
@@ -1473,444 +1551,90 @@ export function LearningPlannerView({
         )}
       </section>
 
-      {/* Create & Adopt Personal Plan Builder */}
-      {showCreatePlanForm && (
-        <section
-          aria-labelledby="create-plan-heading"
-          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-        >
-          <h2
-            id="create-plan-heading"
-            className="text-lg font-semibold text-[var(--color-text)]"
-          >
-            Create Personal Study Plan
-          </h2>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Creates a clean source study plan and immediately derives an isolated
-            personal schedule instance for your calendar.
-          </p>
-
-          <form
-            onSubmit={handleCreateAndAdoptPlan}
-            className="mt-4 grid gap-4 sm:grid-cols-2"
-          >
-            <Input
-              label="Plan Title"
-              value={planTitle}
-              onChange={(e) => setPlanTitle(e.target.value)}
-              placeholder="e.g., Linear Algebra 14-Day Sprint"
-              required
-            />
-            <Select
-              label="Visibility"
-              value={planVisibility}
-              onChange={(e) =>
-                setPlanVisibility(e.target.value as PlanVisibilityView)
-              }
-              options={[...VISIBILITY_OPTIONS]}
-            />
-            <div className="sm:col-span-2">
-              <Textarea
-                label="Study Objective"
-                value={planObjective}
-                onChange={(e) => setPlanObjective(e.target.value)}
-                placeholder="What outcome is this study plan targeting?"
-                rows={2}
-                required
-              />
-            </div>
-            <Input
-              label="Start Date"
-              type="date"
-              value={planStartDate}
-              onChange={(e) => setPlanStartDate(e.target.value)}
-              required
-            />
-            <Input
-              label="End Date"
-              type="date"
-              value={planEndDate}
-              onChange={(e) => setPlanEndDate(e.target.value)}
-              required
-            />
-            <Input
-              label="Daily Target Minutes"
-              type="number"
-              min={1}
-              max={1440}
-              value={planDailyMinutes}
-              onChange={(e) => setPlanDailyMinutes(e.target.value)}
-              required
-            />
-            <Input
-              label="Initial Scheduled Activity (Optional)"
-              value={firstActivityTitle}
-              onChange={(e) => setFirstActivityTitle(e.target.value)}
-              placeholder="e.g., Vector Spaces & Basis Review"
-            />
-            {createPlanError && (
-              <p
-                role="alert"
-                className="text-sm font-medium text-[var(--color-danger-ink)] sm:col-span-2"
-              >
-                {createPlanError}
-              </p>
-            )}
-            <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowCreatePlanForm(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" size="sm" disabled={isCreatingPlan}>
-                {isCreatingPlan ? 'Creating...' : 'Create & Adopt Plan'}
-              </Button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {/* Main Two-Column Planner Workspace */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left Sidebar: Personal Plan Instances + Source Plans */}
-        <aside className="space-y-6 lg:col-span-4">
-          {/* Personal Instances */}
-          <section
-            aria-labelledby="personal-instances-heading"
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="personal-instances-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                My Personal Schedules ({instances.length})
+      {/* Active Plan Grouped Agenda */}
+      {!selectedInstance ? (
+        <StateSurface
+          variant="empty"
+          title="Select or create a study plan"
+          description="Choose one of your personal schedules above or build a fresh personal study plan."
+          actionLabel="New Study Plan"
+          onAction={() => setIsCreatePlanDrawerOpen(true)}
+        />
+      ) : (
+        <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+          <div className="flex flex-col gap-3 border-b border-[var(--color-divider)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                {selectedInstance.title}
               </h2>
-            </div>
-
-            {instances.length === 0 ? (
-              <div className="mt-3">
-                <StateSurface
-                  variant="empty"
-                  title="No personal schedules yet"
-                  description="Create a new study plan or adopt a source plan below to build your personal schedule."
-                  actionLabel="Create Study Plan"
-                  onAction={() => setShowCreatePlanForm(true)}
-                />
-              </div>
-            ) : (
-              <ul className="mt-3 space-y-2.5">
-                {instances.map((inst) => {
-                  const instCoverage = computeClientCoveragePercent(inst.items);
-                  const isSelected = selectedInstance?.id === inst.id;
-                  return (
-                    <li key={inst.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedInstanceId(inst.id)}
-                        className={`w-full rounded-[var(--radius-md)] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
-                          isSelected
-                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
-                            : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--color-text)]">
-                            {inst.title}
-                          </span>
-                          {inst.pendingSourceUpdate && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-warning-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-warning-ink)]">
-                              <GitMerge className="h-3 w-3" aria-hidden="true" />
-                              v{inst.pendingSourceUpdate.newVersionNumber}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1 text-xs text-[var(--color-text-muted)]">
-                          {inst.startDate} to {inst.endDate} · {inst.items.length}{' '}
-                          activities
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-xs font-medium">
-                          <span className="text-[var(--color-brand-primary-ink)]">
-                            Coverage: {instCoverage}%
-                          </span>
-                          <span className="text-[var(--color-brand-secondary-ink)]">
-                            Mastery: {inst.masteryPercent}%
-                          </span>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
-          {/* Source Plans Available to Adopt */}
-          <section
-            aria-labelledby="source-plans-heading"
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
-          >
-            <div className="flex items-center gap-2">
-              <Layers
-                className="h-4 w-4 text-[var(--color-brand-secondary-ink)]"
-                aria-hidden="true"
-              />
-              <h2
-                id="source-plans-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                Source Plans ({plans.length})
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Adopting creates a personal derived copy. Source updates never
-              silently overwrite your personal schedule.
-            </p>
-
-            {plans.length === 0 ? (
-              <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-                No source plans visible yet. Use &ldquo;New Study Plan&rdquo; or
-                import a study plan draft from the JSON Import Centre.
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {selectedInstance.objective} · {totalActualMinutes} min logged ·{' '}
+                {averageConfidence !== null
+                  ? `Avg confidence ${averageConfidence}%`
+                  : 'Confidence not scored yet'}
               </p>
-            ) : (
-              <ul className="mt-3 space-y-2.5">
-                {plans.map((plan) => (
-                  <li
-                    key={plan.id}
-                    className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="text-sm font-semibold text-[var(--color-text)]">
-                        {plan.title}
-                      </div>
-                      <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-                        v{plan.versionNumber}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      {plan.objective}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
-                      <span>{plan.dailyTargetMinutes} min/day</span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={adoptingPlanId === plan.id}
-                        onClick={() => handleAdoptSourcePlan(plan.id)}
-                      >
-                        {adoptingPlanId === plan.id
-                          ? 'Adopting...'
-                          : 'Adopt to My Schedule'}
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </aside>
-
-        {/* Right Detail Column */}
-        <section className="space-y-6 lg:col-span-8">
-          {!selectedInstance ? (
-            <StateSurface
-              variant="empty"
-              title="Select or create a study plan"
-              description="Choose one of your personal schedules on the left, adopt a source plan, or build a fresh personal study plan."
-              actionLabel="New Study Plan"
-              onAction={() => setShowCreatePlanForm(true)}
-            />
-          ) : (
-            <>
-              {/* Pending Source Update Review Banner */}
-              {selectedInstance.pendingSourceUpdate && (
-                <div
-                  role="region"
-                  aria-label="Pending source plan update"
-                  className="rounded-[var(--radius-lg)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-4 text-[var(--color-warning-ink)]"
+            </div>
+            <div
+              role="tablist"
+              aria-label="Schedule item filters"
+              className="flex flex-wrap gap-1.5"
+            >
+              {(
+                [
+                  ['all', 'All'],
+                  ['due_today', 'Due Today'],
+                  ['remaining', 'Remaining'],
+                  ['completed', 'Completed'],
+                ] as const
+              ).map(([tabKey, label]) => (
+                <button
+                  key={tabKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={filterTab === tabKey}
+                  onClick={() => setFilterTab(tabKey)}
+                  className={cn(
+                    'rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    filterTab === tabKey
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                  )}
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-sm font-bold">
-                        <GitMerge className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>
-                          Source Plan Update Available (v
-                          {selectedInstance.sourceVersionNumber ?? 1} &rarr; v
-                          {selectedInstance.pendingSourceUpdate.newVersionNumber})
-                        </span>
-                      </div>
-                      <p className="text-sm">
-                        {selectedInstance.pendingSourceUpdate.changeSummary}
-                      </p>
-                      <p className="text-xs">
-                        Accepting safely merges unstarted updates and new items while
-                        strictly preserving your customized, in-progress, or completed
-                        sessions.
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="primary"
-                        disabled={resolvingUpdateId === selectedInstance.id}
-                        onClick={() =>
-                          handleResolvePendingUpdate(
-                            selectedInstance.id,
-                            'accept_merge',
-                          )
-                        }
-                      >
-                        Accept &amp; merge
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={resolvingUpdateId === selectedInstance.id}
-                        onClick={() =>
-                          handleResolvePendingUpdate(
-                            selectedInstance.id,
-                            'reject',
-                          )
-                        }
-                      >
-                        Keep my schedule
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {/* Progress Coverage vs Subject Mastery Metrics */}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-brand-primary-ink)]">
-                    <Target className="h-4 w-4" aria-hidden="true" />
-                    <span>Schedule Coverage</span>
+          {groupedAgenda.length === 0 ? (
+            <div className="mt-4">
+              <StateSurface
+                variant="empty"
+                title="No schedule items in this view"
+                description="Use + Add Task to schedule a study session or reset filters to inspect all activities."
+                actionLabel={filterTab !== 'all' ? 'Reset filters' : '+ Add Task'}
+                onAction={
+                  filterTab !== 'all'
+                    ? () => setFilterTab('all')
+                    : () => setIsAddTaskDrawerOpen(true)
+                }
+              />
+            </div>
+          ) : (
+            <div className="mt-5 space-y-6">
+              {groupedAgenda.map((group) => (
+                <div key={group.id} className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-text-muted)]">
+                    <span>{group.label}</span>
+                    <span className="tabular-nums">{group.items.length}</span>
                   </div>
-                  <div className="mt-2 text-2xl font-bold text-[var(--color-text)]">
-                    {coveragePercent}%
-                  </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]">
-                    <div
-                      className="h-full bg-[var(--color-brand-primary)] transition-all"
-                      style={{ width: `${coveragePercent}%` }}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                    Weighted by scheduled activity completion only.
-                  </p>
-                </div>
-
-                <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-brand-secondary-ink)]">
-                    <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                    <span>Subject Mastery</span>
-                  </div>
-                  <div className="mt-2 text-2xl font-bold text-[var(--color-text)]">
-                    {selectedInstance.masteryPercent}%
-                  </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]">
-                    <div
-                      className="h-full bg-[var(--color-brand-secondary)] transition-all"
-                      style={{ width: `${selectedInstance.masteryPercent}%` }}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                    Separate from schedule coverage; reflects practice &amp;
-                    assessment mastery.
-                  </p>
-                </div>
-
-                <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-brand-accent-ink)]">
-                    <Clock className="h-4 w-4" aria-hidden="true" />
-                    <span>Time &amp; Confidence</span>
-                  </div>
-                  <div className="mt-2 text-2xl font-bold text-[var(--color-text)]">
-                    {totalActualMinutes} min
-                  </div>
-                  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                    Avg confidence:{' '}
-                    {averageConfidence !== null
-                      ? `${averageConfidence}%`
-                      : 'Not scored yet'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Active Plan Schedule List */}
-              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                      {selectedInstance.title}
-                    </h2>
-                    <p className="text-sm text-[var(--color-text-muted)]">
-                      {selectedInstance.objective}
-                    </p>
-                  </div>
-                  <div
-                    role="tablist"
-                    aria-label="Schedule item filters"
-                    className="flex flex-wrap gap-1.5"
-                  >
-                    {(
-                      [
-                        ['all', 'All'],
-                        ['due_today', 'Due Today'],
-                        ['remaining', 'Remaining'],
-                        ['completed', 'Completed'],
-                      ] as const
-                    ).map(([tabKey, label]) => (
-                      <button
-                        key={tabKey}
-                        type="button"
-                        role="tab"
-                        aria-selected={filterTab === tabKey}
-                        onClick={() => setFilterTab(tabKey)}
-                        className={`rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium transition-colors ${
-                          filterTab === tabKey
-                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                            : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {filteredItems.length === 0 ? (
-                  <div className="mt-4">
-                    <StateSurface
-                      variant="empty"
-                      title="No schedule items in this view"
-                      description="Add a study session below or reset filters to view all scheduled activities."
-                      {...(filterTab !== 'all'
-                        ? {
-                            actionLabel: 'Reset filters',
-                            onAction: () => setFilterTab('all'),
-                          }
-                        : {})}
-                    />
-                  </div>
-                ) : (
-                  <ul className="mt-4 space-y-3">
-                    {filteredItems.map((item) => {
+                  <ul className="divide-y divide-[var(--color-divider)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+                    {group.items.map((item) => {
                       const statusMeta = getStatusBadgeClasses(item.status);
                       const isEditing = editingItemId === item.itemId;
                       return (
-                        <li
-                          key={item.id}
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
-                        >
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <li key={item.id} className="p-4">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-sm font-semibold text-[var(--color-text)]">
@@ -1925,40 +1649,36 @@ export function LearningPlannerView({
                                   />
                                   {statusMeta.label}
                                 </span>
-                                {item.customizedByLearner && (
+                                {item.customizedByLearner ? (
                                   <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
                                     Customized
                                   </span>
-                                )}
+                                ) : null}
                               </div>
-                              <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-muted)]">
-                                <span>Date: {item.scheduledDate}</span>
-                                <span>Planned: {item.durationMinutes} min</span>
-                                <span>
-                                  Recurrence: {formatRecurrenceLabel(item.recurrence)}
-                                </span>
-                                <span>Completion: {item.completionPercent}%</span>
-                                <span>
-                                  Actual: {item.actualMinutesSpent} min
-                                </span>
-                                {item.confidenceScore !== null && (
-                                  <span>
-                                    Confidence: {item.confidenceScore}%
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-[var(--color-text-muted)]">
+                                <span>{item.scheduledDate}</span>
+                                <span>Planned {item.durationMinutes} min</span>
+                                <span>Actual {item.actualMinutesSpent} min</span>
+                                <span>{formatRecurrenceLabel(item.recurrence)}</span>
+                                <span>{item.completionPercent}% done</span>
+                                {item.confidenceScore !== null ? (
+                                  <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface)] px-1.5 py-0.5 font-medium text-[var(--color-text)]">
+                                    Confidence {item.confidenceScore}%
                                   </span>
-                                )}
-                                {item.topicId && (
-                                  <span>Topic: {item.topicId}</span>
-                                )}
+                                ) : null}
+                                {item.topicId ? (
+                                  <span className="font-mono">{item.topicId}</span>
+                                ) : null}
                               </div>
-                              {item.notes && (
+                              {item.notes ? (
                                 <p className="text-xs text-[var(--color-text-muted)]">
                                   Notes: {item.notes}
                                 </p>
-                              )}
+                              ) : null}
                             </div>
 
                             <div className="flex shrink-0 flex-wrap gap-2">
-                              {item.status !== 'completed' && (
+                              {item.status !== 'completed' ? (
                                 <Button
                                   type="button"
                                   size="sm"
@@ -1981,7 +1701,7 @@ export function LearningPlannerView({
                                 >
                                   Mark Done
                                 </Button>
-                              )}
+                              ) : null}
                               <Button
                                 type="button"
                                 size="sm"
@@ -1997,7 +1717,7 @@ export function LearningPlannerView({
                             </div>
                           </div>
 
-                          {isEditing && (
+                          {isEditing ? (
                             <div className="mt-4 grid gap-3 border-t border-[var(--color-divider)] pt-3 sm:grid-cols-2">
                               <Select
                                 label="Activity Status"
@@ -2082,577 +1802,871 @@ export function LearningPlannerView({
                                 </Button>
                               </div>
                             </div>
-                          )}
+                          ) : null}
                         </li>
                       );
                     })}
                   </ul>
-                )}
-              </div>
-
-              {/* Add Schedule Activity Form */}
-              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-                <h3 className="text-base font-semibold text-[var(--color-text)]">
-                  Add Personal Schedule Activity
-                </h3>
-                <form
-                  onSubmit={handleAddScheduleItem}
-                  className="mt-3 grid gap-3 sm:grid-cols-2"
-                >
-                  <Input
-                    label="Activity Title"
-                    value={itemTitle}
-                    onChange={(e) => setItemTitle(e.target.value)}
-                    placeholder="e.g., Timed Past Paper Section B"
-                    required
-                  />
-                  <Input
-                    label="Scheduled Date"
-                    type="date"
-                    value={itemDate}
-                    onChange={(e) => setItemDate(e.target.value)}
-                    required
-                  />
-                  <Input
-                    label="Duration (Minutes)"
-                    type="number"
-                    min={1}
-                    max={1440}
-                    value={itemDuration}
-                    onChange={(e) => setItemDuration(e.target.value)}
-                    required
-                  />
-                  <Select
-                    label="Recurrence"
-                    value={itemRecurrence}
-                    onChange={(e) =>
-                      setItemRecurrence(e.target.value as RecurrencePatternView)
-                    }
-                    options={[...RECURRENCE_OPTIONS]}
-                  />
-                  <Input
-                    label="Topic / Syllabus Ref (Optional)"
-                    value={itemTopicRef}
-                    onChange={(e) => setItemTopicRef(e.target.value)}
-                    placeholder="e.g., topic-kinematics"
-                  />
-                  <Input
-                    label="Session Notes (Optional)"
-                    value={itemNotes}
-                    onChange={(e) => setItemNotes(e.target.value)}
-                    placeholder="Focus notes"
-                  />
-                  {addItemError && (
-                    <p
-                      role="alert"
-                      className="text-sm font-medium text-[var(--color-danger-ink)] sm:col-span-2"
-                    >
-                      {addItemError}
-                    </p>
-                  )}
-                  <div className="flex justify-end sm:col-span-2">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      variant="primary"
-                      disabled={isAddingItem}
-                    >
-                      <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                      {isAddingItem ? 'Adding...' : 'Add Activity'}
-                    </Button>
-                  </div>
-                </form>
-              </div>
-            </>
+                </div>
+              ))}
+            </div>
           )}
         </section>
+      )}
+    </div>
+  );
+
+  const errorNotebookTabContent = (
+    <section
+      aria-labelledby="error-notebook-adaptive-heading"
+      className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-divider)] pb-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <BookOpen
+              className="h-5 w-5 text-[var(--color-brand-secondary-ink)]"
+              aria-hidden="true"
+            />
+            <h2
+              id="error-notebook-adaptive-heading"
+              className="text-base font-semibold text-[var(--color-text)]"
+            >
+              Error Notebook &amp; Adaptive Planning Proposals
+            </h2>
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Capture recurring mistakes across all 7 categories and review
+            approval-gated revision proposals before they touch your schedule.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="primary"
+          onClick={() => {
+            setErrorNotebookError(null);
+            setIsLogErrorDrawerOpen(true);
+          }}
+        >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Log Mistake</span>
+        </Button>
       </div>
 
-      {/* Phase 7: External Calendar Sync (Study Buddy Internal Calendar = Source of Truth) */}
-      <section
-        aria-labelledby="external-calendar-sync-heading"
-        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Calendar
-                className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
-                aria-hidden="true"
-              />
-              <h2
-                id="external-calendar-sync-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                External Calendar Sync (Adapter)
-              </h2>
-            </div>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              Exports active schedule sessions behind a pluggable calendar adapter.
-              Study Buddy remains your source of truth—external edits or deletions
-              are surfaced as conflicts without deleting your plan items.
-            </p>
-          </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold ${
-              isCalendarAdapterConfigured
-                ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
-                : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
-            }`}
-          >
-            {isCalendarAdapterConfigured ? (
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>
-              {isCalendarAdapterConfigured
-                ? 'Google Calendar Adapter Configured'
-                : 'Unconfigured — fail-closed'}
-            </span>
+      {/* Approval-Gated Adaptive Planning Proposals */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[var(--color-text)]">
+            Adaptive Schedule Proposals ({selectedInstanceProposals.length})
+          </h3>
+          <span className="text-xs text-[var(--color-text-muted)]">
+            Approval-gated · Never edits schedule silently
           </span>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-[200px] flex-1 sm:max-w-xs">
-            <Input
-              label="Target Calendar ID"
-              value={calendarIdInput}
-              onChange={(e) => setCalendarIdInput(e.target.value)}
-              placeholder="primary"
-            />
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            disabled={!selectedInstance || isSyncingCalendar}
-            onClick={handleSyncActivePlanToCalendar}
-          >
-            <RefreshCw
-              className={`mr-1.5 h-4 w-4 ${isSyncingCalendar ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            {isSyncingCalendar
-              ? 'Syncing calendar...'
-              : 'Sync active plan to calendar'}
-          </Button>
-        </div>
-
-        {calendarSyncError && (
+        {proposalActionError ? (
           <div
             role="alert"
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-3 py-2 text-sm text-[var(--color-danger-ink)]"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-3 py-2 text-xs text-[var(--color-danger-ink)]"
           >
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{calendarSyncError}</span>
+              <span>{proposalActionError}</span>
             </div>
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              disabled={!selectedInstance || isSyncingCalendar}
-              onClick={handleSyncActivePlanToCalendar}
+              onClick={() => setProposalActionError(null)}
             >
-              Retry sync
+              Dismiss
             </Button>
           </div>
-        )}
+        ) : null}
 
-        {calendarSyncSummary && (
-          <p
-            role="status"
-            className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-3 py-2 text-sm text-[var(--color-success-ink)]"
-          >
-            {calendarSyncSummary}
-          </p>
-        )}
-
-        <div className="mt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-            Synced Calendar Bindings ({calendarBindings.length})
-          </h3>
-          {calendarBindings.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-              No external calendar events bound yet. Configure Google Calendar
-              credentials and run a sync when ready.
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {calendarBindings.map((binding) => (
-                <li
-                  key={binding.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2.5 text-xs"
-                >
+        {selectedInstanceProposals.length === 0 ? (
+          <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-xs text-[var(--color-text-muted)]">
+            No adaptive proposals yet. Generate a revision proposal from any
+            Error Notebook item below to review it before modifying your schedule.
+          </div>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {selectedInstanceProposals.map((proposal) => (
+              <li
+                key={proposal.id}
+                className={cn(
+                  'rounded-[var(--radius-md)] border p-4 text-xs',
+                  proposal.status === 'pending'
+                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface-raised)]',
+                )}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-[var(--color-text)]">
-                      Item {binding.internalItemId} → Event {binding.externalEventId}
+                    <div className="text-sm font-semibold text-[var(--color-text)]">
+                      {proposal.suggestedItem.title}
                     </div>
                     <div className="tabular-nums text-[var(--color-text-muted)]">
-                      Calendar: {binding.externalCalendarId} · Last synced:{' '}
-                      {binding.lastSyncedAt}
+                      {formatProposalKindLabel(proposal.kind)} ·{' '}
+                      {proposal.suggestedItem.scheduledDate} ·{' '}
+                      {proposal.suggestedItem.durationMinutes} min
                     </div>
-                    {binding.lastError && (
-                      <div className="text-[var(--color-warning-ink)]">
-                        {binding.lastError}
-                      </div>
-                    )}
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${getCalendarSyncStatusBadgeClasses(
-                      binding.syncStatus,
-                    )}`}
-                  >
-                    {binding.syncStatus === 'none' ? (
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    {formatCalendarSyncStatusLabel(binding.syncStatus)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      {/* Phase 7: Error Notebook & Approval-Gated Adaptive Proposals */}
-      <section
-        aria-labelledby="error-notebook-adaptive-heading"
-        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <BookOpen
-                className="h-5 w-5 text-[var(--color-brand-secondary-ink)]"
-                aria-hidden="true"
-              />
-              <h2
-                id="error-notebook-adaptive-heading"
-                className="text-base font-semibold text-[var(--color-text)]"
-              >
-                Error Notebook &amp; Adaptive Planning Proposals
-              </h2>
-            </div>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              Capture recurring mistakes across all seven diagnostic categories and
-              generate spaced-revision proposals. Proposals stay pending until you
-              explicitly accept or reject them.
-            </p>
-          </div>
-          <span className="tabular-nums rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-muted)]">
-            {errorEntries.length} logged ·{' '}
-            {selectedInstanceProposals.filter((p) => p.status === 'pending').length}{' '}
-            pending proposals
-          </span>
-        </div>
-
-        <div className="mt-5 grid gap-6 lg:grid-cols-12">
-          {/* Error Notebook Entry Form & List */}
-          <div className="space-y-4 lg:col-span-6">
-            <form
-              onSubmit={handleCreateErrorEntry}
-              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:grid-cols-2"
-            >
-              <h3 className="text-sm font-semibold text-[var(--color-text)] sm:col-span-2">
-                Log Mistake in Error Notebook
-              </h3>
-              <Input
-                label="Topic Tag"
-                value={errorTopicTag}
-                onChange={(e) => setErrorTopicTag(e.target.value)}
-                placeholder="e.g., Gibbs Free Energy"
-                required
-              />
-              <Select
-                label="Error Category"
-                value={errorCategory}
-                onChange={(e) =>
-                  setErrorCategory(e.target.value as ErrorNotebookCategoryView)
-                }
-                options={[...ERROR_CATEGORY_OPTIONS]}
-              />
-              <Input
-                label="Next Review Date"
-                type="date"
-                value={errorReviewDate}
-                onChange={(e) => setErrorReviewDate(e.target.value)}
-                required
-              />
-              <Input
-                label="Mistake Summary"
-                value={errorPromptSummary}
-                onChange={(e) => setErrorPromptSummary(e.target.value)}
-                placeholder="What slipped or broke down?"
-                required
-              />
-              <div className="sm:col-span-2">
-                <Textarea
-                  label="Correction Takeaway"
-                  value={errorTakeaway}
-                  onChange={(e) => setErrorTakeaway(e.target.value)}
-                  placeholder="Rule or check to apply next time"
-                  rows={2}
-                  required
-                />
-              </div>
-              {errorNotebookError && (
-                <p
-                  role="alert"
-                  className="text-sm font-medium text-[var(--color-danger-ink)] sm:col-span-2"
-                >
-                  {errorNotebookError}
-                </p>
-              )}
-              <div className="flex justify-end sm:col-span-2">
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant="primary"
-                  disabled={isSavingErrorEntry}
-                >
-                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {isSavingErrorEntry ? 'Saving...' : 'Log Error Entry'}
-                </Button>
-              </div>
-            </form>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                Recorded Mistakes ({filteredErrorEntries.length})
-              </h3>
-              <div className="min-w-[180px]">
-                <Select
-                  label="Filter Category"
-                  value={errorFilterCategory}
-                  onChange={(e) => setErrorFilterCategory(e.target.value)}
-                  options={[
-                    { value: 'all', label: 'All 7 categories' },
-                    ...ERROR_CATEGORY_OPTIONS,
-                  ]}
-                />
-              </div>
-            </div>
-
-            {filteredErrorEntries.length === 0 ? (
-              errorFilterCategory !== 'all' ? (
-                <StateSurface
-                  variant="empty"
-                  compact
-                  badgeLabel="Filter empty"
-                  title="No mistakes in this category"
-                  description="Reset the category filter to view all Error Notebook entries."
-                  actionLabel="Reset filters"
-                  onAction={() => setErrorFilterCategory('all')}
-                />
-              ) : (
-                <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-sm text-[var(--color-text-muted)]">
-                  No Error Notebook entries match this filter yet.
-                </p>
-              )
-            ) : (
-              <ul className="space-y-3">
-                {filteredErrorEntries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="text-sm font-semibold text-[var(--color-text)]">
-                          {entry.topicTag}
-                        </div>
-                        <div className="mt-0.5 tabular-nums text-[var(--color-text-muted)]">
-                          {formatErrorCategoryLabel(entry.category)} · Review by{' '}
-                          {entry.nextReviewDate}
-                        </div>
-                      </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${
-                          entry.resolved
-                            ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
-                            : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
-                        }`}
-                      >
-                        {entry.resolved ? (
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        {entry.resolved ? 'Resolved' : 'Needs review'}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-[var(--color-text)]">
-                      {entry.promptSummary}
-                    </p>
-                    <p className="mt-1 text-[var(--color-text-muted)]">
-                      Takeaway: {entry.takeaway}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={togglingEntryId === entry.id}
-                        onClick={() => handleToggleErrorResolved(entry)}
-                      >
-                        {entry.resolved ? 'Reopen' : 'Mark resolved'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="primary"
-                        disabled={
-                          !selectedInstance || proposingEntryId === entry.id
-                        }
-                        onClick={() => handleGenerateRevisionProposal(entry.id)}
-                      >
-                        <Lightbulb
-                          className="mr-1.5 h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        {proposingEntryId === entry.id
-                          ? 'Proposing...'
-                          : 'Generate revision proposal'}
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Approval-Gated Adaptive Planning Proposals */}
-          <div className="space-y-3 lg:col-span-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                Adaptive Schedule Proposals ({selectedInstanceProposals.length})
-              </h3>
-              <span className="text-xs text-[var(--color-text-muted)]">
-                Approval-gated · Never edits schedule silently
-              </span>
-            </div>
-
-            {proposalActionError && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-3 py-2 text-xs text-[var(--color-danger-ink)]"
-              >
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{proposalActionError}</span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setProposalActionError(null)}
-                >
-                  Dismiss
-                </Button>
-              </div>
-            )}
-
-            {selectedInstanceProposals.length === 0 ? (
-              <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-5 text-sm text-[var(--color-text-muted)]">
-                No adaptive proposals yet. Generate a revision proposal from any
-                Error Notebook item to review it here before modifying your
-                schedule.
-              </div>
-            ) : (
-              <ul className="space-y-3">
-                {selectedInstanceProposals.map((proposal) => (
-                  <li
-                    key={proposal.id}
-                    className={`rounded-[var(--radius-md)] border p-4 text-xs ${
-                      proposal.status === 'pending'
-                        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)]'
+                    className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${
+                      proposal.status === 'accepted'
+                        ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
+                        : proposal.status === 'rejected'
+                          ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
+                          : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
                     }`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-0.5">
-                        <div className="text-sm font-semibold text-[var(--color-text)]">
-                          {proposal.suggestedItem.title}
-                        </div>
-                        <div className="tabular-nums text-[var(--color-text-muted)]">
-                          {formatProposalKindLabel(proposal.kind)} ·{' '}
-                          {proposal.suggestedItem.scheduledDate} ·{' '}
-                          {proposal.suggestedItem.durationMinutes} min
-                        </div>
-                      </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${
-                          proposal.status === 'accepted'
-                            ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
-                            : proposal.status === 'rejected'
-                              ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
-                              : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
-                        }`}
-                      >
-                        {proposal.status === 'accepted' ? (
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        ) : proposal.status === 'rejected' ? (
-                          <XCircle className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        {proposal.status === 'accepted'
-                          ? 'Accepted'
-                          : proposal.status === 'rejected'
-                            ? 'Rejected'
-                            : 'Pending approval'}
-                      </span>
-                    </div>
-
-                    <p className="mt-2 text-[var(--color-text)]">
-                      {proposal.rationale}
-                    </p>
-
-                    {proposal.status === 'pending' && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="primary"
-                          disabled={reviewingProposalId === proposal.id}
-                          onClick={() =>
-                            handleReviewProposal(proposal.id, 'accept')
-                          }
-                        >
-                          <CheckCircle2
-                            className="mr-1.5 h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                          Accept &amp; apply
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          disabled={reviewingProposalId === proposal.id}
-                          onClick={() =>
-                            handleReviewProposal(proposal.id, 'reject')
-                          }
-                        >
-                          <XCircle
-                            className="mr-1.5 h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                          Reject
-                        </Button>
-                      </div>
+                    {proposal.status === 'accepted' ? (
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    ) : proposal.status === 'rejected' ? (
+                      <XCircle className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Clock className="h-3 w-3" aria-hidden="true" />
                     )}
-                  </li>
-                ))}
-              </ul>
-            )}
+                    {proposal.status === 'accepted'
+                      ? 'Accepted'
+                      : proposal.status === 'rejected'
+                        ? 'Rejected'
+                        : 'Pending approval'}
+                  </span>
+                </div>
+
+                <p className="mt-2 text-[var(--color-text)]">
+                  {proposal.rationale}
+                </p>
+
+                {proposal.status === 'pending' ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      disabled={reviewingProposalId === proposal.id}
+                      onClick={() => handleReviewProposal(proposal.id, 'accept')}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Accept &amp; apply</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={reviewingProposalId === proposal.id}
+                      onClick={() => handleReviewProposal(proposal.id, 'reject')}
+                    >
+                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Reject</span>
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Filterable Error Notebook Entries */}
+      <div className="space-y-4 border-t border-[var(--color-divider)] pt-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h3 className="text-sm font-semibold text-[var(--color-text)]">
+            Recorded Mistakes ({filteredErrorEntries.length})
+          </h3>
+          <div className="min-w-[200px]">
+            <Select
+              label="Filter Category"
+              value={errorFilterCategory}
+              onChange={(e) => setErrorFilterCategory(e.target.value)}
+              options={[
+                { value: 'all', label: 'All 7 categories' },
+                ...ERROR_CATEGORY_OPTIONS,
+              ]}
+            />
           </div>
         </div>
+
+        {filteredErrorEntries.length === 0 ? (
+          errorFilterCategory !== 'all' ? (
+            <StateSurface
+              variant="empty"
+              compact
+              badgeLabel="Filter empty"
+              title="No mistakes in this category"
+              description="Reset the category filter to view all Error Notebook entries."
+              actionLabel="Reset filters"
+              onAction={() => setErrorFilterCategory('all')}
+            />
+          ) : (
+            <StateSurface
+              variant="empty"
+              compact
+              badgeLabel="Clean notebook"
+              title="No Error Notebook entries logged yet"
+              description="Log a mistake or synchronize a released evaluation from Progress & Mastery."
+              actionLabel="+ Log Mistake"
+              onAction={() => setIsLogErrorDrawerOpen(true)}
+            />
+          )
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {filteredErrorEntries.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs"
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-semibold text-[var(--color-text)]">
+                        {entry.topicTag}
+                      </div>
+                      <div className="mt-0.5 tabular-nums text-[var(--color-text-muted)]">
+                        {formatErrorCategoryLabel(entry.category)} · Review by{' '}
+                        {entry.nextReviewDate}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${
+                        entry.resolved
+                          ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
+                          : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
+                      }`}
+                    >
+                      {entry.resolved ? (
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      {entry.resolved ? 'Resolved' : 'Needs review'}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[var(--color-text)]">
+                    {entry.promptSummary}
+                  </p>
+                  <p className="mt-1 text-[var(--color-text-muted)]">
+                    Takeaway: {entry.takeaway}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={togglingEntryId === entry.id}
+                    onClick={() => handleToggleErrorResolved(entry)}
+                  >
+                    {entry.resolved ? 'Reopen' : 'Mark resolved'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={
+                      !selectedInstance || proposingEntryId === entry.id
+                    }
+                    onClick={() => handleGenerateRevisionProposal(entry.id)}
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {proposingEntryId === entry.id
+                        ? 'Proposing...'
+                        : 'Generate revision proposal'}
+                    </span>
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+
+  const calendarSyncTabContent = (
+    <section
+      aria-labelledby="external-calendar-sync-heading"
+      className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Calendar
+              className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
+              aria-hidden="true"
+            />
+            <h2
+              id="external-calendar-sync-heading"
+              className="text-base font-semibold text-[var(--color-text)]"
+            >
+              External Calendar Sync (Adapter)
+            </h2>
+          </div>
+          <p className="max-w-2xl text-xs leading-5 text-[var(--color-text-muted)]">
+            Study Buddy internal calendar remains your source of truth. External
+            edits or deletions in Google Calendar are surfaced as conflict flags
+            without deleting your personal plan items.
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold ${
+            isCalendarAdapterConfigured
+              ? 'border-[var(--color-success)] bg-[var(--color-success-subtle)] text-[var(--color-success-ink)]'
+              : 'border-[var(--color-warning)] bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)]'
+          }`}
+        >
+          {isCalendarAdapterConfigured ? (
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {isCalendarAdapterConfigured
+              ? 'Google Calendar Adapter Configured'
+              : 'Unconfigured — fail-closed'}
+          </span>
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-[200px] flex-1 sm:max-w-xs">
+          <Input
+            label="Target Calendar ID"
+            value={calendarIdInput}
+            onChange={(e) => setCalendarIdInput(e.target.value)}
+            placeholder="primary"
+          />
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="primary"
+          disabled={!selectedInstance || isSyncingCalendar}
+          onClick={handleSyncActivePlanToCalendar}
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${isSyncingCalendar ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
+          <span>
+            {isSyncingCalendar
+              ? 'Syncing calendar...'
+              : 'Sync active plan to calendar'}
+          </span>
+        </Button>
+      </div>
+
+      {calendarSyncError ? (
+        <div
+          role="alert"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-3 py-2 text-sm text-[var(--color-danger-ink)]"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{calendarSyncError}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={!selectedInstance || isSyncingCalendar}
+            onClick={handleSyncActivePlanToCalendar}
+          >
+            Retry sync
+          </Button>
+        </div>
+      ) : null}
+
+      {calendarSyncSummary ? (
+        <p
+          role="status"
+          className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-3 py-2 text-sm text-[var(--color-success-ink)]"
+        >
+          {calendarSyncSummary}
+        </p>
+      ) : null}
+
+      <div className="mt-5 border-t border-[var(--color-divider)] pt-4">
+        <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">
+          Synced Calendar Bindings ({calendarBindings.length})
+        </h3>
+        {calendarBindings.length === 0 ? (
+          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+            No external calendar events bound yet. Configure Google Calendar
+            credentials and run a sync when ready.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-[var(--color-divider)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+            {calendarBindings.map((binding) => (
+              <li
+                key={binding.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-[var(--color-text)]">
+                    Item {binding.internalItemId} → Event {binding.externalEventId}
+                  </div>
+                  <div className="tabular-nums text-[var(--color-text-muted)]">
+                    Calendar: {binding.externalCalendarId} · Last synced:{' '}
+                    {binding.lastSyncedAt}
+                  </div>
+                  {binding.lastError ? (
+                    <div className="text-[var(--color-warning-ink)]">
+                      {binding.lastError}
+                    </div>
+                  ) : null}
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 font-semibold ${getCalendarSyncStatusBadgeClasses(
+                    binding.syncStatus,
+                  )}`}
+                >
+                  {binding.syncStatus === 'none' ? (
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {formatCalendarSyncStatusLabel(binding.syncStatus)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+
+  const workspaceTabs: readonly TabItem[] = [
+    {
+      id: 'schedule',
+      label: `Schedule & Agenda (${selectedInstance?.items.length ?? 0})`,
+      content: scheduleTabContent,
+    },
+    {
+      id: 'error_notebook',
+      label: `Error Notebook & Proposals (${pendingProposalsCount} pending)`,
+      content: errorNotebookTabContent,
+    },
+    {
+      id: 'calendar_sync',
+      label: `External Calendar Sync (${calendarBindings.length})`,
+      content: calendarSyncTabContent,
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="My Learning"
+        title="Study Planner & Schedule"
+        subtitle="Manage derived personal schedules, review source plan diffs safely, and reconcile Error Notebook revision proposals."
+        badges={
+          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>PERSONAL WORKSPACE ONLY</span>
+          </span>
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleRefreshPlanner}
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setCreatePlanError(null);
+                setIsCreatePlanDrawerOpen(true);
+              }}
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              <span>New Study Plan</span>
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={!selectedInstance}
+              onClick={() => {
+                setAddItemError(null);
+                setIsAddTaskDrawerOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add Task</span>
+            </Button>
+          </>
+        }
+      />
+
+      {isOffline ? (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-4 py-3 text-sm text-[var(--color-warning-ink)]"
+        >
+          <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            You appear offline. Schedule changes require an active connection.
+          </span>
+        </div>
+      ) : null}
+
+      {loadError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-4 py-3 text-sm text-[var(--color-danger-ink)]"
+        >
+          <span>{loadError}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={handleRefreshPlanner}
+            disabled={isRefreshing}
+          >
+            Retry refresh
+          </Button>
+        </div>
+      ) : null}
+
+      {/* Coverage vs. Mastery & Reminders Strip */}
+      <section
+        aria-label="Schedule coverage and mastery metrics"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:col-span-2 lg:col-span-6 lg:p-5">
+          <ProgressRing
+            value={coveragePercent}
+            size={68}
+            strokeWidth={6}
+            label="Schedule Coverage"
+            sublabel="Self-reported completion"
+            tone="primary"
+          />
+
+          <div className="min-w-[180px] flex-1 space-y-2 border-t border-[var(--color-divider)] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
+              <span className="inline-flex items-center gap-1.5">
+                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Subject Mastery</span>
+              </span>
+              <span className="font-mono text-sm tabular-nums text-[var(--color-text)]">
+                {selectedInstance?.masteryPercent ?? 0}%
+              </span>
+            </div>
+            <MasteryBar
+              label="Measured separately from coverage"
+              value={selectedInstance?.masteryPercent ?? 0}
+              tone="secondary"
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-2">
+          <MetricStatTile
+            label="Due Today"
+            value={reminders.dueToday.length}
+            caption={
+              reminders.overdue.length > 0
+                ? `${reminders.overdue.length} overdue`
+                : 'On schedule'
+            }
+            tone={reminders.overdue.length > 0 ? 'warning' : 'primary'}
+          />
+        </div>
+
+        <div className="lg:col-span-2">
+          <MetricStatTile
+            label="Pending Proposals"
+            value={pendingProposalsCount}
+            caption="Approval-gated"
+            tone="secondary"
+          />
+        </div>
+
+        <div className="lg:col-span-2">
+          <MetricStatTile
+            label="Unresolved Errors"
+            value={unresolvedErrorsCount}
+            caption={`${errorEntries.length} total logged`}
+            tone="accent"
+          />
+        </div>
       </section>
+
+      {/* Source Plan Update Callout (shown ONLY when pendingSourceUpdate exists) */}
+      {selectedInstance?.pendingSourceUpdate ? (
+        <div
+          role="region"
+          aria-label="Pending source plan update"
+          className="rounded-[var(--radius-lg)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-4 text-[var(--color-warning-ink)]"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <GitMerge className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Source Plan Update Available (v
+                  {selectedInstance.sourceVersionNumber ?? 1} &rarr; v
+                  {selectedInstance.pendingSourceUpdate.newVersionNumber})
+                </span>
+              </div>
+              <p className="text-sm">
+                {selectedInstance.pendingSourceUpdate.changeSummary}
+              </p>
+              <p className="text-xs">
+                Accepting safely merges unstarted updates and new items while
+                strictly preserving your customized, in-progress, or completed
+                sessions.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                disabled={resolvingUpdateId === selectedInstance.id}
+                onClick={() =>
+                  handleResolvePendingUpdate(selectedInstance.id, 'accept_merge')
+                }
+              >
+                Accept &amp; merge
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={resolvingUpdateId === selectedInstance.id}
+                onClick={() =>
+                  handleResolvePendingUpdate(selectedInstance.id, 'reject')
+                }
+              >
+                Keep my schedule
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Focused Tabbed Workspace */}
+      <Tabs
+        ariaLabel="Study planner workspace sections"
+        items={workspaceTabs}
+        value={activeWorkspaceTab}
+        onValueChange={setActiveWorkspaceTab}
+      />
+
+      {/* Drawer 1: + Add Task */}
+      <ActionDrawerForm
+        open={isAddTaskDrawerOpen}
+        onClose={() => !isAddingItem && setIsAddTaskDrawerOpen(false)}
+        title="Add Personal Schedule Activity"
+        description={
+          selectedInstance
+            ? `Adds a session to "${selectedInstance.title}" without altering any source plan.`
+            : 'Select a study plan first.'
+        }
+        submitLabel="Add Activity"
+        isSubmitting={isAddingItem}
+        submitDisabled={!selectedInstance}
+        onSubmit={handleAddScheduleItem}
+      >
+        <Input
+          label="Activity Title"
+          value={itemTitle}
+          onChange={(e) => setItemTitle(e.target.value)}
+          placeholder="e.g., Timed Past Paper Section B"
+          required
+        />
+        <Input
+          label="Scheduled Date"
+          type="date"
+          value={itemDate}
+          onChange={(e) => setItemDate(e.target.value)}
+          required
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label="Duration (Minutes)"
+            type="number"
+            min={1}
+            max={1440}
+            value={itemDuration}
+            onChange={(e) => setItemDuration(e.target.value)}
+            required
+          />
+          <Select
+            label="Recurrence"
+            value={itemRecurrence}
+            onChange={(e) =>
+              setItemRecurrence(e.target.value as RecurrencePatternView)
+            }
+            options={[...RECURRENCE_OPTIONS]}
+          />
+        </div>
+        <Input
+          label="Topic / Syllabus Ref (Optional)"
+          value={itemTopicRef}
+          onChange={(e) => setItemTopicRef(e.target.value)}
+          placeholder="e.g., topic-kinematics"
+        />
+        <Textarea
+          label="Session Notes (Optional)"
+          rows={2}
+          value={itemNotes}
+          onChange={(e) => setItemNotes(e.target.value)}
+          placeholder="Focus notes"
+        />
+        {addItemError ? (
+          <p role="alert" className="text-xs font-medium text-[var(--color-danger-ink)]">
+            {addItemError}
+          </p>
+        ) : null}
+      </ActionDrawerForm>
+
+      {/* Drawer 2: New Study Plan */}
+      <ActionDrawerForm
+        open={isCreatePlanDrawerOpen}
+        onClose={() => !isCreatingPlan && setIsCreatePlanDrawerOpen(false)}
+        title="Create Personal Study Plan"
+        description="Creates a clean source study plan and derives an isolated personal schedule instance."
+        submitLabel="Create & Adopt Plan"
+        isSubmitting={isCreatingPlan}
+        onSubmit={handleCreateAndAdoptPlan}
+      >
+        <Input
+          label="Plan Title"
+          value={planTitle}
+          onChange={(e) => setPlanTitle(e.target.value)}
+          placeholder="e.g., Linear Algebra 14-Day Sprint"
+          required
+        />
+        <Select
+          label="Visibility"
+          value={planVisibility}
+          onChange={(e) =>
+            setPlanVisibility(e.target.value as PlanVisibilityView)
+          }
+          options={[...VISIBILITY_OPTIONS]}
+        />
+        <Textarea
+          label="Study Objective"
+          value={planObjective}
+          onChange={(e) => setPlanObjective(e.target.value)}
+          placeholder="What outcome is this study plan targeting?"
+          rows={2}
+          required
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label="Start Date"
+            type="date"
+            value={planStartDate}
+            onChange={(e) => setPlanStartDate(e.target.value)}
+            required
+          />
+          <Input
+            label="End Date"
+            type="date"
+            value={planEndDate}
+            onChange={(e) => setPlanEndDate(e.target.value)}
+            required
+          />
+        </div>
+        <Input
+          label="Daily Target Minutes"
+          type="number"
+          min={1}
+          max={1440}
+          value={planDailyMinutes}
+          onChange={(e) => setPlanDailyMinutes(e.target.value)}
+          required
+        />
+        <Input
+          label="Initial Scheduled Activity (Optional)"
+          value={firstActivityTitle}
+          onChange={(e) => setFirstActivityTitle(e.target.value)}
+          placeholder="e.g., Vector Spaces & Basis Review"
+        />
+        {createPlanError ? (
+          <p role="alert" className="text-xs font-medium text-[var(--color-danger-ink)]">
+            {createPlanError}
+          </p>
+        ) : null}
+      </ActionDrawerForm>
+
+      {/* Drawer 3: + Log Mistake */}
+      <ActionDrawerForm
+        open={isLogErrorDrawerOpen}
+        onClose={() => !isSavingErrorEntry && setIsLogErrorDrawerOpen(false)}
+        title="Log Mistake in Error Notebook"
+        description="Classify mistakes across the 7 diagnostic categories so revision proposals target real gaps."
+        submitLabel="Log Error Entry"
+        isSubmitting={isSavingErrorEntry}
+        onSubmit={handleCreateErrorEntry}
+      >
+        <Input
+          label="Topic Tag"
+          value={errorTopicTag}
+          onChange={(e) => setErrorTopicTag(e.target.value)}
+          placeholder="e.g., Gibbs Free Energy"
+          required
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select
+            label="Error Category"
+            value={errorCategory}
+            onChange={(e) =>
+              setErrorCategory(e.target.value as ErrorNotebookCategoryView)
+            }
+            options={[...ERROR_CATEGORY_OPTIONS]}
+          />
+          <Input
+            label="Next Review Date"
+            type="date"
+            value={errorReviewDate}
+            onChange={(e) => setErrorReviewDate(e.target.value)}
+            required
+          />
+        </div>
+        <Input
+          label="Mistake Summary"
+          value={errorPromptSummary}
+          onChange={(e) => setErrorPromptSummary(e.target.value)}
+          placeholder="What slipped or broke down?"
+          required
+        />
+        <Textarea
+          label="Correction Takeaway"
+          value={errorTakeaway}
+          onChange={(e) => setErrorTakeaway(e.target.value)}
+          placeholder="Rule or check to apply next time"
+          rows={3}
+          required
+        />
+        {errorNotebookError ? (
+          <p role="alert" className="text-xs font-medium text-[var(--color-danger-ink)]">
+            {errorNotebookError}
+          </p>
+        ) : null}
+      </ActionDrawerForm>
     </div>
   );
 }

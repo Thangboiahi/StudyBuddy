@@ -1,4 +1,4 @@
-# Phase 22 — Real-Browser Workspace UX & AppShell QA (`P22-01`)
+# Phase 22 — Real-Browser Workspace UX & AppShell QA (`P22-01`–`P22-02`)
 
 **Date:** 2026-12-06  
 **Environment:** Local Next.js 15.5.29 Dev Server (`http://localhost:3000`) with `STUDY_BUDDY_DEMO_MODE="true"` and `NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE="true"`  
@@ -32,3 +32,30 @@ Real-browser visual and functional QA passed across `/app`, `/app/planner`, `/ap
 
 - **Console errors / hydration warnings:** `0` across all tested routes and viewports.
 - **Failed HTTP requests (`>= 400`):** `0`.
+
+---
+
+## `P22-02` Core Daily Learner Loop Redesign QA (2026-12-06)
+
+### 1. Summary
+
+Real-browser visual and functional QA (`Maya Sen`, Demo Mode) passed across all 7 redesigned daily learner routes (`/app`, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, `/app/imports`) in both Desktop (`1440x900`) and Mobile Portrait (`390x844`), across Light and Dark themes, with `0` console errors, `0` failed HTTP requests (`>= 400`), and `0px` horizontal overflow (`scrollWidth <= innerWidth` on all 7 routes at both viewports).
+
+### 2. Route-by-Route Interactive & Layout Checks
+
+| Route | Key Checks Verified in Real Browser | Status |
+|---|---|---|
+| `/app` (Today Hub) | `WorkspacePageHeader`, 4-column KPI strip (`ProgressRing` + 3 `MetricStatTile`s), asymmetric `lg:grid-cols-12` bento layout, Core Workspace Grid with `WorkspaceIcons`, Personal Notes & Bookmarks rail, and desktop side-drawer / mobile bottom-sheet `ActionDrawerForm` + `Escape` dismissal. | PASS |
+| `/app/planner` | `ProgressRing` (Schedule Coverage) separated from Measured Mastery callout & `MetricStatTile`s; Source Plan Update banner (`Accept & merge` / `Keep my schedule`); `Schedule & Agenda`, `Error Notebook & Proposals`, and `External Calendar Sync` tabs; `+ Add Task` and `New Study Plan` `ActionDrawerForm`s. | PASS |
+| `/app/progress` | Dual-Ring Diagnostic Hero comparing Self-Reported Schedule Coverage % vs Measured Assessment Mastery % with `Coverage–Mastery Gap` badge; `MasteryBar` visual bars with `70%` weak-topic threshold marker; interactive `Weak Topics Only` filter + `Reset filters`; `Sync Released Evaluation` & `Link Plan Activity` drawers. | PASS |
+| `/app/syllabus` | Master–Detail split (`lg:grid-cols-12`), selectable syllabus cards with Principle 15 verification badges, indented Curriculum Hierarchy Tree (`Subject -> Unit -> Topic -> Subtopic -> Objectives`), and `New Syllabus` / `Create Version` drawers. | PASS |
+| `/app/resources` | Streamlined single-row search/kind/visibility filter bar + `Reset filters`, responsive resource card grid with kind/visibility/access pills, and `Add Resource` / `Map to Topic` drawers. | PASS |
+| `/app/prompt-studio` | `0 Study Buddy AI credits` badge, `Workflow Guides` drawer (`Print guide` & `Download .md`), 2-pane Studio Workbench generating live prompt preview, `Copy prompt`, `Download .txt`, and `/app/imports` staging link. | PASS |
+| `/app/imports` | `3-Step Staging Bar` (`1. Supply JSON` -> `2. Validate Schema` -> `3. Approve Draft`), schema/kind controls, paste/`.json` file drop zone, and non-auto-publish/non-auto-schedule staging report. | PASS |
+
+### 3. Post-QA Polish Fixes Applied
+
+1. **Duplicate `+` Affordance Removal (`LearnerDashboardView`, `LearningPlannerView`, `SyllabusManagerView`, `ResourceLibraryView`):** Removed literal `+ ` text prefixes from primary/secondary buttons that already render `<Plus />` SVG icons.
+2. **Import Centre Label Wrapping (`ImportCentreView`):** Shortened `Expected artifact kind (optional)` to `Artifact kind (optional)` so paired field labels align cleanly on one line alongside `Idempotency key (optional)`.
+3. **Singular/Plural Grammar (`LearnerDashboardView`):** Fixed KPI tile captions to render singular `note` / `bookmark` when count is `1` and plural otherwise.
+4. **Native Select Chevron Inspection (`FormControls.tsx`):** Verified `<Select>` already applies `appearance-none` so only one custom chevron renders.
