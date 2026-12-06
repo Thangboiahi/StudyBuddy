@@ -1909,6 +1909,7 @@ export function ExamWorkspaceView({
       {/* Accessible Published Tests Catalog */}
       <section
         aria-labelledby="published-tests-catalog-heading"
+        data-tour="exams-directory"
         className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">

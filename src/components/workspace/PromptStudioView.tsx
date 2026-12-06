@@ -304,7 +304,10 @@ export function PromptStudioView({
         subtitle="Build schema-aligned prompts for your own ChatGPT, Gemini, or Claude workspace, then stage the JSON output safely in the Import Centre."
         badges={
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
+            <span
+              data-tour="prompt-zero-credit"
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]"
+            >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>0 Study Buddy AI credits</span>
             </span>
@@ -335,7 +338,10 @@ export function PromptStudioView({
       />
 
       {/* 2-Pane Studio Workbench */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div
+        data-tour="prompt-workbench"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+      >
         {/* Left Pane: Task & Context Configurator (5 cols) */}
         <section
           aria-labelledby="prompt-builder-form-heading"

@@ -54,7 +54,7 @@ export interface CommandPaletteEntry {
   readonly iconId: WorkspaceIconId;
   readonly badge?: string;
   readonly keywords: readonly string[];
-  readonly actionId?: 'toggle-theme';
+  readonly actionId?: 'toggle-theme' | 'open-wizard' | 'start-tour';
 }
 
 export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroupMeta[] = [
@@ -650,6 +650,9 @@ export function buildCommandEntries(
   options: {
     readonly canToggleTheme: boolean;
     readonly isDark?: boolean;
+    readonly canOpenWizard?: boolean;
+    readonly canStartTour?: boolean;
+    readonly activeTourLabel?: string;
   },
 ): CommandPaletteEntry[] {
   const seenHrefs = new Set<string>();
@@ -685,6 +688,34 @@ export function buildCommandEntries(
       description: 'Toggle workspace light or dark appearance',
       iconId: options.isDark ? 'sun' : 'moon',
       keywords: ['theme', 'dark', 'light', 'mode', 'appearance', 'toggle'],
+    });
+  }
+
+  if (options.canOpenWizard) {
+    entries.push({
+      id: 'action:open-wizard',
+      kind: 'action',
+      actionId: 'open-wizard',
+      label: 'Run 60-Second Setup Wizard',
+      groupLabel: 'Guided Onboarding',
+      description: 'Pick your primary goal, starter tracks, and role walkthrough',
+      iconId: 'sparkles',
+      keywords: ['onboarding', 'wizard', 'setup', 'start', 'tutorial', 'welcome'],
+    });
+  }
+
+  if (options.canStartTour) {
+    entries.push({
+      id: 'action:start-tour',
+      kind: 'action',
+      actionId: 'start-tour',
+      label: 'Start Guided Page Tour',
+      groupLabel: 'Guided Onboarding',
+      description: options.activeTourLabel
+        ? `Launch interactive spotlight walkthrough (${options.activeTourLabel})`
+        : 'Launch interactive spotlight walkthrough on this workspace',
+      iconId: 'help',
+      keywords: ['tour', 'walkthrough', 'guide', 'help', 'spotlight'],
     });
   }
 

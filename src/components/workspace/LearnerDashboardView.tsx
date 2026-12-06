@@ -18,6 +18,7 @@ import {
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { StateSurface } from '@/components/feedback/StateSurface';
 import { WorkspaceIcon, type WorkspaceIconId } from '@/components/layout/WorkspaceIcons';
+import { useOptionalOnboarding } from '@/components/onboarding';
 import { SkeletonCard, SkeletonList } from '@/components/loading/Skeletons';
 import {
   Button,
@@ -239,6 +240,7 @@ export function LearnerDashboardView({
   initialError = null,
 }: LearnerDashboardViewProps) {
   const { pushToast } = useToast();
+  const onboarding = useOptionalOnboarding();
 
   const [dashboard, setDashboard] = useState<LearnerDashboardDataView | null>(
     initialDashboard,
@@ -895,9 +897,62 @@ export function LearnerDashboardView({
         }
       />
 
+      {/* First-Run Dismissible Welcome & Setup Strip */}
+      {onboarding?.hydrated &&
+      !onboarding.state.completedWizard &&
+      !onboarding.state.dismissedBanner ? (
+        <section
+          aria-label="Workspace onboarding quick start"
+          className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-brand-primary)]/35 bg-[var(--color-brand-primary-subtle)] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-surface)] text-[var(--color-brand-primary-ink)]">
+              <WorkspaceIcon id="sparkles" size={18} />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">
+                New to Study Buddy? Tailor your workspace in 60 seconds
+              </h2>
+              <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+                Pick a role-based starter path or take a 5-step guided tour of
+                your Today Hub. Your personal notes stay private by default.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => onboarding.openWizard()}
+            >
+              Start 60-Second Setup
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => onboarding.startTour('today_hub')}
+            >
+              Take Workspace Tour
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onboarding.dismissBanner()}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
       {/* KPI & Pulse Row */}
       <section
         aria-label="Daily learning pulse"
+        data-tour="today-kpi-pulse"
         className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
         <div className="flex items-center rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
@@ -963,7 +1018,11 @@ export function LearnerDashboardView({
           ) : null}
 
           {/* Continue Learning / Next Actions */}
-          <section aria-labelledby="continue-learning-heading" className="space-y-3">
+          <section
+            aria-labelledby="continue-learning-heading"
+            data-tour="today-quick-actions"
+            className="space-y-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="continue-learning-heading"
@@ -1331,6 +1390,7 @@ export function LearnerDashboardView({
         <aside className="space-y-6 lg:col-span-4">
           <section
             aria-labelledby="personal-feed-heading"
+            data-tour="today-personal-notes"
             className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">

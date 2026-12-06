@@ -637,7 +637,10 @@ export function LearningProgressView({
           </div>
         ) : null}
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div
+          data-tour="progress-dual-rings"
+          className="mt-5 grid gap-4 md:grid-cols-2"
+        >
           <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <ProgressRing
@@ -860,6 +863,7 @@ export function LearningProgressView({
 
       <section
         aria-labelledby="topic-mastery-list-heading"
+        data-tour="progress-mastery-list"
         className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">

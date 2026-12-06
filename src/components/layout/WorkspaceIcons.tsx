@@ -38,7 +38,9 @@ export type WorkspaceIconId =
   | 'moon'
   | 'chevron-down'
   | 'chevron-right'
-  | 'more';
+  | 'more'
+  | 'help'
+  | 'play';
 
 export interface WorkspaceIconProps {
   readonly id: WorkspaceIconId;
@@ -282,6 +284,18 @@ function renderIconPaths(id: WorkspaceIconId): ReactNode {
           <circle cx="12" cy="12" r="1.5" />
           <circle cx="19" cy="12" r="1.5" />
         </>
+      );
+    case 'help':
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.25a2.6 2.6 0 0 1 5.05.9c0 1.7-2.55 2.2-2.55 3.6" />
+          <circle cx="12" cy="17" r="0.6" />
+        </>
+      );
+    case 'play':
+      return (
+        <path d="M7 5.5a1 1 0 0 1 1.5-.86l10 6.5a1 1 0 0 1 0 1.72l-10 6.5A1 1 0 0 1 7 18.5v-13z" />
       );
   }
 }

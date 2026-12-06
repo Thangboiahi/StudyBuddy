@@ -79,6 +79,7 @@
   --color-selection: #DCE6F7;
   --color-disabled: #E2E8F0;
   --color-disabled-text: #64748B;
+  --sb-spotlight-scrim: rgb(15 23 42 / 0.44);
 }
 
 :root.dark,
@@ -131,6 +132,7 @@
   --color-selection: #1F3256;
   --color-disabled: #1E293B;
   --color-disabled-text: #94A3B8;
+  --sb-spotlight-scrim: rgb(2 6 23 / 0.68);
 }
 
 @layer base {
@@ -409,7 +411,8 @@
   }
 
   .sb-overlay-backdrop,
-  .sb-overlay-panel {
+  .sb-overlay-panel,
+  .sb-spotlight-ring {
     transition: none !important;
   }
 }
@@ -481,5 +484,16 @@
   transition:
     opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
     transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sb-spotlight-ring {
+  box-shadow:
+    0 0 0 9999px var(--sb-spotlight-scrim),
+    0 0 0 3px var(--color-brand-primary);
+  transition:
+    top 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

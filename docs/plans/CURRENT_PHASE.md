@@ -2,20 +2,21 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 23 — Role-Based Onboarding Wizards, Interactive Spotlight Product Tours & Contextual Help Center (`ACTIVE — NEXT: P23-01`)  
+**Active Phase:** Phase 23 — Interactive Tutorials, Onboarding Wizards, Product Tours & Help Center ([`PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)) (`ACTIVE — P23-01 COMPLETE; P23-02 NEXT`)  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
 **Previous Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **COMPLETE (`2026-12-06`, `P22-01`–`P22-05`, [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–22 (`P0-01`–`P22-05`) COMPLETE (`2026-12-06`), closing Phase 22 with `tests/unit/phase22-ux-audit.test.ts` (`38` Vitest suites, `414/414` tests passing), `52/52` static pages, 4-viewport (`1440x900`, `768x1024`, `390x844`, `844x390`) Light/Dark & keyboard/focus real-browser QA sweep (`CommandPalette` Phone Landscape fix verified), and [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md). Next step: **`P23-01` — Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center**.
+**Status:** Phases 0–22 (`P0-01`–`P22-05`) and **`P23-01`** COMPLETE (`2026-12-06`) (`39` Vitest suites, `421/421` tests passing including `tests/unit/onboarding-and-tours.test.ts`, `52/52` static pages, and 4-viewport Light/Dark real-browser QA in [`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)). Next step: **`P23-02` — Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit**.
 
 ## Active Phase Objective
 
 Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight product tours, and a searchable contextual help center tailored to learners, teachers, institution admins, creators, developers, guardians, and platform operators while preserving `ADR-0002`–`ADR-0013` boundaries.
 
-## Phase 23 Task Tracker (`ACTIVE — NEXT`)
+## Phase 23 Task Tracker (`ACTIVE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P23-01` | Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center | **NEXT** |
+| `P23-01` | Role-Based 60-Second Onboarding Wizard (`OnboardingWizardModal`), dismissible Today Hub welcome strip, 4-tour `SpotlightTour` engine (`today_hub`, `study_planner`, `assessment_mastery`, `prompt_studio`), `OnboardingGuideMenu` + `Cmd/Ctrl+K` `CommandPalette` quick actions, passive `data-tour` hooks across 5 core workspaces, `tests/unit/onboarding-and-tours.test.ts` (`7` tests; `39` suites, `421/421` passing), and 4-viewport Light/Dark Browser QA ([`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)) | **COMPLETE (`2026-12-06`)** |
+| `P23-02` | Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit | **NEXT** |
 
 ## Phase 22 Task Tracker (`COMPLETE`)
 
@@ -190,5 +191,5 @@ Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P22-03` — Assessments, Marketplace, Institutions, Live & Ops Workspaces Redesign**.
+- Proceed to **`P23-02` — Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit**.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).
