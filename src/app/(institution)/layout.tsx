@@ -28,6 +28,9 @@ export default async function InstitutionWorkspaceLayout({
     <WorkspaceSessionNavProvider
       roles={access.session.roles}
       memberships={access.session.memberships}
+      userDisplayName={
+        access.session.displayName ?? access.session.email ?? access.session.userId
+      }
     >
       {children}
     </WorkspaceSessionNavProvider>

@@ -3,7 +3,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   ChevronDown,
@@ -19,7 +18,13 @@ import {
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
 import { SkeletonList } from '@/components/loading/Skeletons';
-import { Button, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Input, Select, Textarea, useToast } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
+import { cn } from '@/lib/cn';
+
 export type SyllabusSourceKind =
   | 'personal'
   | 'community'
@@ -118,35 +123,35 @@ function formatVerificationStatusBadge(status: SyllabusVerificationStatus): {
       return {
         label: 'Officially Verified',
         badgeClass:
-          'bg-[var(--color-status-success-subtle)] text-[var(--color-status-success-fg)] border-[var(--color-status-success-border)]',
+          'bg-[var(--color-success-subtle)] text-[var(--color-success-ink)] border-[var(--color-success)]',
         icon: ShieldCheck,
       };
     case 'ai_generated_unverified':
       return {
         label: 'AI Generated (Unverified)',
         badgeClass:
-          'bg-[var(--color-status-warning-subtle)] text-[var(--color-status-warning-fg)] border-[var(--color-status-warning-border)]',
+          'bg-[var(--color-warning-subtle)] text-[var(--color-warning-ink)] border-[var(--color-warning)]',
         icon: ShieldAlert,
       };
     case 'imported_unverified':
       return {
         label: 'Imported (Unverified)',
         badgeClass:
-          'bg-[var(--color-status-info-subtle)] text-[var(--color-status-info-fg)] border-[var(--color-status-info-border)]',
+          'bg-[var(--color-info-subtle)] text-[var(--color-info-ink)] border-[var(--color-info)]',
         icon: Info,
       };
     case 'user_reviewed':
       return {
         label: 'User Reviewed',
         badgeClass:
-          'bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary)] border-[var(--color-brand-primary)]',
+          'bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)] border-[var(--color-brand-primary)]',
         icon: ShieldCheck,
       };
     case 'community_reviewed':
       return {
         label: 'Community Reviewed',
         badgeClass:
-          'bg-[var(--color-brand-accent-subtle)] text-[var(--color-brand-accent)] border-[var(--color-brand-accent)]',
+          'bg-[var(--color-brand-accent-subtle)] text-[var(--color-brand-accent-ink)] border-[var(--color-brand-accent)]',
         icon: ShieldCheck,
       };
     case 'draft':
@@ -160,7 +165,10 @@ function formatVerificationStatusBadge(status: SyllabusVerificationStatus): {
   }
 }
 
-export function matchesSyllabusQuery(syllabus: SyllabusRecord, rawQuery: string): boolean {
+export function matchesSyllabusQuery(
+  syllabus: SyllabusRecord,
+  rawQuery: string,
+): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
 
@@ -228,8 +236,8 @@ export function SyllabusManagerView({
   persistenceConfigured = true,
   initialError = null,
 }: SyllabusManagerViewProps) {
-  const [syllabuses, setSyllabuses] = useState<SyllabusRecord[]>(
-    () => (initialSyllabuses ? [...initialSyllabuses] : []),
+  const [syllabuses, setSyllabuses] = useState<SyllabusRecord[]>(() =>
+    initialSyllabuses ? [...initialSyllabuses] : [],
   );
   const [selectedSyllabusId, setSelectedSyllabusId] = useState<string | null>(
     () => initialSyllabuses?.[0]?.id ?? null,
@@ -240,7 +248,7 @@ export function SyllabusManagerView({
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [isOffline, setIsOffline] = useState(false);
 
-  // Modals state
+  // Drawers state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isVersionOpen, setIsVersionOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -248,7 +256,8 @@ export function SyllabusManagerView({
   // Create form state
   const [newTitle, setNewTitle] = useState('');
   const [newVersionLabel, setNewVersionLabel] = useState('1.0');
-  const [newSourceKind, setNewSourceKind] = useState<SyllabusSourceKind>('personal');
+  const [newSourceKind, setNewSourceKind] =
+    useState<SyllabusSourceKind>('personal');
   const [newIssuerAuthority, setNewIssuerAuthority] = useState('');
   const [newSourceReference, setNewSourceReference] = useState('');
   const [newApplicableYear, setNewApplicableYear] = useState('');
@@ -262,7 +271,9 @@ export function SyllabusManagerView({
   const [versionChangeSummary, setVersionChangeSummary] = useState('');
 
   // Hierarchy expanded nodes state
-  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({});
+  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>(
+    {},
+  );
 
   const { pushToast } = useToast();
   const searchInputId = useId();
@@ -293,17 +304,26 @@ export function SyllabusManagerView({
       });
 
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ApiErrorPayload | null;
-        throw new Error(payload?.error?.message || 'Failed to load syllabuses.');
+        const payload = (await response
+          .json()
+          .catch(() => null)) as ApiErrorPayload | null;
+        throw new Error(
+          payload?.error?.message || 'Failed to load syllabuses.',
+        );
       }
 
       const data = (await response.json()) as { syllabuses: SyllabusRecord[] };
       setSyllabuses(data.syllabuses);
-      if (data.syllabuses.length > 0 && (!selectedSyllabusId || !data.syllabuses.some((s) => s.id === selectedSyllabusId))) {
+      if (
+        data.syllabuses.length > 0 &&
+        (!selectedSyllabusId ||
+          !data.syllabuses.some((s) => s.id === selectedSyllabusId))
+      ) {
         setSelectedSyllabusId(data.syllabuses[0]?.id ?? null);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to refresh syllabuses.';
+      const message =
+        err instanceof Error ? err.message : 'Failed to refresh syllabuses.';
       setLoadError(message);
     } finally {
       setIsLoading(false);
@@ -372,8 +392,12 @@ export function SyllabusManagerView({
       });
 
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ApiErrorPayload | null;
-        throw new Error(payload?.error?.message || 'Failed to create syllabus draft.');
+        const payload = (await response
+          .json()
+          .catch(() => null)) as ApiErrorPayload | null;
+        throw new Error(
+          payload?.error?.message || 'Failed to create syllabus draft.',
+        );
       }
 
       const result = (await response.json()) as { syllabus: SyllabusRecord };
@@ -381,7 +405,6 @@ export function SyllabusManagerView({
       setSelectedSyllabusId(result.syllabus.id);
       setIsCreateOpen(false);
 
-      // Reset form
       setNewTitle('');
       setNewVersionLabel('1.0');
       setNewIssuerAuthority('');
@@ -397,7 +420,8 @@ export function SyllabusManagerView({
         variant: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create syllabus.';
+      const message =
+        err instanceof Error ? err.message : 'Failed to create syllabus.';
       pushToast({
         title: 'Creation Failed',
         description: message,
@@ -408,11 +432,12 @@ export function SyllabusManagerView({
     }
   };
 
-  const handleOpenVersionModal = (source: SyllabusRecord) => {
+  const handleOpenVersionDrawer = (source: SyllabusRecord) => {
     const parts = source.versionLabel.split('.');
-    const nextVer = parts.length === 2 && !Number.isNaN(Number(parts[1]))
-      ? `${parts[0]}.${Number(parts[1]) + 1}`
-      : `${source.versionLabel}.1`;
+    const nextVer =
+      parts.length === 2 && !Number.isNaN(Number(parts[1]))
+        ? `${parts[0]}.${Number(parts[1]) + 1}`
+        : `${source.versionLabel}.1`;
 
     setVersionBumpLabel(nextVer);
     setVersionBumpTitle(`${source.title} (v${nextVer})`);
@@ -442,8 +467,12 @@ export function SyllabusManagerView({
       });
 
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ApiErrorPayload | null;
-        throw new Error(payload?.error?.message || 'Failed to create new syllabus version.');
+        const payload = (await response
+          .json()
+          .catch(() => null)) as ApiErrorPayload | null;
+        throw new Error(
+          payload?.error?.message || 'Failed to create new syllabus version.',
+        );
       }
 
       const result = (await response.json()) as { syllabus: SyllabusRecord };
@@ -457,7 +486,8 @@ export function SyllabusManagerView({
         variant: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to bump version.';
+      const message =
+        err instanceof Error ? err.message : 'Failed to bump version.';
       pushToast({
         title: 'Versioning Failed',
         description: message,
@@ -468,7 +498,8 @@ export function SyllabusManagerView({
     }
   };
 
-  const hasActiveFilters = searchQuery.trim().length > 0 || sourceFilter !== 'all';
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || sourceFilter !== 'all';
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -481,12 +512,16 @@ export function SyllabusManagerView({
   });
 
   const selectedSyllabus = hasActiveFilters
-    ? filteredSyllabuses.find((s) => s.id === selectedSyllabusId) ?? filteredSyllabuses[0] ?? null
-    : syllabuses.find((s) => s.id === selectedSyllabusId) ?? syllabuses[0] ?? null;
+    ? (filteredSyllabuses.find((s) => s.id === selectedSyllabusId) ??
+      filteredSyllabuses[0] ??
+      null)
+    : (syllabuses.find((s) => s.id === selectedSyllabusId) ??
+      syllabuses[0] ??
+      null);
 
   if (!persistenceConfigured) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <StateSurface
           variant="error"
           title="Persistence Not Configured"
@@ -498,7 +533,7 @@ export function SyllabusManagerView({
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <StateSurface
           variant="error"
           title="Unable to Load Syllabuses"
@@ -511,114 +546,112 @@ export function SyllabusManagerView({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Top Breadcrumb & Controls */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <WorkspacePageHeader
+        groupLabel="My Learning"
+        title="Syllabus & Curriculum Taxonomy"
+        subtitle="Explore hierarchical 6-level curricula, verified learning objectives, and immutable syllabus versions with provenance discipline."
+        actions={
+          <>
             <Link
-              href="/app"
-              className="inline-flex items-center gap-1 hover:text-[var(--color-text)] transition-colors"
+              href="/app/resources"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <ArrowLeft className="h-3 w-3" />
-              <span>Learner Workspace</span>
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              <span>Resource Library</span>
             </Link>
-            <span>/</span>
-            <span className="text-[var(--color-text)] font-medium">Syllabus Explorer</span>
-          </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-            Syllabus &amp; Curriculum Taxonomy
-          </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Explore hierarchical curriculum structures, verified learning objectives, and versioned syllabi.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link href="/app/resources">
-            <Button variant="secondary" size="sm">
-              <Layers className="mr-1.5 h-4 w-4" />
-              Resource Library
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={refreshSyllabuses}
+              disabled={isLoading}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>Refresh</span>
             </Button>
-          </Link>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={refreshSyllabuses}
-            disabled={isLoading}
-          >
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            New Syllabus Draft
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!selectedSyllabus}
+              onClick={() =>
+                selectedSyllabus && handleOpenVersionDrawer(selectedSyllabus)
+              }
+            >
+              <GitBranch className="h-4 w-4" aria-hidden="true" />
+              <span>Create Version</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>New Syllabus</span>
+            </Button>
+          </>
+        }
+      />
 
-      {isOffline && (
+      {isOffline ? (
         <div
           role="status"
-          className="mb-4 rounded-[var(--radius-md)] border border-[var(--color-status-warning-border)] bg-[var(--color-status-warning-subtle)] px-4 py-2.5 text-xs text-[var(--color-status-warning-fg)]"
+          className="rounded-[var(--radius-md)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-4 py-2.5 text-xs text-[var(--color-warning-ink)]"
         >
-          You appear to be offline. Showing cached curricula; saving new drafts or versions requires a connection.
+          You appear to be offline. Showing cached curricula; saving new drafts
+          or versions requires a connection.
         </div>
-      )}
+      ) : null}
 
       {/* Principle 15 Provenance Notice */}
-      <div className="mb-6 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-        <div className="flex items-start gap-3">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-primary)]" aria-hidden="true" />
-          <div className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-            <strong className="font-semibold text-[var(--color-text)]">
-              Trust &amp; Provenance Discipline (Principle 11 &amp; 15):
-            </strong>{' '}
-            AI-generated or imported syllabuses remain marked as unverified unless official authoritative evidence is explicitly verified by authorized reviewers. Syllabus version changes create new immutable version records without rewriting completed learner history.
-          </div>
-        </div>
+      <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs leading-5 text-[var(--color-text-muted)]">
+        <Info
+          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
+          aria-hidden="true"
+        />
+        <p>
+          <strong className="font-semibold text-[var(--color-text)]">
+            Trust &amp; Provenance Discipline (Principle 11 &amp; 15):
+          </strong>{' '}
+          AI-generated or imported syllabuses stay marked as unverified unless
+          official evidence is explicitly attested. Version bumps create new
+          immutable records without altering historical progress.
+        </p>
       </div>
 
-      {/* Main 2-Column Responsive Layout */}
+      {/* Master-Detail Split */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Syllabus List & Filtering (4 cols on lg) */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-            <div className="flex flex-col gap-3">
-              <div className="relative">
-                <Input
-                  id={searchInputId}
-                  label="Search curricula"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search curricula..."
-                  className="text-sm"
-                />
-              </div>
+        {/* Left Master Rail (4 cols) */}
+        <div className="space-y-4 lg:col-span-4">
+          <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <div className="space-y-3">
+              <Input
+                id={searchInputId}
+                label="Search curricula"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, topic, or code..."
+              />
 
-              <div>
-                <Select
-                  label="Source"
-                  value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value)}
-                  className="h-8 text-xs py-1"
-                  options={[
-                    { value: 'all', label: 'All Sources' },
-                    { value: 'official_preset', label: 'Official Presets' },
-                    { value: 'personal', label: 'Personal Drafts' },
-                    { value: 'community', label: 'Community' },
-                    { value: 'institution', label: 'Institution' },
-                    { value: 'imported', label: 'Imported' },
-                  ]}
-                />
-              </div>
-              {hasActiveFilters && (
+              <Select
+                label="Source"
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                options={[
+                  { value: 'all', label: 'All Sources' },
+                  { value: 'official_preset', label: 'Official Presets' },
+                  { value: 'personal', label: 'Personal Drafts' },
+                  { value: 'community', label: 'Community' },
+                  { value: 'institution', label: 'Institution' },
+                  { value: 'imported', label: 'Imported' },
+                ]}
+              />
+
+              {hasActiveFilters ? (
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-[var(--color-text-muted)]">
+                  <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
                     Showing {filteredSyllabuses.length} of {syllabuses.length}
                   </span>
                   <Button
@@ -626,31 +659,30 @@ export function SyllabusManagerView({
                     variant="ghost"
                     size="sm"
                     onClick={resetFilters}
-                    className="h-7 px-2 text-xs"
                   >
-                    <X className="mr-1 h-3 w-3" />
-                    Reset filters
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Reset filters</span>
                   </Button>
                 </div>
-              )}
+              ) : null}
             </div>
 
-            <div className="mt-4 border-t border-[var(--color-border)] pt-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">
+            <div className="mt-4 border-t border-[var(--color-divider)] pt-3">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--color-text-muted)]">
                 <span>Available Curricula</span>
-                <span>{filteredSyllabuses.length}</span>
+                <span className="tabular-nums">{filteredSyllabuses.length}</span>
               </div>
 
               {isLoading ? (
                 <SkeletonList rows={3} />
               ) : filteredSyllabuses.length === 0 ? (
-                <div className="py-6 text-center space-y-3">
+                <div className="space-y-3 py-6 text-center">
                   <p className="text-xs text-[var(--color-text-muted)]">
                     {hasActiveFilters
                       ? 'No syllabuses match your current search or source filter.'
                       : 'No syllabuses available yet.'}
                   </p>
-                  {hasActiveFilters && (
+                  {hasActiveFilters ? (
                     <Button
                       type="button"
                       variant="secondary"
@@ -659,42 +691,46 @@ export function SyllabusManagerView({
                     >
                       Reset filters
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               ) : (
-                <div className="flex flex-col gap-2 max-h-[600px] overflow-y-auto pr-1">
+                <div className="sb-scroll-surface flex max-h-[560px] flex-col gap-2 overflow-y-auto pr-1">
                   {filteredSyllabuses.map((item) => {
                     const isSelected = item.id === selectedSyllabus?.id;
-                    const badge = formatVerificationStatusBadge(item.verificationStatus);
+                    const badge = formatVerificationStatusBadge(
+                      item.verificationStatus,
+                    );
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedSyllabusId(item.id)}
-                        className={`w-full text-left rounded-[var(--radius-md)] border p-3 transition-colors ${
+                        className={cn(
+                          'w-full rounded-[var(--radius-md)] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
                           isSelected
-                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] shadow-xs'
-                            : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-raised)]'
-                        }`}
+                            ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)]',
+                        )}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-sm font-semibold text-[var(--color-text)] line-clamp-1">
+                          <h2 className="line-clamp-1 text-sm font-semibold text-[var(--color-text)]">
                             {item.title}
                           </h2>
-                          <span className="shrink-0 text-[10px] font-mono rounded px-1.5 py-0.5 bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                          <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--color-text-muted)]">
                             v{item.versionLabel}
                           </span>
                         </div>
 
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-medium border rounded px-1.5 py-0.5 ${badge.badgeClass}`}
+                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
                           >
-                            <badge.icon className="h-2.5 w-2.5" />
-                            {badge.label}
+                            <badge.icon className="h-3 w-3" aria-hidden="true" />
+                            <span>{badge.label}</span>
                           </span>
-                          <span className="text-[10px] text-[var(--color-text-muted)]">
-                            {item.subjects.length} subject{item.subjects.length === 1 ? '' : 's'}
+                          <span className="text-[11px] tabular-nums text-[var(--color-text-muted)]">
+                            {item.subjects.length} subject
+                            {item.subjects.length === 1 ? '' : 's'}
                           </span>
                         </div>
                       </button>
@@ -706,94 +742,118 @@ export function SyllabusManagerView({
           </div>
         </div>
 
-        {/* Right Column: Selected Syllabus Hierarchy & Details (8 cols on lg) */}
-        <div className="lg:col-span-8 flex flex-col gap-4">
+        {/* Right Detail Column (8 cols) */}
+        <div className="lg:col-span-8">
           {!selectedSyllabus ? (
-            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8">
+            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8">
               <StateSurface
                 variant="empty"
-                title={hasActiveFilters ? 'No Matching Syllabuses' : 'No Syllabus Selected'}
+                title={
+                  hasActiveFilters
+                    ? 'No Matching Syllabuses'
+                    : 'No Syllabus Selected'
+                }
                 description={
                   hasActiveFilters
                     ? 'No syllabuses match your search query or source filter. Reset filters to view all curricula.'
                     : 'Select a syllabus from the list or create a new draft to begin structuring learning topics.'
                 }
-                actionLabel={hasActiveFilters ? 'Reset filters' : 'Create Syllabus'}
-                onAction={hasActiveFilters ? resetFilters : () => setIsCreateOpen(true)}
+                actionLabel={hasActiveFilters ? 'Reset filters' : '+ New Syllabus'}
+                onAction={
+                  hasActiveFilters ? resetFilters : () => setIsCreateOpen(true)
+                }
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              {/* Syllabus Header Card */}
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
+            <div className="space-y-4">
+              {/* Provenance & Issuer Header */}
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-mono text-[var(--color-brand-primary)] font-semibold">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--color-brand-primary-ink)]">
                         Version {selectedSyllabus.versionLabel}
                       </span>
-                      {selectedSyllabus.applicableYear && (
-                        <span className="text-xs text-[var(--color-text-muted)]">
-                          • {selectedSyllabus.applicableYear}
+                      {selectedSyllabus.applicableYear ? (
+                        <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                          · {selectedSyllabus.applicableYear}
                         </span>
-                      )}
-                      <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-medium border rounded px-2 py-0.5 ${
-                          formatVerificationStatusBadge(selectedSyllabus.verificationStatus).badgeClass
-                        }`}
-                      >
-                        {formatVerificationStatusBadge(selectedSyllabus.verificationStatus).label}
-                      </span>
+                      ) : null}
+                      {(() => {
+                        const badge = formatVerificationStatusBadge(
+                          selectedSyllabus.verificationStatus,
+                        );
+                        return (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-medium ${badge.badgeClass}`}
+                          >
+                            <badge.icon className="h-3 w-3" aria-hidden="true" />
+                            <span>{badge.label}</span>
+                          </span>
+                        );
+                      })()}
                     </div>
                     <h2 className="mt-1.5 text-xl font-bold text-[var(--color-text)]">
                       {selectedSyllabus.title}
                     </h2>
-                    {selectedSyllabus.issuerAuthority && (
+                    {selectedSyllabus.issuerAuthority ? (
                       <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                        Authority: <span className="text-[var(--color-text)]">{selectedSyllabus.issuerAuthority}</span>
+                        Authority:{' '}
+                        <span className="font-medium text-[var(--color-text)]">
+                          {selectedSyllabus.issuerAuthority}
+                        </span>
                       </p>
-                    )}
+                    ) : null}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => handleOpenVersionModal(selectedSyllabus)}
-                    >
-                      <GitBranch className="mr-1.5 h-3.5 w-3.5" />
-                      Create New Version
-                    </Button>
-                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleOpenVersionDrawer(selectedSyllabus)}
+                  >
+                    <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Create New Version</span>
+                  </Button>
                 </div>
 
-                {/* Metadata & Licence Footnote */}
-                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
-                  {selectedSyllabus.sourceReference && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--color-divider)] pt-3 text-xs text-[var(--color-text-muted)]">
+                  {selectedSyllabus.sourceReference ? (
                     <div>
-                      Source: <span className="font-mono text-[var(--color-text)]">{selectedSyllabus.sourceReference}</span>
+                      Source:{' '}
+                      <span className="font-mono text-[var(--color-text)]">
+                        {selectedSyllabus.sourceReference}
+                      </span>
                     </div>
-                  )}
-                  {selectedSyllabus.licenceNote && (
+                  ) : null}
+                  {selectedSyllabus.licenceNote ? (
                     <div>
-                      Licence: <span className="text-[var(--color-text)]">{selectedSyllabus.licenceNote}</span>
+                      Licence:{' '}
+                      <span className="text-[var(--color-text)]">
+                        {selectedSyllabus.licenceNote}
+                      </span>
                     </div>
-                  )}
+                  ) : null}
                   <div>
-                    Scope: <span className="capitalize text-[var(--color-text)]">{selectedSyllabus.workspaceScope}</span>
+                    Scope:{' '}
+                    <span className="capitalize text-[var(--color-text)]">
+                      {selectedSyllabus.workspaceScope}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Hierarchy Tree Viewer */}
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[var(--color-brand-primary)]" />
-                    Curriculum Taxonomy (6-Level Hierarchy)
+              {/* Curriculum Hierarchy Tree */}
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-divider)] pb-3">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text)]">
+                    <BookOpen
+                      className="h-4 w-4 text-[var(--color-brand-primary-ink)]"
+                      aria-hidden="true"
+                    />
+                    <span>Curriculum Hierarchy Tree</span>
                   </h3>
                   <span className="text-xs text-[var(--color-text-muted)]">
-                    Subject → Unit → Topic → Subtopic → Objective
+                    Subject → Unit → Topic → Subtopic → Objectives
                   </span>
                 </div>
 
@@ -810,13 +870,12 @@ export function SyllabusManagerView({
                       return (
                         <div
                           key={subject.id || subjectKey}
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] overflow-hidden"
+                          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)]"
                         >
-                          {/* Subject Node Header */}
                           <button
                             type="button"
                             onClick={() => toggleNodeExpanded(subjectKey)}
-                            className="w-full flex items-center justify-between p-3.5 text-left bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)] transition-colors"
+                            className="flex w-full items-center justify-between p-3.5 text-left transition-colors hover:bg-[var(--color-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                           >
                             <div className="flex items-center gap-2.5">
                               {isSubjectOpen ? (
@@ -824,23 +883,23 @@ export function SyllabusManagerView({
                               ) : (
                                 <ChevronRight className="h-4 w-4 text-[var(--color-text-muted)]" />
                               )}
-                              <span className="font-semibold text-sm text-[var(--color-text)]">
-                                {subject.code && (
-                                  <span className="mr-1.5 font-mono text-xs text-[var(--color-brand-primary)]">
+                              <span className="text-sm font-semibold text-[var(--color-text)]">
+                                {subject.code ? (
+                                  <span className="mr-1.5 font-mono text-xs text-[var(--color-brand-primary-ink)]">
                                     [{subject.code}]
                                   </span>
-                                )}
+                                ) : null}
                                 {subject.name}
                               </span>
                             </div>
-                            <span className="text-xs text-[var(--color-text-muted)]">
-                              {subject.units.length} unit{subject.units.length === 1 ? '' : 's'}
+                            <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                              {subject.units.length} unit
+                              {subject.units.length === 1 ? '' : 's'}
                             </span>
                           </button>
 
-                          {/* Subject Units */}
-                          {isSubjectOpen && (
-                            <div className="p-3 pt-0 space-y-3">
+                          {isSubjectOpen ? (
+                            <div className="space-y-3 p-3.5 pt-0">
                               {subject.units.map((unit, uIdx) => {
                                 const unitKey = `${subjectKey}-unit-${uIdx}`;
                                 const isUnitOpen = expandedNodes[unitKey] ?? true;
@@ -848,116 +907,132 @@ export function SyllabusManagerView({
                                 return (
                                   <div
                                     key={unit.id || unitKey}
-                                    className="ml-3 sm:ml-5 border-l-2 border-[var(--color-brand-primary)] pl-3 space-y-2.5"
+                                    className="ml-3 space-y-2.5 border-l-2 border-[var(--color-brand-primary)] pl-3.5 sm:ml-5"
                                   >
-                                    {/* Unit Header */}
                                     <button
                                       type="button"
                                       onClick={() => toggleNodeExpanded(unitKey)}
-                                      className="flex items-center gap-2 text-left font-medium text-xs text-[var(--color-text)] hover:text-[var(--color-brand-primary)]"
+                                      className="flex items-center gap-2 text-left text-xs font-semibold text-[var(--color-text)] hover:text-[var(--color-brand-primary-ink)]"
                                     >
                                       {isUnitOpen ? (
-                                        <ChevronDown className="h-3 w-3 text-[var(--color-text-muted)]" />
+                                        <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                                       ) : (
-                                        <ChevronRight className="h-3 w-3 text-[var(--color-text-muted)]" />
+                                        <ChevronRight className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                                       )}
-                                      <span>Unit {unit.order}: {unit.title}</span>
+                                      <span>
+                                        Unit {unit.order}: {unit.title}
+                                      </span>
                                     </button>
 
-                                    {/* Unit Topics */}
-                                    {isUnitOpen && (
-                                      <div className="space-y-2 ml-4">
+                                    {isUnitOpen ? (
+                                      <div className="ml-4 space-y-2 border-l border-[var(--color-divider)] pl-3">
                                         {unit.topics.map((topic, tIdx) => {
                                           const topicKey = `${unitKey}-top-${tIdx}`;
-                                          const isTopicOpen = expandedNodes[topicKey] ?? false;
+                                          const isTopicOpen =
+                                            expandedNodes[topicKey] ?? false;
 
                                           return (
                                             <div
                                               key={topic.id || topicKey}
-                                              className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5"
+                                              className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
                                             >
                                               <div className="flex items-start justify-between gap-2">
                                                 <button
                                                   type="button"
-                                                  onClick={() => toggleNodeExpanded(topicKey)}
-                                                  className="flex items-center gap-1.5 text-left text-xs font-semibold text-[var(--color-text)] hover:text-[var(--color-brand-primary)]"
+                                                  onClick={() =>
+                                                    toggleNodeExpanded(topicKey)
+                                                  }
+                                                  className="flex items-center gap-1.5 text-left text-xs font-semibold text-[var(--color-text)] hover:text-[var(--color-brand-primary-ink)]"
                                                 >
                                                   {isTopicOpen ? (
-                                                    <ChevronDown className="h-3 w-3" />
+                                                    <ChevronDown className="h-3.5 w-3.5" />
                                                   ) : (
-                                                    <ChevronRight className="h-3 w-3" />
+                                                    <ChevronRight className="h-3.5 w-3.5" />
                                                   )}
-                                                  <span>Topic {topic.order}: {topic.title}</span>
+                                                  <span>
+                                                    Topic {topic.order}:{' '}
+                                                    {topic.title}
+                                                  </span>
                                                 </button>
 
                                                 <Link
                                                   href={`/app/resources?topicId=${encodeURIComponent(topic.id)}`}
-                                                  className="text-[10px] text-[var(--color-brand-primary)] hover:underline inline-flex items-center gap-1"
+                                                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-brand-primary-ink)] hover:underline"
                                                 >
                                                   <span>Resources</span>
-                                                  <ArrowRight className="h-2.5 w-2.5" />
+                                                  <ArrowRight className="h-3 w-3" />
                                                 </Link>
                                               </div>
 
-                                              {/* Topic Objectives & Subtopics */}
-                                              {isTopicOpen && (
-                                                <div className="mt-2.5 space-y-2 border-t border-[var(--color-border)] pt-2 text-[11px]">
-                                                  {topic.objectives.length > 0 && (
+                                              {isTopicOpen ? (
+                                                <div className="mt-2.5 space-y-2 border-t border-[var(--color-divider)] pt-2.5 text-xs">
+                                                  {topic.objectives.length > 0 ? (
                                                     <div>
-                                                      <div className="font-semibold text-[var(--color-text-muted)] uppercase tracking-wider text-[9px] mb-1">
+                                                      <div className="mb-1 text-[11px] font-semibold text-[var(--color-text-muted)]">
                                                         Learning Objectives
                                                       </div>
-                                                      <ul className="list-disc list-inside space-y-0.5 text-[var(--color-text)]">
-                                                        {topic.objectives.map((obj) => (
-                                                          <li key={obj.id}>
-                                                            {obj.code && (
-                                                              <span className="font-mono text-[10px] text-[var(--color-brand-primary)] mr-1">
-                                                                [{obj.code}]
-                                                             </span>
-                                                            )}
-                                                            {obj.title}
-                                                          </li>
-                                                        ))}
+                                                      <ul className="list-inside list-disc space-y-1 text-[var(--color-text)]">
+                                                        {topic.objectives.map(
+                                                          (obj) => (
+                                                            <li key={obj.id}>
+                                                              {obj.code ? (
+                                                                <span className="mr-1 font-mono text-[11px] text-[var(--color-brand-primary-ink)]">
+                                                                  [{obj.code}]
+                                                                </span>
+                                                              ) : null}
+                                                              {obj.title}
+                                                            </li>
+                                                          ),
+                                                        )}
                                                       </ul>
                                                     </div>
-                                                  )}
+                                                  ) : null}
 
-                                                  {topic.subtopics.length > 0 && (
-                                                    <div className="mt-2 space-y-1.5">
-                                                      <div className="font-semibold text-[var(--color-text-muted)] uppercase tracking-wider text-[9px]">
+                                                  {topic.subtopics.length > 0 ? (
+                                                    <div className="space-y-1.5">
+                                                      <div className="text-[11px] font-semibold text-[var(--color-text-muted)]">
                                                         Subtopics
                                                       </div>
-                                                      {topic.subtopics.map((subtopic) => (
-                                                        <div
-                                                          key={subtopic.id}
-                                                          className="rounded bg-[var(--color-surface-raised)] p-2 text-[11px]"
-                                                        >
-                                                          <div className="font-medium text-[var(--color-text)]">
-                                                            {subtopic.title}
+                                                      {topic.subtopics.map(
+                                                        (subtopic) => (
+                                                          <div
+                                                            key={subtopic.id}
+                                                            className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] p-2.5"
+                                                          >
+                                                            <div className="font-medium text-[var(--color-text)]">
+                                                              {subtopic.title}
+                                                            </div>
+                                                            {subtopic.objectives
+                                                              .length > 0 ? (
+                                                              <ul className="mt-1 list-inside list-disc space-y-0.5 text-[11px] text-[var(--color-text-muted)]">
+                                                                {subtopic.objectives.map(
+                                                                  (o) => (
+                                                                    <li
+                                                                      key={o.id}
+                                                                    >
+                                                                      {o.title}
+                                                                    </li>
+                                                                  ),
+                                                                )}
+                                                              </ul>
+                                                            ) : null}
                                                           </div>
-                                                          {subtopic.objectives.length > 0 && (
-                                                            <ul className="mt-1 list-disc list-inside text-[10px] text-[var(--color-text-muted)]">
-                                                              {subtopic.objectives.map((o) => (
-                                                                <li key={o.id}>{o.title}</li>
-                                                              ))}
-                                                            </ul>
-                                                          )}
-                                                        </div>
-                                                      ))}
+                                                        ),
+                                                      )}
                                                     </div>
-                                                  )}
+                                                  ) : null}
                                                 </div>
-                                              )}
+                                              ) : null}
                                             </div>
                                           );
                                         })}
                                       </div>
-                                    )}
+                                    ) : null}
                                   </div>
                                 );
                               })}
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       );
                     })}
@@ -969,202 +1044,133 @@ export function SyllabusManagerView({
         </div>
       </div>
 
-      {/* Create Syllabus Modal */}
-      <Modal
+      {/* Create Syllabus Drawer */}
+      <ActionDrawerForm
         open={isCreateOpen}
         onClose={() => !isSubmitting && setIsCreateOpen(false)}
         title="Create Syllabus Draft"
-        description="Author a new syllabus draft with explicit provenance and source tracking."
+        description="Author a new syllabus draft with explicit provenance and Principle 15 verification tracking."
+        submitLabel="Save Draft"
+        isSubmitting={isSubmitting}
+        submitDisabled={!newTitle.trim()}
+        onSubmit={handleCreateSyllabus}
       >
-        <form onSubmit={handleCreateSyllabus} className="space-y-4">
-          <div>
-            <Input
-              label="Curriculum / Syllabus Title *"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="e.g. Physics Grade 11 Core Standards"
-              required
-              className="text-sm"
+        <Input
+          label="Curriculum / Syllabus Title *"
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="e.g. Physics Grade 11 Core Standards"
+          required
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label="Version Label"
+            value={newVersionLabel}
+            onChange={(e) => setNewVersionLabel(e.target.value)}
+            placeholder="1.0"
+            className="font-mono"
+          />
+          <Select
+            label="Source Kind"
+            value={newSourceKind}
+            onChange={(e) =>
+              setNewSourceKind(e.target.value as SyllabusSourceKind)
+            }
+            options={[
+              { value: 'personal', label: 'Personal Plan / Notes' },
+              { value: 'official_preset', label: 'Official Presets' },
+              { value: 'community', label: 'Community Curated' },
+              { value: 'institution', label: 'Institution Provided' },
+              { value: 'imported', label: 'External Import' },
+            ]}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label="Issuer / Authority"
+            value={newIssuerAuthority}
+            onChange={(e) => setNewIssuerAuthority(e.target.value)}
+            placeholder="e.g. Cambridge Assessment"
+          />
+          <Input
+            label="Applicable Year / Cohort"
+            value={newApplicableYear}
+            onChange={(e) => setNewApplicableYear(e.target.value)}
+            placeholder="e.g. 2026–2027"
+          />
+        </div>
+        <Input
+          label="Source Reference / Official URL"
+          value={newSourceReference}
+          onChange={(e) => setNewSourceReference(e.target.value)}
+          placeholder="https://..."
+          className="font-mono"
+        />
+        <Input
+          label="Licence Note"
+          value={newLicenceNote}
+          onChange={(e) => setNewLicenceNote(e.target.value)}
+          placeholder="e.g. Creative Commons Attribution 4.0"
+        />
+        <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-[var(--color-text)]">
+            <input
+              type="checkbox"
+              checked={newIsAiGenerated}
+              onChange={(e) => setNewIsAiGenerated(e.target.checked)}
+              className="mt-0.5 rounded border-[var(--color-border)]"
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Input
-                label="Version Label"
-                value={newVersionLabel}
-                onChange={(e) => setNewVersionLabel(e.target.value)}
-                placeholder="1.0"
-                className="text-sm font-mono"
-              />
-            </div>
-            <div>
-              <Select
-                label="Source Kind"
-                value={newSourceKind}
-                onChange={(e) => setNewSourceKind(e.target.value as SyllabusSourceKind)}
-                className="text-sm"
-                options={[
-                  { value: 'personal', label: 'Personal Plan / Notes' },
-                  { value: 'official_preset', label: 'Official Presets' },
-                  { value: 'community', label: 'Community Curated' },
-                  { value: 'institution', label: 'Institution Provided' },
-                  { value: 'imported', label: 'External Import' },
-                ]}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Input
-                label="Issuer / Authority"
-                value={newIssuerAuthority}
-                onChange={(e) => setNewIssuerAuthority(e.target.value)}
-                placeholder="e.g. Cambridge Assessment / State Board"
-                className="text-sm"
-              />
-            </div>
-            <div>
-              <Input
-                label="Applicable Year / Cohort"
-                value={newApplicableYear}
-                onChange={(e) => setNewApplicableYear(e.target.value)}
-                placeholder="e.g. 2026–2027"
-                className="text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <Input
-              label="Source Reference / Official URL"
-              value={newSourceReference}
-              onChange={(e) => setNewSourceReference(e.target.value)}
-              placeholder="https://..."
-              className="text-sm font-mono"
+            <span>
+              Content generated or assisted by AI (defaults to{' '}
+              <strong>AI Generated (Unverified)</strong>)
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-[var(--color-text)]">
+            <input
+              type="checkbox"
+              checked={newHasOfficialEvidence}
+              onChange={(e) => setNewHasOfficialEvidence(e.target.checked)}
+              className="mt-0.5 rounded border-[var(--color-border)]"
             />
-          </div>
+            <span>
+              Official authority document or syllabus evidence verified
+            </span>
+          </label>
+        </div>
+      </ActionDrawerForm>
 
-          <div>
-            <Input
-              label="Licence Note"
-              value={newLicenceNote}
-              onChange={(e) => setNewLicenceNote(e.target.value)}
-              placeholder="e.g. Creative Commons Attribution 4.0"
-              className="text-sm"
-            />
-          </div>
-
-          {/* Principle 15 Checkboxes */}
-          <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 space-y-2">
-            <label className="flex items-start gap-2 text-xs text-[var(--color-text)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newIsAiGenerated}
-                onChange={(e) => setNewIsAiGenerated(e.target.checked)}
-                className="mt-0.5 rounded border-[var(--color-border)]"
-              />
-              <span>
-                Content generated or assisted by AI (will default to <strong>AI Generated (Unverified)</strong>)
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2 text-xs text-[var(--color-text)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newHasOfficialEvidence}
-                onChange={(e) => setNewHasOfficialEvidence(e.target.checked)}
-                className="mt-0.5 rounded border-[var(--color-border)]"
-              />
-              <span>
-                Official authority document or syllabus evidence verified
-              </span>
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsCreateOpen(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={isSubmitting || !newTitle.trim()}
-            >
-              {isSubmitting ? 'Saving...' : 'Save Draft'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Version Syllabus Modal */}
-      <Modal
+      {/* Create Version Drawer */}
+      <ActionDrawerForm
         open={isVersionOpen}
         onClose={() => !isSubmitting && setIsVersionOpen(false)}
         title="Create New Syllabus Version"
-        description="Bumps the syllabus version. The original version remains intact to preserve learner history."
+        description="Bumps the syllabus version while keeping the original version intact to preserve learner history."
+        submitLabel="Create Version"
+        isSubmitting={isSubmitting}
+        submitDisabled={!versionBumpLabel.trim()}
+        onSubmit={handleCreateVersion}
       >
-        <form onSubmit={handleCreateVersion} className="space-y-4">
-          <div>
-            <Input
-              label="New Version Label *"
-              value={versionBumpLabel}
-              onChange={(e) => setVersionBumpLabel(e.target.value)}
-              placeholder="e.g. 2026.2 or 2.0"
-              required
-              className="text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <Input
-              label="Updated Title"
-              value={versionBumpTitle}
-              onChange={(e) => setVersionBumpTitle(e.target.value)}
-              className="text-sm"
-            />
-          </div>
-
-          <div>
-            <Textarea
-              label="Summary of Changes"
-              value={versionChangeSummary}
-              onChange={(e) => setVersionChangeSummary(e.target.value)}
-              placeholder="e.g. Updated Topic 3 to align with new national examinations."
-              rows={3}
-              className="text-sm"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsVersionOpen(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={isSubmitting || !versionBumpLabel.trim()}
-            >
-              {isSubmitting ? 'Creating Version...' : 'Create Version'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        <Input
+          label="New Version Label *"
+          value={versionBumpLabel}
+          onChange={(e) => setVersionBumpLabel(e.target.value)}
+          placeholder="e.g. 2026.2 or 2.0"
+          required
+          className="font-mono"
+        />
+        <Input
+          label="Updated Title"
+          value={versionBumpTitle}
+          onChange={(e) => setVersionBumpTitle(e.target.value)}
+        />
+        <Textarea
+          label="Summary of Changes"
+          value={versionChangeSummary}
+          onChange={(e) => setVersionChangeSummary(e.target.value)}
+          placeholder="e.g. Updated Topic 3 to align with new national examinations."
+          rows={3}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }

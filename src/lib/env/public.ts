@@ -174,3 +174,7 @@ export function getFirebaseClientConfig(
       : {}),
   };
 }
+
+export function isPublicDemoModeEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE === 'true';
+}

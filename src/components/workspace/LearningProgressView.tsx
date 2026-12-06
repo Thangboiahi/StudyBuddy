@@ -8,7 +8,6 @@ import {
   BookOpenCheck,
   CheckCircle2,
   ClipboardList,
-  Compass,
   Link2,
   Lock,
   RefreshCw,
@@ -23,12 +22,19 @@ import {
   Checkbox,
   Collapsible,
   Input,
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
   Select,
   Tabs,
   useToast,
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import {
   CLIENT_ERROR_CATEGORY_ORDER,
   CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT,
@@ -93,6 +99,22 @@ function formatShortDate(iso: string | null): string {
   }).format(new Date(parsed));
 }
 
+function buildDiagnosticInsight(summary: ClientLearnerLearningLoopSummary): string {
+  if (summary.releasedEvaluationCount === 0 && summary.activePlanCount === 0) {
+    return 'Adopt a study plan and complete an assessment to unlock coverage vs. mastery diagnostics.';
+  }
+  if (summary.releasedEvaluationCount === 0) {
+    return `You have ${summary.averageScheduleCoveragePercent}% self-reported coverage. Complete and release an assessment to establish measured mastery.`;
+  }
+  if (summary.masteryCoverageGapPercent > 15) {
+    return `Schedule coverage leads measured mastery by +${summary.masteryCoverageGapPercent}%. Focus on ${summary.weakTopics.length} weak topic(s) below ${CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}% before advancing.`;
+  }
+  if (summary.masteryCoverageGapPercent < -10) {
+    return `Measured mastery (${summary.averageMeasuredMasteryPercent}%) exceeds your logged schedule coverage — keep logging completed sessions for pacing clarity.`;
+  }
+  return `Your study pace (${summary.averageScheduleCoveragePercent}% coverage) and measured accuracy (${summary.averageMeasuredMasteryPercent}% mastery) are well aligned.`;
+}
+
 export function LearningProgressView({
   userId,
   initialSummary,
@@ -119,6 +141,18 @@ export function LearningProgressView({
   const [activeTab, setActiveTab] = useState<string>(initialActiveTab);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
+
+  // Progressive disclosure drawers
+  const [isSyncDrawerOpen, setIsSyncDrawerOpen] = useState(
+    Boolean(initialSyncError),
+  );
+  const [isLinkDrawerOpen, setIsLinkDrawerOpen] = useState(
+    Boolean(
+      initialLinkError ||
+        initialTitleSnapshot ||
+        initialExternalAssignmentRef,
+    ),
+  );
 
   // Link Schedule Item to Assessment form state (preserved across errors)
   const [selectedInstanceId, setSelectedInstanceId] = useState<string>(
@@ -375,6 +409,7 @@ export function LearningProgressView({
 
       setExternalAssignmentRef('');
       setTitleSnapshot('');
+      setIsLinkDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Activity linked',
@@ -452,6 +487,7 @@ export function LearningProgressView({
             : item,
         ),
       );
+      setIsSyncDrawerOpen(false);
 
       pushToast({
         variant: outcome.alreadySynced ? 'info' : 'success',
@@ -486,7 +522,7 @@ export function LearningProgressView({
 
   if (!initialPersistenceAvailable) {
     return (
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <StateSurface
           variant="empty"
           badgeLabel="Persistence setup needed"
@@ -503,7 +539,7 @@ export function LearningProgressView({
 
   if (!summary && loadError) {
     return (
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <StateSurface
           variant="error"
           badgeLabel="Progress load error"
@@ -546,9 +582,10 @@ export function LearningProgressView({
 
   const overviewPanel = (
     <div className="space-y-6">
+      {/* Dual-Ring Diagnostic Hero */}
       <section
         aria-labelledby="coverage-vs-mastery-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -558,26 +595,28 @@ export function LearningProgressView({
             >
               Schedule Coverage vs. Measured Mastery
             </h2>
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              Completing calendar tasks records{' '}
-              <strong className="font-semibold text-[var(--color-text)]">
-                Self-Reported Schedule Coverage
-              </strong>{' '}
-              and never implies topic mastery.{' '}
-              <strong className="font-semibold text-[var(--color-text)]">
-                Measured Assessment Mastery
-              </strong>{' '}
-              comes strictly from released assessment evaluations.
+            <p className="max-w-2xl text-xs leading-5 text-[var(--color-text-muted)]">
+              {buildDiagnosticInsight(activeSummary)}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--color-text)] tabular-nums">
-            <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Coverage–Mastery Gap:{' '}
-              {activeSummary.masteryCoverageGapPercent > 0 ? '+' : ''}
-              {activeSummary.masteryCoverageGapPercent}%
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-[var(--color-text)]">
+              <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Coverage–Mastery Gap:{' '}
+                {activeSummary.masteryCoverageGapPercent > 0 ? '+' : ''}
+                {activeSummary.masteryCoverageGapPercent}%
+              </span>
             </span>
-          </span>
+            {activeSummary.weakTopics.length > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-warning-ink)]">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {activeSummary.weakTopics.length} Weak Topic(s) (&lt; 70%)
+                </span>
+              </span>
+            ) : null}
+          </div>
         </div>
 
         {activeSummary.activePlanCount === 0 &&
@@ -598,643 +637,230 @@ export function LearningProgressView({
           </div>
         ) : null}
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ClipboardList
-                  className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-primary-ink)]"
-                  aria-hidden="true"
-                />
-                <p className="text-xs font-semibold tracking-wide text-[var(--color-brand-primary-ink)]">
-                  SELF-REPORTED SCHEDULE COVERAGE
-                </p>
-                <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
-                  Self-Reported
-                </span>
-              </div>
-              <span className="font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {activeSummary.averageScheduleCoveragePercent}%
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ProgressRing
+                value={activeSummary.averageScheduleCoveragePercent}
+                size={84}
+                strokeWidth={8}
+                label="SELF-REPORTED SCHEDULE COVERAGE"
+                sublabel={`Across ${activeSummary.activePlanCount} active study plan(s)`}
+                tone="primary"
+              />
+              <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+                Self-Reported
               </span>
             </div>
-            <div
-              role="progressbar"
-              aria-label={`Self-Reported Schedule Coverage ${activeSummary.averageScheduleCoveragePercent}%`}
-              aria-valuenow={activeSummary.averageScheduleCoveragePercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface)]"
-            >
-              <div
-                className="h-full rounded-full bg-[var(--color-brand-primary)] transition-[width] duration-150"
-                style={{
-                  width: `${Math.min(100, Math.max(0, activeSummary.averageScheduleCoveragePercent))}%`,
-                }}
-              />
-            </div>
-            <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-              Derived from your personal schedule items across{' '}
-              {activeSummary.activePlanCount} active study plan(s).
+            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+              Tracks completed calendar activities only and never implies topic
+              mastery.
             </p>
           </div>
 
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <BookOpenCheck
-                  className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-                  aria-hidden="true"
-                />
-                <p className="text-xs font-semibold tracking-wide text-[var(--color-brand-secondary-ink)]">
-                  MEASURED ASSESSMENT MASTERY
-                </p>
-                <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
-                  Released Assessments
-                </span>
-              </div>
-              <span className="font-mono text-lg font-semibold text-[var(--color-text)] tabular-nums">
-                {activeSummary.averageMeasuredMasteryPercent}%
-              </span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={`Measured Assessment Mastery ${activeSummary.averageMeasuredMasteryPercent}%`}
-              aria-valuenow={activeSummary.averageMeasuredMasteryPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface)]"
-            >
-              <div
-                className="h-full rounded-full bg-[var(--color-brand-secondary)] transition-[width] duration-150"
-                style={{
-                  width: `${Math.min(100, Math.max(0, activeSummary.averageMeasuredMasteryPercent))}%`,
-                }}
+          <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ProgressRing
+                value={activeSummary.averageMeasuredMasteryPercent}
+                size={84}
+                strokeWidth={8}
+                label="MEASURED ASSESSMENT MASTERY"
+                sublabel={`From ${activeSummary.releasedEvaluationCount} released evaluation(s)`}
+                tone="secondary"
               />
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
-              <p>
-                Derived exclusively from {activeSummary.releasedEvaluationCount}{' '}
-                released evaluation(s) ({activeSummary.weakTopics.length} weak
-                topic(s) under {CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}%).
-              </p>
-              {activeSummary.weakTopics.length > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text)]">
-                  <AlertTriangle
-                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-warning)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {activeSummary.weakTopics.length} Weak Topic(s) (&lt; 70%)
-                  </span>
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Active Personal Plans
-            </dt>
-            <dd className="mt-1 font-mono text-xl font-semibold text-[var(--color-text)] tabular-nums">
-              {activeSummary.activePlanCount}
-            </dd>
-          </div>
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Released Evaluations
-            </dt>
-            <dd className="mt-1 font-mono text-xl font-semibold text-[var(--color-text)] tabular-nums">
-              {activeSummary.releasedEvaluationCount}
-            </dd>
-          </div>
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
-            <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-              Unresolved Error Notebook
-            </dt>
-            <dd className="mt-1 font-mono text-xl font-semibold text-[var(--color-text)] tabular-nums">
-              {activeSummary.unresolvedErrorCount}
-            </dd>
-          </div>
-          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
-            <dt className="flex flex-wrap items-center justify-between gap-1 text-xs font-medium text-[var(--color-text-muted)]">
-              <span>Pending Approval Proposals</span>
-              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
-                <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Approval-Gated</span>
+              <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+                Released Assessments
               </span>
-            </dt>
-            <dd className="mt-1 font-mono text-xl font-semibold text-[var(--color-text)] tabular-nums">
-              {activeSummary.pendingProposalCount}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section
-        aria-labelledby="error-notebook-breakdown-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2
-              id="error-notebook-breakdown-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
-            >
-              Unresolved Error Notebook Breakdown
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Missed questions from synced released evaluations are classified
-              across the 7 Error Notebook diagnostic categories.
+            </div>
+            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+              Derived strictly from released assessment evaluations — never
+              inflated by unreleased attempts.
             </p>
           </div>
-          <Link
-            href="/app/planner"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Review Notebook &amp; Proposals in Planner</span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </Link>
         </div>
 
-        <dl className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {CLIENT_ERROR_CATEGORY_ORDER.map((category) => (
-            <div
-              key={category}
-              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2.5"
-            >
-              <dt className="text-xs font-medium text-[var(--color-text)]">
-                {formatErrorCategoryLabel(category)}
-              </dt>
-              <dd className="font-mono text-xs font-semibold text-[var(--color-text)] tabular-nums">
-                {activeSummary.errorCountsByCategory[category] ?? 0}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section
-        aria-labelledby="loop-quick-nav-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center gap-2">
-          <Compass
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricStatTile
+            label="Active Personal Plans"
+            value={activeSummary.activePlanCount}
+            tone="primary"
           />
+          <MetricStatTile
+            label="Released Evaluations"
+            value={activeSummary.releasedEvaluationCount}
+            tone="secondary"
+          />
+          <MetricStatTile
+            label="Unresolved Error Notebook"
+            value={activeSummary.unresolvedErrorCount}
+            tone="warning"
+          />
+          <MetricStatTile
+            label="Pending Approval Proposals"
+            value={activeSummary.pendingProposalCount}
+            badge="Approval-Gated"
+            tone="accent"
+          />
+        </div>
+      </section>
+
+      {/* Error Notebook Category Counts + Quick Loop Links */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="error-notebook-breakdown-heading"
+          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:col-span-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2
+                id="error-notebook-breakdown-heading"
+                className="text-base font-semibold text-[var(--color-text)]"
+              >
+                Unresolved Error Notebook Breakdown
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                Missed questions classified across all 7 Error Notebook categories.
+              </p>
+            </div>
+            <Link
+              href="/app/planner"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <span>Review in Planner</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <dl className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            {CLIENT_ERROR_CATEGORY_ORDER.map((category) => (
+              <div
+                key={category}
+                className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2.5"
+              >
+                <dt className="text-xs font-medium text-[var(--color-text)]">
+                  {formatErrorCategoryLabel(category)}
+                </dt>
+                <dd className="font-mono text-xs font-semibold tabular-nums text-[var(--color-text)]">
+                  {activeSummary.errorCountsByCategory[category] ?? 0}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section
+          aria-labelledby="loop-quick-nav-heading"
+          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:col-span-4"
+        >
           <h2
             id="loop-quick-nav-heading"
             className="text-base font-semibold text-[var(--color-text)]"
           >
-            Closed Learning Loop Workspaces
+            Closed Learning Loop
           </h2>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Link
-            href="/app/planner"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Study Planner &amp; Proposals</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/exams"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Exams &amp; Practice Runner</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/results"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Results &amp; Scorecards</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-    </div>
-  );
-
-  const linksPanel = (
-    <div className="space-y-6">
-      <section
-        aria-labelledby="link-schedule-form-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center gap-2">
-          <Link2
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-            aria-hidden="true"
-          />
-          <h2
-            id="link-schedule-form-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Link Schedule Item to Assessment
-          </h2>
-        </div>
-        <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-          Connect a personal schedule activity to an assessment or assignment
-          reference. Linking a plan item checks direct test entitlement and
-          never grants implicit access to private or paid tests.
-        </p>
-
-        {linkError ? (
-          <div
-            role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface-raised)] p-3.5"
-          >
-            <div className="flex min-w-0 items-start gap-2.5">
-              <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]"
-                aria-hidden="true"
-              />
-              <p className="text-xs leading-5 text-[var(--color-text)]">
-                {linkError}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void submitLinkScheduleItem()}
-                isLoading={isLinking}
-                loadingLabel="Retrying..."
-              >
-                Retry
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setLinkError(null)}
-              >
-                Dismiss
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {initialPlanInstances.length === 0 ? (
-          <div className="mt-4">
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="No personal plans yet"
-              title="Adopt or create a personal study plan first"
-              description="Once you have at least one personal plan instance with schedule items in Study Planner, you can link activities directly to practice sets, exams, or assignment references."
-              actionLabel="Open Study Planner"
-              actionHref="/app/planner"
-            />
-          </div>
-        ) : (
-          <form
-            onSubmit={handleLinkFormSubmit}
-            className="mt-4 space-y-4"
-            noValidate
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select
-                label="Personal plan instance"
-                name="instanceId"
-                options={planInstanceOptions}
-                value={selectedInstanceId}
-                onChange={(event) => handleInstanceChange(event.target.value)}
-              />
-              <Select
-                label="Schedule item"
-                name="scheduleItemId"
-                options={scheduleItemOptions}
-                placeholder={
-                  scheduleItemOptions.length === 0
-                    ? 'No schedule items in this plan'
-                    : undefined
-                }
-                value={selectedScheduleItemId}
-                onChange={(event) =>
-                  setSelectedScheduleItemId(event.target.value)
-                }
-                disabled={scheduleItemOptions.length === 0}
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select
-                label="Linked activity kind"
-                name="kind"
-                options={linkKindOptions}
-                value={linkKind}
-                onChange={(event) =>
-                  setLinkKind(event.target.value as ClientLinkedActivityKind)
-                }
-              />
-
-              {linkKind === 'assignment_ref' ? (
-                <Input
-                  label="External assignment reference"
-                  name="externalAssignmentRef"
-                  placeholder="e.g., assign-physics-week-2"
-                  maxLength={200}
-                  value={externalAssignmentRef}
-                  onChange={(event) =>
-                    setExternalAssignmentRef(event.target.value)
-                  }
-                />
-              ) : (
-                <Select
-                  label="Published assessment"
-                  name="testSnapshot"
-                  options={accessibleTestOptions}
-                  placeholder={
-                    accessibleTestOptions.length === 0
-                      ? 'No accessible published tests available'
-                      : undefined
-                  }
-                  value={selectedTestSnapshotKey}
-                  onChange={(event) =>
-                    setSelectedTestSnapshotKey(event.target.value)
-                  }
-                  disabled={accessibleTestOptions.length === 0}
-                />
-              )}
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-              <Input
-                label="Display title override (optional)"
-                name="titleSnapshot"
-                placeholder="Defaults to the assessment or schedule item title"
-                maxLength={200}
-                value={titleSnapshot}
-                onChange={(event) => setTitleSnapshot(event.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={isLinking}
-                loadingLabel="Linking..."
-              >
-                <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Link Schedule Item</span>
-              </Button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      <section
-        aria-labelledby="linked-activities-list-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2
-              id="linked-activities-list-heading"
-              className="text-base font-semibold text-[var(--color-text)]"
+          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            Move across planning, exams, and scorecards.
+          </p>
+          <div className="mt-4 space-y-2.5">
+            <Link
+              href="/app/planner"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              Linked Plan Activities &amp; Assessments
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Entitlements are dynamically re-verified on every load; unreleased
-              assessment scores are strictly omitted.
-            </p>
+              <span>Study Planner &amp; Proposals</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/app/exams"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <span>Exams &amp; Practice Runner</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/app/results"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <span>Results &amp; Scorecards</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
           </div>
-          <span className="font-mono text-xs font-medium text-[var(--color-text-muted)] tabular-nums">
-            {activeSummary.linkedActivities.length} link(s)
-          </span>
-        </div>
-
-        {activeSummary.linkedActivities.length === 0 ? (
-          <div className="mt-4">
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="No linked activities"
-              title="No schedule items linked to assessments yet"
-              description="Link a personal plan item above to track schedule completion alongside dynamic entitlement status, attempt status, and released scores."
-              actionLabel="Open Study Planner"
-              actionHref="/app/planner"
-              secondaryActionLabel="Open Exams & Practice"
-              secondaryActionHref="/app/exams"
-            />
-          </div>
-        ) : (
-          <ul className="mt-4 divide-y divide-[var(--color-divider)]">
-            {activeSummary.linkedActivities.map((item) => (
-              <li
-                key={item.link.id}
-                className="space-y-2.5 py-4 first:pt-0 last:pb-0"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-semibold text-[var(--color-text)]">
-                      {item.link.titleSnapshot}
-                    </p>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Schedule item: {item.scheduleItemTitle}
-                      {item.scheduledDate ? ` · Due ${item.scheduledDate}` : ''}
-                      {item.link.externalAssignmentRef
-                        ? ` · Ref: ${item.link.externalAssignmentRef}`
-                        : ''}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text)]">
-                      {formatLinkedActivityKindLabel(item.link.kind)}
-                    </span>
-                    <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text)]">
-                      Schedule: {formatScheduleItemStatusLabel(item.scheduleStatus)}
-                    </span>
-                    {item.entitlementAllowed ? (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>Access Granted</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-danger)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger)]">
-                        <Lock
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>Entitlement Required</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)] tabular-nums">
-                  <span>
-                    Latest attempt:{' '}
-                    <strong className="font-medium text-[var(--color-text)]">
-                      {formatAttemptStatusLabel(item.latestAttemptStatus)}
-                    </strong>
-                  </span>
-                  <span>
-                    Latest released score:{' '}
-                    <strong className="font-medium text-[var(--color-text)]">
-                      {item.latestReleasedScorePercent !== null
-                        ? `${item.latestReleasedScorePercent}%`
-                        : 'Pending release / none'}
-                    </strong>
-                  </span>
-                  {!item.entitlementAllowed ? (
-                    <span className="font-mono text-xs text-[var(--color-danger)]">
-                      Reason: {item.entitlementReason}
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 
   const masteryPanel = (
     <div className="space-y-6">
-      <section
-        aria-labelledby="sync-evaluation-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <div className="flex items-center gap-2">
-          <Sparkles
-            className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <h2
-            id="sync-evaluation-heading"
-            className="text-base font-semibold text-[var(--color-text)]"
-          >
-            Sync Released Evaluation
-          </h2>
-        </div>
-        <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-          Feed a released assessment evaluation into measured topic mastery and
-          your Error Notebook. Optionally select a personal plan instance to
-          stage weak-topic recovery proposals (&lt;{' '}
-          {CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}% mastery) as{' '}
-          <code className="font-mono text-[var(--color-text)]">pending</code>.
-          Proposals always require your explicit approval in{' '}
-          <Link
-            href="/app/planner"
-            className="underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-text)]"
-          >
-            /app/planner
-          </Link>{' '}
-          and never silently alter your schedule.
-        </p>
-
-        {syncError ? (
-          <div
-            role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-danger)] bg-[var(--color-surface-raised)] p-3.5"
-          >
-            <div className="flex min-w-0 items-start gap-2.5">
-              <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]"
-                aria-hidden="true"
-              />
-              <p className="text-xs leading-5 text-[var(--color-text)]">
-                {syncError}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void submitSyncReleasedEvaluation()}
-                isLoading={isSyncing}
-                loadingLabel="Retrying..."
-              >
-                Retry
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setSyncError(null)}
-              >
-                Dismiss
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {lastSyncOutcome ? (
-          <div
-            role="status"
-            className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs text-[var(--color-text)]"
-          >
-            <p className="font-semibold">
-              {lastSyncOutcome.alreadySynced
-                ? 'Evaluation already synchronized (idempotent replay)'
-                : 'Released evaluation synchronized cleanly'}
-            </p>
-            <p className="mt-1 text-[var(--color-text-muted)] tabular-nums">
-              Topics tracked: {lastSyncOutcome.updatedTopics.length} · Error
-              Notebook entries added: {lastSyncOutcome.createdErrorEntriesCount}{' '}
-              · Pending proposals staged:{' '}
-              {lastSyncOutcome.stagedProposalIds.length}
+      {syncError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4"
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
+              aria-hidden="true"
+            />
+            <p className="text-xs leading-5 text-[var(--color-danger-ink)]">
+              {syncError}
             </p>
           </div>
-        ) : null}
-
-        {releasedEvaluations.length === 0 ? (
-          <div className="mt-4">
-            <StateSurface
-              compact
-              variant="empty"
-              badgeLabel="No released evaluations"
-              title="No released evaluations available to synchronize yet"
-              description="Complete an assessment in Exams & Practice and wait for evaluation release in Results & Rankings. Unreleased evaluations are never exposed or synced."
-              actionLabel="Open Results & Rankings"
-              actionHref="/app/results"
-              secondaryActionLabel="Open Exams & Practice"
-              secondaryActionHref="/app/exams"
-            />
-          </div>
-        ) : (
-          <form
-            onSubmit={handleSyncFormSubmit}
-            className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-            noValidate
-          >
-            <Select
-              label="Released evaluation"
-              name="evaluationId"
-              options={releasedEvaluationOptions}
-              value={selectedEvaluationId}
-              onChange={(event) => setSelectedEvaluationId(event.target.value)}
-            />
-            <Select
-              label="Optional plan for weak-topic proposals"
-              name="syncTargetInstanceId"
-              options={syncInstanceOptions}
-              value={syncTargetInstanceId}
-              onChange={(event) => setSyncTargetInstanceId(event.target.value)}
-            />
+          <div className="flex shrink-0 items-center gap-2">
             <Button
-              type="submit"
-              variant="primary"
+              size="sm"
+              variant="secondary"
+              onClick={() => void submitSyncReleasedEvaluation()}
               isLoading={isSyncing}
-              loadingLabel="Syncing..."
+              loadingLabel="Retrying..."
             >
-              <BookOpenCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Sync Outcome</span>
+              Retry
             </Button>
-          </form>
-        )}
-      </section>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSyncError(null)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {lastSyncOutcome ? (
+        <div
+          role="status"
+          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 text-xs text-[var(--color-text)]"
+        >
+          <p className="font-semibold">
+            {lastSyncOutcome.alreadySynced
+              ? 'Evaluation already synchronized (idempotent replay)'
+              : 'Released evaluation synchronized cleanly'}
+          </p>
+          <p className="mt-1 tabular-nums text-[var(--color-text-muted)]">
+            Topics tracked: {lastSyncOutcome.updatedTopics.length} · Error
+            Notebook entries added: {lastSyncOutcome.createdErrorEntriesCount} ·
+            Pending proposals staged: {lastSyncOutcome.stagedProposalIds.length}
+          </p>
+        </div>
+      ) : null}
+
+      {releasedEvaluations.length === 0 ? (
+        <StateSurface
+          compact
+          variant="empty"
+          badgeLabel="No released evaluations"
+          title="No released evaluations available to synchronize yet"
+          description="Complete an assessment in Exams & Practice and wait for evaluation release in Results & Rankings. Unreleased evaluations are never exposed or synced."
+          actionLabel="Open Results & Rankings"
+          actionHref="/app/results"
+          secondaryActionLabel="Open Exams & Practice"
+          secondaryActionHref="/app/exams"
+        />
+      ) : null}
 
       <section
         aria-labelledby="topic-mastery-list-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1245,12 +871,12 @@ export function LearningProgressView({
               Topic Mastery &amp; Weak-Topic Signals
             </h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Topics below {CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}%
-              measured assessment mastery are flagged as weak topics even if
-              self-reported schedule coverage is 100%.
+              Target line marks {CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}%
+              measured assessment mastery. Topics below are flagged even if
+              self-reported coverage is 100%.
             </p>
           </div>
-          <span className="font-mono text-xs font-medium text-[var(--color-text-muted)] tabular-nums">
+          <span className="font-mono text-xs font-medium tabular-nums text-[var(--color-text-muted)]">
             {filteredTopicMastery.length} of {activeSummary.topicMastery.length}{' '}
             topic(s)
           </span>
@@ -1316,7 +942,7 @@ export function LearningProgressView({
             />
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+          <ul className="mt-5 divide-y divide-[var(--color-divider)]">
             {filteredTopicMastery.map((record) => {
               const isWeak =
                 record.assessedQuestionCount > 0 &&
@@ -1332,7 +958,7 @@ export function LearningProgressView({
                       <p className="text-sm font-semibold text-[var(--color-text)]">
                         {record.topicKey}
                       </p>
-                      <p className="mt-0.5 text-xs text-[var(--color-text-muted)] tabular-nums">
+                      <p className="mt-0.5 text-xs tabular-nums text-[var(--color-text-muted)]">
                         {record.correctQuestionCount} /{' '}
                         {record.assessedQuestionCount} questions correct · Last
                         assessed: {formatShortDate(record.lastAssessedAt)}
@@ -1341,9 +967,9 @@ export function LearningProgressView({
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       {isWeak ? (
-                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text)]">
+                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning-ink)]">
                           <AlertTriangle
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--color-warning)]"
+                            className="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                           />
                           <span>Weak Topic (&lt; 70%)</span>
@@ -1360,83 +986,213 @@ export function LearningProgressView({
                     </div>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs tabular-nums">
-                        <span className="text-[var(--color-text-muted)]">
-                          Measured Assessment Mastery
-                        </span>
-                        <span className="font-mono font-semibold text-[var(--color-text)]">
-                          {record.measuredAssessmentMasteryPercent}%
-                        </span>
-                      </div>
-                      <div
-                        role="progressbar"
-                        aria-label={`${record.topicKey} measured assessment mastery ${record.measuredAssessmentMasteryPercent}%`}
-                        aria-valuenow={record.measuredAssessmentMasteryPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]"
-                      >
-                        <div
-                          className="h-full rounded-full bg-[var(--color-brand-secondary)] transition-[width] duration-150"
-                          style={{
-                            width: `${Math.min(100, Math.max(0, record.measuredAssessmentMasteryPercent))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs tabular-nums">
-                        <span className="text-[var(--color-text-muted)]">
-                          Self-Reported Schedule Coverage
-                        </span>
-                        <span className="font-mono font-semibold text-[var(--color-text)]">
-                          {record.selfReportedCoveragePercent}%
-                        </span>
-                      </div>
-                      <div
-                        role="progressbar"
-                        aria-label={`${record.topicKey} self-reported schedule coverage ${record.selfReportedCoveragePercent}%`}
-                        aria-valuenow={record.selfReportedCoveragePercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-raised)]"
-                      >
-                        <div
-                          className="h-full rounded-full bg-[var(--color-brand-primary)] transition-[width] duration-150"
-                          style={{
-                            width: `${Math.min(100, Math.max(0, record.selfReportedCoveragePercent))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <MasteryBar
+                      label="Measured Assessment Mastery"
+                      value={record.measuredAssessmentMasteryPercent}
+                      threshold={CLIENT_WEAK_TOPIC_MASTERY_THRESHOLD_PERCENT}
+                      meta={`70% target`}
+                      tone={isWeak ? 'warning' : 'secondary'}
+                    />
+                    <MasteryBar
+                      label="Self-Reported Schedule Coverage"
+                      value={record.selfReportedCoveragePercent}
+                      tone="primary"
+                    />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)] tabular-nums">
-                    <span>
-                      Practice accuracy:{' '}
-                      <strong className="font-medium text-[var(--color-text)]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-[var(--color-text-muted)]">
+                      Practice:{' '}
+                      <strong className="font-semibold text-[var(--color-text)]">
                         {formatPercent(record.practiceAccuracyPercent)}
                       </strong>
                     </span>
-                    <span>
-                      Examination accuracy:{' '}
-                      <strong className="font-medium text-[var(--color-text)]">
+                    <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-[var(--color-text-muted)]">
+                      Exam:{' '}
+                      <strong className="font-semibold text-[var(--color-text)]">
                         {formatPercent(record.examinationAccuracyPercent)}
                       </strong>
                     </span>
-                    <span>
-                      Synced evaluations:{' '}
-                      <strong className="font-medium text-[var(--color-text)]">
-                        {record.syncedEvaluationIds.length}
-                      </strong>
+                    <span className="text-[var(--color-text-muted)]">
+                      {record.syncedEvaluationIds.length} synced evaluation(s)
                     </span>
                   </div>
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+
+  const linksPanel = (
+    <div className="space-y-6">
+      {linkError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4"
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
+              aria-hidden="true"
+            />
+            <p className="text-xs leading-5 text-[var(--color-danger-ink)]">
+              {linkError}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void submitLinkScheduleItem()}
+              isLoading={isLinking}
+              loadingLabel="Retrying..."
+            >
+              Retry
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setLinkError(null)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {initialPlanInstances.length === 0 ? (
+        <StateSurface
+          compact
+          variant="empty"
+          badgeLabel="No personal plans yet"
+          title="Adopt or create a personal study plan first"
+          description="Once you have at least one personal plan instance with schedule items in Study Planner, you can link activities directly to practice sets, exams, or assignment references."
+          actionLabel="Open Study Planner"
+          actionHref="/app/planner"
+        />
+      ) : null}
+
+      <section
+        aria-labelledby="linked-activities-list-heading"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2
+              id="linked-activities-list-heading"
+              className="text-base font-semibold text-[var(--color-text)]"
+            >
+              Linked Plan Activities &amp; Assessments
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+              Entitlements are dynamically re-verified on every load (ADR-0009);
+              unreleased assessment scores are strictly omitted.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-medium tabular-nums text-[var(--color-text-muted)]">
+              {activeSummary.linkedActivities.length} link(s)
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsLinkDrawerOpen(true)}
+            >
+              <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Link Activity</span>
+            </Button>
+          </div>
+        </div>
+
+        {activeSummary.linkedActivities.length === 0 ? (
+          <div className="mt-4">
+            <StateSurface
+              compact
+              variant="empty"
+              badgeLabel="No linked activities"
+              title="No schedule items linked to assessments yet"
+              description="Link a personal plan item to track schedule completion alongside dynamic entitlement status, attempt status, and released scores."
+              actionLabel="Link Plan Activity"
+              onAction={() => setIsLinkDrawerOpen(true)}
+              secondaryActionLabel="Open Exams & Practice"
+              secondaryActionHref="/app/exams"
+            />
+          </div>
+        ) : (
+          <ul className="mt-4 divide-y divide-[var(--color-divider)]">
+            {activeSummary.linkedActivities.map((item) => (
+              <li
+                key={item.link.id}
+                className="space-y-2.5 py-4 first:pt-0 last:pb-0"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold text-[var(--color-text)]">
+                      {item.link.titleSnapshot}
+                    </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Schedule item: {item.scheduleItemTitle}
+                      {item.scheduledDate ? ` · Due ${item.scheduledDate}` : ''}
+                      {item.link.externalAssignmentRef
+                        ? ` · Ref: ${item.link.externalAssignmentRef}`
+                        : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text)]">
+                      {formatLinkedActivityKindLabel(item.link.kind)}
+                    </span>
+                    <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--color-text)]">
+                      Schedule: {formatScheduleItemStatusLabel(item.scheduleStatus)}
+                    </span>
+                    {item.entitlementAllowed ? (
+                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>Access Granted</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger-ink)]">
+                        <Lock
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>Entitlement Required</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[var(--color-text-muted)]">
+                  <span>
+                    Latest attempt:{' '}
+                    <strong className="font-medium text-[var(--color-text)]">
+                      {formatAttemptStatusLabel(item.latestAttemptStatus)}
+                    </strong>
+                  </span>
+                  <span>
+                    Latest released score:{' '}
+                    <strong className="font-medium text-[var(--color-text)]">
+                      {item.latestReleasedScorePercent !== null
+                        ? `${item.latestReleasedScorePercent}%`
+                        : 'Pending release / none'}
+                    </strong>
+                  </span>
+                  {!item.entitlementAllowed ? (
+                    <span className="font-mono text-xs text-[var(--color-danger-ink)]">
+                      Reason: {item.entitlementReason}
+                    </span>
+                  ) : null}
+                </div>
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -1450,30 +1206,30 @@ export function LearningProgressView({
       content: overviewPanel,
     },
     {
-      id: 'links',
-      label: `Linked Activities (${activeSummary.linkedActivities.length})`,
-      content: linksPanel,
-    },
-    {
       id: 'mastery',
       label: `Topic Mastery & Sync (${activeSummary.topicMastery.length})`,
       content: masteryPanel,
     },
+    {
+      id: 'links',
+      label: `Linked Activities (${activeSummary.linkedActivities.length})`,
+      content: linksPanel,
+    },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {loadError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-danger)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-4"
         >
           <div className="flex min-w-0 items-start gap-2.5">
             <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
               aria-hidden="true"
             />
-            <p className="text-xs leading-5 text-[var(--color-text)]">
+            <p className="text-xs leading-5 text-[var(--color-danger-ink)]">
               {loadError}
             </p>
           </div>
@@ -1498,32 +1254,21 @@ export function LearningProgressView({
         </div>
       ) : null}
 
-      <section
-        aria-labelledby="learning-progress-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-              Planner &amp; Assessment Integration
-            </p>
-            <h1
-              id="learning-progress-heading"
-              className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-            >
-              Unified Progress &amp; Learning Loop
-            </h1>
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              Connect personal study schedules to assessments, separate
-              self-reported coverage from measured assessment mastery, and stage
-              approval-gated recovery proposals from released outcomes.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <WorkspacePageHeader
+        groupLabel="Assessments & Mastery"
+        title="Unified Progress & Learning Loop"
+        subtitle="Compare self-reported schedule coverage with measured assessment mastery, surface weak topics below 70%, and stage approval-gated recovery blocks."
+        badges={
+          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>PERSONAL WORKSPACE ONLY</span>
+          </span>
+        }
+        actions={
+          <>
             <Button
               size="sm"
-              variant="secondary"
+              variant="ghost"
               isLoading={isRefreshing}
               loadingLabel="Refreshing..."
               onClick={() => void handleRefreshSummary()}
@@ -1531,38 +1276,25 @@ export function LearningProgressView({
               <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
             </Button>
-            <Link
-              href="/app/planner"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsLinkDrawerOpen(true)}
             >
-              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Study Planner</span>
-            </Link>
-          </div>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Learning loop boundaries and approval guarantee"
-          className="mt-5 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold tracking-wide text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Approval-Gated Recovery &amp; Non-Transitive Entitlements
-            </p>
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              Study plan links never bypass paid/private test entitlements.
-              Unreleased exam scores are excluded, and syncing released outcomes
-              only stages <code className="font-mono text-[var(--color-text)]">pending</code>{' '}
-              proposals without silently altering your schedule.
-            </p>
-          </div>
-        </div>
-      </section>
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Link Plan Activity</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsSyncDrawerOpen(true)}
+            >
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Sync Released Evaluation</span>
+            </Button>
+          </>
+        }
+      />
 
       <Tabs
         ariaLabel="Unified learning loop dashboard sections"
@@ -1599,6 +1331,159 @@ export function LearningProgressView({
           </li>
         </ul>
       </Collapsible>
+
+      {/* Drawer 1: Sync Released Evaluation */}
+      <ActionDrawerForm
+        open={isSyncDrawerOpen}
+        onClose={() => !isSyncing && setIsSyncDrawerOpen(false)}
+        title="Sync Released Evaluation"
+        description="Feed a released evaluation into measured topic mastery and Error Notebook. Optionally stage pending weak-topic proposals without altering your schedule."
+        submitLabel="Sync Outcome"
+        isSubmitting={isSyncing}
+        submitDisabled={releasedEvaluations.length === 0}
+        onSubmit={handleSyncFormSubmit}
+      >
+        {syncError ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+          >
+            {syncError}
+          </div>
+        ) : null}
+
+        {releasedEvaluations.length === 0 ? (
+          <StateSurface
+            compact
+            variant="empty"
+            badgeLabel="No released evaluations"
+            title="No released evaluations available to synchronize yet"
+            description="Complete an assessment in Exams & Practice and wait for evaluation release in Results & Rankings."
+            actionLabel="Open Results & Rankings"
+            actionHref="/app/results"
+          />
+        ) : (
+          <>
+            <Select
+              label="Released evaluation"
+              name="evaluationId"
+              options={releasedEvaluationOptions}
+              value={selectedEvaluationId}
+              onChange={(event) => setSelectedEvaluationId(event.target.value)}
+            />
+            <Select
+              label="Optional plan for weak-topic proposals"
+              name="syncTargetInstanceId"
+              options={syncInstanceOptions}
+              value={syncTargetInstanceId}
+              onChange={(event) => setSyncTargetInstanceId(event.target.value)}
+            />
+          </>
+        )}
+      </ActionDrawerForm>
+
+      {/* Drawer 2: Link Plan Activity */}
+      <ActionDrawerForm
+        open={isLinkDrawerOpen}
+        onClose={() => !isLinking && setIsLinkDrawerOpen(false)}
+        title="Link Schedule Item to Assessment"
+        description="Connect a personal schedule activity to an assessment or assignment reference. Direct test entitlement is checked per ADR-0009."
+        submitLabel="Link Schedule Item"
+        isSubmitting={isLinking}
+        submitDisabled={initialPlanInstances.length === 0}
+        onSubmit={handleLinkFormSubmit}
+      >
+        {linkError ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] p-3 text-xs text-[var(--color-danger-ink)]"
+          >
+            {linkError}
+          </div>
+        ) : null}
+
+        {initialPlanInstances.length === 0 ? (
+          <StateSurface
+            compact
+            variant="empty"
+            badgeLabel="No personal plans yet"
+            title="Adopt or create a personal study plan first"
+            description="Create or adopt a study plan in Study Planner before linking schedule activities."
+            actionLabel="Open Study Planner"
+            actionHref="/app/planner"
+          />
+        ) : (
+          <>
+            <Select
+              label="Personal plan instance"
+              name="instanceId"
+              options={planInstanceOptions}
+              value={selectedInstanceId}
+              onChange={(event) => handleInstanceChange(event.target.value)}
+            />
+            <Select
+              label="Schedule item"
+              name="scheduleItemId"
+              options={scheduleItemOptions}
+              placeholder={
+                scheduleItemOptions.length === 0
+                  ? 'No schedule items in this plan'
+                  : undefined
+              }
+              value={selectedScheduleItemId}
+              onChange={(event) =>
+                setSelectedScheduleItemId(event.target.value)
+              }
+              disabled={scheduleItemOptions.length === 0}
+            />
+            <Select
+              label="Linked activity kind"
+              name="kind"
+              options={linkKindOptions}
+              value={linkKind}
+              onChange={(event) =>
+                setLinkKind(event.target.value as ClientLinkedActivityKind)
+              }
+            />
+            {linkKind === 'assignment_ref' ? (
+              <Input
+                label="External assignment reference"
+                name="externalAssignmentRef"
+                placeholder="e.g., assign-physics-week-2"
+                maxLength={200}
+                value={externalAssignmentRef}
+                onChange={(event) =>
+                  setExternalAssignmentRef(event.target.value)
+                }
+              />
+            ) : (
+              <Select
+                label="Published assessment"
+                name="testSnapshot"
+                options={accessibleTestOptions}
+                placeholder={
+                  accessibleTestOptions.length === 0
+                    ? 'No accessible published tests available'
+                    : undefined
+                }
+                value={selectedTestSnapshotKey}
+                onChange={(event) =>
+                  setSelectedTestSnapshotKey(event.target.value)
+                }
+                disabled={accessibleTestOptions.length === 0}
+              />
+            )}
+            <Input
+              label="Display title override (optional)"
+              name="titleSnapshot"
+              placeholder="Defaults to the assessment or schedule item title"
+              maxLength={200}
+              value={titleSnapshot}
+              onChange={(event) => setTitleSnapshot(event.target.value)}
+            />
+          </>
+        )}
+      </ActionDrawerForm>
     </div>
   );
 }

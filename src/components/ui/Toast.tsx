@@ -184,7 +184,7 @@ export function ToastViewport({ className }: { readonly className?: string }) {
     <div
       aria-label="Notifications"
       className={cn(
-        'sb-safe-bottom pointer-events-none fixed right-4 bottom-4 z-[var(--z-toast)] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5',
+        'sb-safe-bottom pointer-events-none fixed right-4 bottom-20 z-[var(--z-toast)] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-4',
         className,
       )}
     >

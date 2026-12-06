@@ -42,3 +42,12 @@ export {
 } from './Toast';
 export { ScrollArea, type ScrollAreaProps, type ScrollOrientation } from './ScrollArea';
 export { StickyBar, type StickyBarPosition, type StickyBarProps } from './StickyBar';
+export {
+  MasteryBar,
+  MetricStatTile,
+  ProgressRing,
+  type DataVizTone,
+  type MasteryBarProps,
+  type MetricStatTileProps,
+  type ProgressRingProps,
+} from './DataViz';

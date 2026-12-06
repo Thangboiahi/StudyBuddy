@@ -3,10 +3,16 @@ import { AppShell } from '@/components/layout/AppShell';
 import { WorkspaceAccessBoundary } from '@/components/layout/WorkspaceAccessBoundary';
 import { LearnerDashboardView } from '@/components/workspace/LearnerDashboardView';
 import { requireWorkspaceAccess } from '@/server/auth/session-guard';
-import { loadLearnerDashboard } from '@/server/learner-workspace/learner-workspace-service';
+import {
+  loadLearnerBookmarks,
+  loadLearnerDashboard,
+  loadLearnerNotes,
+} from '@/server/learner-workspace/learner-workspace-service';
 import {
   LearnerWorkspaceError,
   type LearnerDashboardData,
+  type PersonalBookmark,
+  type PersonalNote,
 } from '@/server/learner-workspace/types';
 
 export const dynamic = 'force-dynamic';
@@ -36,16 +42,25 @@ export default async function LearnerWorkspacePage() {
   );
 
   let initialDashboard: LearnerDashboardData | null = null;
+  let initialNotes: PersonalNote[] = [];
+  let initialBookmarks: PersonalBookmark[] = [];
   let persistenceConfigured = true;
   let initialError: string | null = null;
 
   try {
-    initialDashboard = await loadLearnerDashboard(session.userId, {
-      displayName: accountLabel,
-      roles: [...session.roles],
-      activeTenantId: session.activeTenantId,
-      activeMembershipCount: activeMemberships.length,
-    });
+    const [dashboard, notes, bookmarks] = await Promise.all([
+      loadLearnerDashboard(session.userId, {
+        displayName: accountLabel,
+        roles: [...session.roles],
+        activeTenantId: session.activeTenantId,
+        activeMembershipCount: activeMemberships.length,
+      }),
+      loadLearnerNotes(session.userId),
+      loadLearnerBookmarks(session.userId),
+    ]);
+    initialDashboard = dashboard;
+    initialNotes = notes;
+    initialBookmarks = bookmarks;
   } catch (error) {
     if (
       error instanceof LearnerWorkspaceError &&
@@ -67,6 +82,8 @@ export default async function LearnerWorkspacePage() {
     >
       <LearnerDashboardView
         initialDashboard={initialDashboard}
+        initialNotes={initialNotes}
+        initialBookmarks={initialBookmarks}
         persistenceConfigured={persistenceConfigured}
         initialError={initialError}
         accountMeta={{

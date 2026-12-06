@@ -2,7 +2,55 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE (`2026-12-06`) (`npm run env:doctor`, `ESLint`, strict TypeScript check, `31` Vitest test files / `376/376` tests including `tests/unit/firebase-emulator-and-modes.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE & Phase 22 `P22-01`–`P22-02` COMPLETE (`2026-12-06`) (`ESLint`, strict TypeScript check, `35` Vitest test files / `395/395` tests including `tests/unit/daily-learner-redesign.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and real-browser Light/Dark Desktop/Mobile QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P22-02` Core Daily Learner Loop Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/app/(app)/app/page.tsx`, `LearnerDashboardView.tsx`, `LearningPlannerView.tsx`, `LearningProgressView.tsx`, `SyllabusManagerView.tsx`, `ResourceLibraryView.tsx`, `PromptStudioView.tsx`, `ImportCentreView.tsx`, and `tests/unit/daily-learner-redesign.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `35` test files, `395/395` tests passed (`tests/unit/daily-learner-redesign.test.ts` `3/3` covering nav href route parity across `/app/*`, populated & empty SSR across all 7 redesigned views with `P22-01` primitives, and zero `#hex` / zero `@/server/` / zero invalid `--color-status-` checks) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors (`BUILD_EXIT=0`) |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `HEX_MATCHES=0`, `SERVER_IMPORT_MATCHES=0` |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`, `Maya Sen`) at `1440x900` and `390x844` | PASS | Verified all 7 routes (`/app`, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, `/app/imports`), Desktop drawer & Mobile bottom-sheet `ActionDrawerForm` + `Escape` dismissal, `ProgressRing` coverage vs mastery split, `MasteryBar` 70% marker + weak-topic filter, `PromptStudio` generate/copy/Workflow Guides drawer (`Print guide` & `Download .md`), `ImportCentre` 3-step staging, `0` console/HTTP `>= 400` errors, `0px` horizontal overflow; post-QA polish fixes verified by re-running `lint`, `typecheck`, `vitest`, and `next build` ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
+
+## `P22-01` Role-Adaptive `AppShell`, Command Palette (`Cmd/Ctrl+K`), Mobile Quick-Bar & Shared Primitives Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/components/layout/{workspace-nav,WorkspaceIcons,CommandPalette,AppShell}.ts*`, `src/components/ui/{DataViz,Toast,index}.ts*`, `src/components/workspace/WorkspaceChrome.tsx`, `src/components/theme/ThemeProvider.tsx`, protected layouts, and `tests/unit/workspace-shell-ia.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `34` test files, `392/392` tests passed (`tests/unit/workspace-shell-ia.test.ts` `5/5` covering `buildLearnerWorkspaceNav` enrichment, `getDefaultExpandedGroups()`, `filterCommandEntries()` keyword search, `CommandPalette` combobox/dialog markup, `AppShell` grouped nav + mobile quick-bar, `ProgressRing`/`MasteryBar`/`MetricStatTile`/`WorkspacePageHeader`/`ActionDrawerForm`, and zero `#hex` / zero `@/server/`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages) with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Real-browser Light/Dark & Desktop/Portrait/Landscape QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900`, `390x844`, and `844x390` | PASS | Verified `DemoModeBar` (`48.8px`) + Topbar (`56.8px`) stacking, grouped sidebar & persisted `68px` compact rail across `/app/planner`, role-adaptive default expansions for Maya Sen (`/app`), Dr. Kavita Rao (`/app/assignments`), Devika Nair (`/creator`, `/app/creator`), and Aarav Kapoor (`/app/platform-ops`), `Control+k` `CommandPalette` (`"prompt"` -> `Enter` -> `/app/prompt-studio`, `Escape` focus restore), fixed Mobile Bottom Quick-Bar (`Today`/`Planner`/`Exams`/`Progress`/`More`), grouped mobile `Drawer`, mobile polish fixes (`ToastViewport` `bottom-20 lg:bottom-4`, `< sm` icon mark, `md` single label, `Maya Sen` topbar pill), `0` console/HTTP `>= 400` errors, and `0px` horizontal overflow ([`PHASE_22_BROWSER_QA.md`](PHASE_22_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
+
+## `P21-02` Dedicated Commercial Public Pages, Compact `DemoModeBar` & Phase 21 Exit Audit Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `DemoModeBar.tsx`, `PublicHeader.tsx`, `PublicFooter.tsx`, `FeaturesExplorer.tsx`, `PricingFaqAccordion.tsx`, `InteractiveProductTour.tsx`, all 5 new `(public)` pages, and `tests/unit/public-commercial-pages.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `33` test files, `387/387` tests passed (`tests/unit/public-commercial-pages.test.ts` `5/5` covering `/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour` SSR in Demo Mode enabled & disabled states, `PublicHeader` active `aria-current="page"` without QA links, `/pricing` zero fabricated prices + zero-credit separation, and zero `#hex` / zero `@/server/`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages including `/`, `/features`, `/for-creators`, `/for-institutions`, `/pricing`, `/tour`) with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900` and `390x844` | PASS | Verified `DemoModeBar` `48.8px` single-row height on desktop & mobile, unclipped `Switch Role (8)` / `Roles (8)` popover after `< sm` viewport-inset fix (`x = 12px, width = 351.2px`), all 6 routes (`/`, `/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`) in Light & Dark modes, `/pricing` FAQ toggle, `/tour` 5-step stepper, mobile `Drawer`, `/for-creators` -> `/creator` (`Devika Nair`), `0` console/HTTP `>= 400` errors, and `0px` horizontal overflow ([`PHASE_21_BROWSER_QA.md`](PHASE_21_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
+
+## `P21-01` Commercial Public Header/Footer Refactor & Flagship Homepage Redesign Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/components/public/*`, `src/components/demo/*`, `src/lib/demo/personas.ts`, `src/lib/env/public.ts`, `src/app/(public)/{layout,page}.tsx`, and `tests/unit/public-landing-overhaul.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & isolation tests | `npm test` (`vitest run`) | PASS | `32` test files, `382/382` tests passed (`tests/unit/public-landing-overhaul.test.ts` `6/6` covering commercial `PublicHeader` without QA routes, `PublicFooter` discreet QA links, `/` SSR in Demo Mode enabled & disabled states, and zero `#hex` / zero `@/server/` across public & demo files) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`/` `8.03 kB` / `163 kB` First Load JS; `47/47` static pages) with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Real-browser Light/Dark & Desktop/Mobile QA | Browser subagent against `http://localhost:3000/` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900` and `390x844` | PASS | Verified clean commercial header, non-overlapping `DemoModeBar` + `PublicHeader` stacking, Hero preview tabs, 6-Role explorer tabs, Light/Dark contrast, accessible Mobile Drawer, `0px` horizontal overflow, `0` console/HTTP errors, and `"Launch Demo as Dr. Kavita Rao"` -> `/app/assignments` ([`PHASE_21_BROWSER_QA.md`](PHASE_21_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P20-02` Local Firebase Emulator Suite, Runtime Mode Switching & Phase 20 Exit Audit Log (2026-12-06)
 
