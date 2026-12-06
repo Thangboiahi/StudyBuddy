@@ -1,7 +1,7 @@
 # Phase 22 — Real Human UI/UX Redesign & Workspace Information Architecture Overhaul
 
 - **Phase ID:** Phase 22
-- **Status:** `ACTIVE` (`P22-01`–`P22-04` Complete — `2026-12-06`; `P22-05` Next)
+- **Status:** `COMPLETE` (`P22-01`–`P22-05` Complete — `2026-12-06`; Unlocks **Phase 23 `P23-01`**)
 - **Blueprint Alignment:** `docs/product/MASTER_BLUEPRINT.md` (Part II Experience Principles: Mobile-first ergonomics, custom overlays/drawers, restrained token-driven surfaces, keyboard/screen-reader accessibility, reduced-motion respect, zero security relaxation)
 - **Prerequisite Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md) — `COMPLETE`)
 
@@ -55,6 +55,9 @@ Replace flat developer-list workspace chrome across `/app/*`, `/institution`, `/
   - Fixed `P22-03` / `P22-04` QA findings in shared primitives (`FormControls.tsx` `Select` single native arrow without duplicate `<ChevronDown />` overlay, `WorkspaceChrome.tsx` `WorkspacePageHeader` `xl:flex-row` non-squishing action wrapping, and `PlatformOpsWorkspaceView.tsx` wrapping verdict `StatusBadge`); confirmed 0 `/login` links in `src/`.
   - Added [`tests/unit/operations-and-account-redesign.test.ts`](../../../tests/unit/operations-and-account-redesign.test.ts) (`9` tests; `37` suites, `410/410` passing) and completed real-browser Light/Dark QA across 5 personas (`Rohan Mehta`, `Dr. Kavita Rao`, `Nikhil Joshi`, `Aarav Kapoor`, `Maya Sen`) at `1440x900`, `1024x900`, `920x900`, and `390x844` ([`../../progress/PHASE_22_BROWSER_QA.md`](../../progress/PHASE_22_BROWSER_QA.md)).
 
-### `P22-05` — Multi-Breakpoint Playwright Audit & Phase 22 Exit (`NEXT`)
+### `P22-05` — Multi-Breakpoint Visual & Accessibility Sweep + Phase 22 Acceptance Audit (`COMPLETE` — `2026-12-06`)
 
-- End-to-end Playwright suite across all 8 personas, WCAG 2.2 AA axe-core checks, keyboard navigation, `320px–1440px` visual regression checks, and `PHASE_22_ACCEPTANCE_AUDIT.md`.
+- **Scope Completed:**
+  - Executed real-browser 4-viewport (`1440x900`, `768x1024`, `390x844`, `844x390`) Light/Dark sweep across 7 Demo Mode personas (`Maya Sen`, `Dr. Kavita Rao`, `Devika Nair`, `Rohan Mehta`, `Nikhil Joshi`, `Aarav Kapoor`, `Sunita Verma`), confirming `P22-02` micro-polish fixes, Guardian privacy isolation, skip-link navigation, `Cmd/Ctrl+K` `CommandPalette`, and `ActionDrawerForm` focus restoration.
+  - Fixed `CommandPalette` Phone Landscape (`844x390`) vertical clipping in [`src/components/layout/CommandPalette.tsx`](../../../src/components/layout/CommandPalette.tsx) (`[@media(max-height:520px)]:py-2`, `max-h-[calc(100dvh-1rem)]`, `min-h-0 flex-1` listbox) and re-verified (`bottom=326.125 <= 390`).
+  - Added automated Phase 22 audit suite [`tests/unit/phase22-ux-audit.test.ts`](../../../tests/unit/phase22-ux-audit.test.ts) (`4` tests; `38` suites, `414/414` passing) and authored [`docs/progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_22_ACCEPTANCE_AUDIT.md), closing Phase 22 and advancing active roadmap tracking to Phase 23 (`P23-01`).

@@ -111,3 +111,32 @@ Real-browser visual and functional QA passed across all 7 redesigned routes (`/a
 1. **Duplicate `<Select>` Chevron Fix (`src/components/ui/FormControls.tsx`):** Removed the redundant Lucide `<ChevronDown />` overlay and `appearance-none` overrides that caused WebView/Chromium `<select>` controls to render a duplicate native triangle next to the custom SVG chevron; verified `<select>` elements render `1` clean native arrow (`parentSvgCount: 0`) across `/app/institutions`, `/app/platform-ops`, and `/app/account`.
 2. **Verdict Badge Wrapping (`src/components/workspace/PlatformOpsWorkspaceView.tsx`):** Replaced `whitespace-nowrap` with `max-w-full whitespace-normal text-left leading-snug` on `StatusBadge` and widened the Readiness Hero card to `lg:col-span-6`, eliminating clipping of `"CONDITIONAL GO — Staged Rollout Only"` on `1440x900` and `390x844`.
 3. **Header Action Wrapping (`src/components/workspace/WorkspaceChrome.tsx`):** Switched `WorkspacePageHeader` horizontal breakpoint from `sm:flex-row` to `xl:flex-row`, added `flex-1` on the heading block, and allowed action buttons to wrap (`xl:max-w-[54%] xl:justify-end`) without `shrink-0`, fixing `<h1>` squishing at `920px–1024px` widths.
+
+---
+
+## `P22-05` Multi-Breakpoint Visual, Theme & Accessibility Sweep (2026-12-06)
+
+### 1. Summary
+
+Completed the Phase 22 cross-workspace visual, theme, multi-breakpoint, multi-role, and accessibility sweep against `http://localhost:3000` (Demo Mode enabled, zero console errors, zero React hydration warnings, zero HTTP `>= 400` responses, and `0px` horizontal document overflow across `1440x900`, `768x1024`, `390x844`, and `844x390`).
+
+### 2. Sweep Matrix Results
+
+- **`P22-02` Micro-Polish Re-Verification (`Maya Sen`):**
+  - `/app` & `/app/planner`: Action buttons with `<Plus />` SVG icons (`Quick Note / Bookmark`, `Add Goal`, `New Study Plan`, `Add Task`) render cleanly without duplicate `"+ "` text prefixes; Today Hub KPI tile shows accurate singular/plural grammar (`"1 note · 1 bookmark"` on Maya Sen; `"0 notes · 0 bookmarks"` on Sunita Verma).
+  - `/app/imports`: `Artifact kind (optional)` and `Idempotency key (optional)` align cleanly on a single baseline (`y=522.46, h=20` at `1440x900`).
+- **Four-Viewport & Seven-Persona Coverage:**
+  - **Desktop (`1440x900` Light & Dark):** `html`/`body` width `1424.8px` (`0px` overflow) across `Maya Sen` (`/app`, `/app/planner`, `/app/progress`, `/app/imports`, `/app/discover`), `Dr. Kavita Rao` (`/app/exams`, `/app/results`), `Devika Nair` (`/app/creator`), `Nikhil Joshi` (`/app/developers`), `Aarav Kapoor` (`/app/platform-ops`), and `Sunita Verma` (`/app`, `/app/notes`).
+  - **Tablet Portrait (`768x1024` Light & Dark):** `752.8px` (`0px` overflow) across `Maya Sen`, `Dr. Kavita Rao` (`/app/assignments`), `Rohan Mehta` (`/app/institutions`), and `Sunita Verma` (`/app`); desktop sidebar collapses cleanly into the slide-over `Workspaces` drawer and `WorkspacePageHeader` wraps cleanly.
+  - **Phone Portrait (`390x844` Light & Dark):** `375.2px` (`0px` overflow) across `Maya Sen`, `Devika Nair` (`/app/creator/payouts`), `Rohan Mehta`, `Aarav Kapoor`, and `Sunita Verma`; `DemoModeBar` (`48.8px`) + Topbar (`56.8px`) + `Mobile quick navigation` (`56.8px`) stack cleanly with `ActionDrawerForm` bottom sheet (`390.4x588`). Scrollable tablists on multi-tab screens swipe horizontally inside their own bounded container without causing page overflow.
+  - **Phone Landscape (`844x390`):** `828.8px` (`0px` overflow) across `Maya Sen` (`/app`) and `Nikhil Joshi` (`/app/integrations`); `227.6px` (`58.4%`) usable vertical height between sticky header chrome and bottom quick-bar.
+- **Guardian Privacy Boundary (`Sunita Verma`):** Confirmed `/app` displays `Arjun — Wave Optics Derivation Sheet Due (Institutional)` and active `ADR-0008` supervision context, while `/app/notes` and Today Hub personal metrics (`0 notes · 0 bookmarks`) expose zero private notes belonging to `Arjun Verma`.
+- **Keyboard, Focus & Reduced-Motion Checks:**
+  - `.sb-skip-link` (`"Skip to main content"`, `164.2x41px`) becomes visible on `Tab` focus (at Tab #4 when `DemoModeBar` precedes `AppShell`; Tab #1 otherwise) and moves focus into `#main-content` (`tabindex="-1"`) on `Enter`.
+  - `Control+k` opens `CommandPalette` (`role="dialog"`, `aria-modal="true"`) with focus inside `role="combobox"`, `ArrowDown`/`ArrowUp` moves `aria-activedescendant`, `Enter` navigates (`/app/planner`), and `Escape` closes & restores focus to `"Open quick navigation and commands"`.
+  - Opening `"Quick Note / Bookmark"` (`ActionDrawerForm`) and pressing `Escape` closes the drawer and restores focus cleanly to the trigger button.
+  - `prefers-reduced-motion` media emulation was unavailable in headless WebView (`page.emulateMedia` unsupported); verified static `StudyBuddyLogo` (`data-animated="false"` default), `ProgressRing` `motion-reduce:` utilities, and `globals.css` reduced-motion rules.
+
+### 3. Sweep Fix Applied & Re-Verified
+
+- **`CommandPalette` Phone Landscape (`844x390`) Vertical Fit (`src/components/layout/CommandPalette.tsx`):** Initially the `CommandPalette` dialog (`y=80, h=318.125`) extended `8.125px` past the `390px` viewport height. Updated container top/bottom spacing (`[@media(max-height:520px)]:py-2`) and constrained panel height (`max-h-[calc(100dvh-1.5rem)] [@media(max-height:520px)]:max-h-[calc(100dvh-1rem)] flex-col`) with `min-h-0 flex-1` on `[role="listbox"]`. Re-verified at `844x390`: `[role="dialog"]` measures `y=8, height=318.125, bottom=326.125 <= 390` (`63.875px` clearance), `ArrowDown` scrolls through `[role="listbox"]` cleanly to `Results & Rankings`, and `Escape` closes and restores focus (`0` console/HTTP errors).

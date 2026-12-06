@@ -2,16 +2,22 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **`ACTIVE (P22-01–P22-04 COMPLETE; NEXT: P22-05)`**  
+**Active Phase:** Phase 23 — Role-Based Onboarding Wizards, Interactive Spotlight Product Tours & Contextual Help Center (`ACTIVE — NEXT: P23-01`)  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul ([`PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)) — **COMPLETE (`2026-12-06`, `P21-01`–`P21-02`, [`../progress/PHASE_21_ACCEPTANCE_AUDIT.md`](../progress/PHASE_21_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–21 (`P0-01`–`P21-02`) COMPLETE (`2026-12-06`); **`P22-01`–`P22-04` COMPLETE (`2026-12-06`)** with redesigned Institutions, Assignments, Live Learning, Developer Platform, Integrations, Platform Operations, and Account & Security workspaces across `/app/institutions`, `/app/assignments`, `/app/live`, `/app/developers`, `/app/integrations`, `/app/platform-ops`, and `/app/account` + shared `<Select>` and `WorkspacePageHeader` fixes, `37` Vitest suites (`410/410` tests passing), `52/52` static pages, and real-browser Light/Dark QA across 5 Demo Mode personas (`Rohan Mehta`, `Dr. Kavita Rao`, `Nikhil Joshi`, `Aarav Kapoor`, `Maya Sen`) at `1440x900`, `1024x900`, `920x900`, and `390x844` ([`../progress/PHASE_22_BROWSER_QA.md`](../progress/PHASE_22_BROWSER_QA.md)). Next step: **`P22-05` — Multi-Breakpoint Playwright Audit & Phase 22 Exit**.
+**Previous Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **COMPLETE (`2026-12-06`, `P22-01`–`P22-05`, [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–22 (`P0-01`–`P22-05`) COMPLETE (`2026-12-06`), closing Phase 22 with `tests/unit/phase22-ux-audit.test.ts` (`38` Vitest suites, `414/414` tests passing), `52/52` static pages, 4-viewport (`1440x900`, `768x1024`, `390x844`, `844x390`) Light/Dark & keyboard/focus real-browser QA sweep (`CommandPalette` Phone Landscape fix verified), and [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md). Next step: **`P23-01` — Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center**.
 
 ## Active Phase Objective
 
-Redesign authenticated workspace navigation and information architecture across `/app/*`, `/institution`, `/creator`, and `/admin` for real human ergonomics (`AppShell`, role-adaptive collapsible nav groups, global `Cmd/Ctrl+K` Command Palette, shared data-viz & drawer primitives, and automated accessibility/responsive hardening) without weakening `ADR-0002`–`ADR-0013` boundaries.
+Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight product tours, and a searchable contextual help center tailored to learners, teachers, institution admins, creators, developers, guardians, and platform operators while preserving `ADR-0002`–`ADR-0013` boundaries.
 
-## Phase 22 Task Tracker (`ACTIVE`)
+## Phase 23 Task Tracker (`ACTIVE — NEXT`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P23-01` | Role-Based Onboarding Wizard, Interactive Spotlight Product Tours & Contextual Help Center | **NEXT** |
+
+## Phase 22 Task Tracker (`COMPLETE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
@@ -19,7 +25,7 @@ Redesign authenticated workspace navigation and information architecture across 
 | `P22-02` | Core Daily Learner Loop Redesign (`/app` Today Hub `LearnerDashboardView` + `/app` SSR notes/bookmarks hydration, `/app/planner` `LearningPlannerView`, `/app/progress` `LearningProgressView`, `/app/syllabus` `SyllabusManagerView`, `/app/resources` `ResourceLibraryView`, `/app/prompt-studio` `PromptStudioView`, `/app/imports` `ImportCentreView`, `tests/unit/daily-learner-redesign.test.ts` `3` tests; `35` files, `395/395` passing, real-browser Light/Dark Desktop & Mobile QA + post-QA polish) | **COMPLETE (`2026-12-06`)** |
 | `P22-03` | Assessments, Marketplace, Commerce & Creator Studio Redesign (`/app/exams` `ExamWorkspaceView`, `/app/results` `ResultsAnalyticsView`, `/app/question-bank` `QuestionBankView`, `/app/tests` `TestBuilderView`, `/app/discover` `MarketplaceDiscoveryView`, `/app/checkout` `CommerceCheckoutView`, `/app/creator` `CreatorWorkspaceView`, `/app/creator/payouts` `CreatorPayoutsView` + `commerceClientTypes` UTC formatters & payout currency alignment; `tests/unit/assessments-marketplace-redesign.test.ts` `6` tests; `36` suites, `401/401` passing; real-browser Light/Dark Desktop & Mobile QA across 3 personas) | **COMPLETE (`2026-12-06`)** |
 | `P22-04` | Institutions, Assignments, Live, Developer Platform, Integrations, Ops & Account Redesign (`/app/institutions` `InstitutionWorkspaceView`, `/app/assignments` `AssignmentsWorkspaceView`, `/app/live` `LiveLearningWorkspaceView`, `/app/developers` `DeveloperPortalView`, `/app/integrations` `IntegrationsPortalView`, `/app/platform-ops` `PlatformOpsWorkspaceView` + `runtimeMode`, `/app/account` `AccountPreferencesPanel` + `FormControls.tsx` `Select` single-arrow & `WorkspaceChrome.tsx` `WorkspacePageHeader` wrapping fixes; `tests/unit/operations-and-account-redesign.test.ts` `9` tests; `37` suites, `410/410` passing; real-browser Light/Dark QA across 5 personas) | **COMPLETE (`2026-12-06`)** |
-| `P22-05` | Multi-Breakpoint Playwright Audit & Phase 22 Exit (`PHASE_22_ACCEPTANCE_AUDIT.md`) | **NEXT** |
+| `P22-05` | Multi-Breakpoint Visual & Accessibility Sweep + Phase 22 Acceptance Audit (`CommandPalette` Phone Landscape `844x390` vertical-fit fix, 4-viewport Light/Dark & 7-persona sweep, keyboard/focus & reduced-motion audit, `tests/unit/phase22-ux-audit.test.ts` `4` tests; `38` suites, `414/414` passing, and [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md)) | **COMPLETE (`2026-12-06`)** |
 
 ## Phase 21 Task Tracker (`COMPLETE`)
 

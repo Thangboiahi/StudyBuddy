@@ -136,7 +136,7 @@ function CommandPaletteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-3 pt-14 sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-3 py-3 sm:px-4 sm:pt-12 sm:pb-4 [@media(max-height:520px)]:py-2"
       role="presentation"
     >
       <div
@@ -149,10 +149,10 @@ function CommandPaletteDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Quick navigation and commands"
-        className="sb-overlay-panel relative w-full max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-overlay)] text-[var(--color-text)] shadow-[var(--shadow-overlay)]"
+        className="sb-overlay-panel relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-overlay)] text-[var(--color-text)] shadow-[var(--shadow-overlay)] sm:max-h-[calc(100dvh-4rem)] [@media(max-height:520px)]:max-h-[calc(100dvh-1rem)]"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 border-b border-[var(--color-divider)] px-4 py-3">
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--color-divider)] px-4 py-3">
           <WorkspaceIcon
             id="search"
             size={18}
@@ -190,7 +190,7 @@ function CommandPaletteDialog({
           id={listboxId}
           role="listbox"
           aria-label="Matching workspaces and actions"
-          className="sb-scroll-surface max-h-[58dvh] overflow-y-auto p-2"
+          className="sb-scroll-surface min-h-0 flex-1 overflow-y-auto p-2 sm:max-h-[58dvh]"
         >
           {filteredEntries.length === 0 ? (
             <div className="px-4 py-8 text-center">
@@ -293,7 +293,7 @@ function CommandPaletteDialog({
         </div>
 
         {/* Footer keyboard hints */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-divider)] bg-[var(--color-surface-raised)] px-4 py-2 text-[11px] text-[var(--color-text-muted)]">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--color-divider)] bg-[var(--color-surface-raised)] px-4 py-2 text-[11px] text-[var(--color-text-muted)]">
           <span>
             {filteredEntries.length}{' '}
             {filteredEntries.length === 1 ? 'result' : 'results'}
