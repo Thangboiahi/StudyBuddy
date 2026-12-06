@@ -51,6 +51,8 @@ const serverOnlyEnvSchema = z.object({
   ENABLE_GUARDIAN_SUPERVISION: optionalSecretString,
   STUDY_BUDDY_DEMO_MODE: optionalSecretString,
   ALLOW_DEMO_MODE_IN_PREVIEW: optionalSecretString,
+  FIREBASE_AUTH_EMULATOR_HOST: optionalSecretString,
+  FIRESTORE_EMULATOR_HOST: optionalSecretString,
 });
 
 export const serverEnvSchema = publicEnvSchema.merge(serverOnlyEnvSchema);
@@ -105,6 +107,8 @@ export function parseServerEnv(
     ENABLE_GUARDIAN_SUPERVISION: raw.ENABLE_GUARDIAN_SUPERVISION,
     STUDY_BUDDY_DEMO_MODE: raw.STUDY_BUDDY_DEMO_MODE,
     ALLOW_DEMO_MODE_IN_PREVIEW: raw.ALLOW_DEMO_MODE_IN_PREVIEW,
+    FIREBASE_AUTH_EMULATOR_HOST: raw.FIREBASE_AUTH_EMULATOR_HOST,
+    FIRESTORE_EMULATOR_HOST: raw.FIRESTORE_EMULATOR_HOST,
     NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE: raw.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE,
   });
 }
@@ -137,6 +141,99 @@ export function getFirebaseAdminConfig(
     clientEmail,
     privateKey: rawPrivateKey.replaceAll('\\n', '\n'),
   };
+}
+
+export const DEFAULT_EMULATOR_PROJECT_ID = 'demo-study-buddy-local';
+
+export interface FirebaseEmulatorConfig {
+  readonly authEmulatorHost: string | null;
+  readonly firestoreEmulatorHost: string | null;
+  readonly enabled: boolean;
+}
+
+export type RuntimePersistenceMode =
+  | 'demo'
+  | 'firebase_emulator'
+  | 'firebase_live'
+  | 'unconfigured';
+
+/**
+ * Dynamically evaluates whether Interactive Demo Mode is enabled.
+ * Never cached at module load time so tests and runtime guards stay fail-closed.
+ *
+ * Production fail-closed guard:
+ * When NODE_ENV === 'production', returns false UNLESS
+ * ALLOW_DEMO_MODE_IN_PREVIEW === 'true' is explicitly set AND live Firebase Admin
+ * production credentials are NOT active.
+ */
+export function isDemoModeEnabled(): boolean {
+  if (process.env.STUDY_BUDDY_DEMO_MODE !== 'true') {
+    return false;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    if (process.env.ALLOW_DEMO_MODE_IN_PREVIEW !== 'true') {
+      return false;
+    }
+
+    if (getFirebaseAdminConfig() !== null) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Dynamically reads local Firebase Emulator host settings.
+ * Production fail-closed guard: when NODE_ENV === 'production', emulator hosts
+ * are ALWAYS disabled regardless of environment variables.
+ */
+export function getFirebaseEmulatorConfig(): FirebaseEmulatorConfig {
+  if (process.env.NODE_ENV === 'production') {
+    return {
+      authEmulatorHost: null,
+      firestoreEmulatorHost: null,
+      enabled: false,
+    };
+  }
+
+  const rawAuth = process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim() || '';
+  const rawFirestore = process.env.FIRESTORE_EMULATOR_HOST?.trim() || '';
+
+  const authEmulatorHost =
+    rawAuth && !isPlaceholderValue(rawAuth) ? rawAuth : null;
+  const firestoreEmulatorHost =
+    rawFirestore && !isPlaceholderValue(rawFirestore) ? rawFirestore : null;
+
+  return {
+    authEmulatorHost,
+    firestoreEmulatorHost,
+    enabled: authEmulatorHost !== null || firestoreEmulatorHost !== null,
+  };
+}
+
+/**
+ * Determines the active runtime persistence & identity mode in strict precedence order:
+ * 1. demo (when demo mode is enabled and permitted)
+ * 2. firebase_emulator (non-production only, when emulator host env vars are set)
+ * 3. firebase_live (when complete Firebase Admin credentials are configured)
+ * 4. unconfigured (fail-closed)
+ */
+export function getRuntimePersistenceMode(): RuntimePersistenceMode {
+  if (isDemoModeEnabled()) {
+    return 'demo';
+  }
+
+  if (getFirebaseEmulatorConfig().enabled) {
+    return 'firebase_emulator';
+  }
+
+  if (getFirebaseAdminConfig() !== null) {
+    return 'firebase_live';
+  }
+
+  return 'unconfigured';
 }
 
 /**

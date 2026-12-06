@@ -2,21 +2,27 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 6 December 2026  
-**Active Phase:** Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data ([`PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)) — **`IN PROGRESS (P20-01 Complete Locally; P20-02 Next)`**  
+**Active Phase:** Phase 21 — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul — **`ACTIVE — NEXT (P21-01)`**  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness ([`PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md`](PHASES/PHASE_19_ADVANCED_PLATFORM_AND_SCALE.md)) — **COMPLETE LOCALLY (`2026-12-03`, `P19-01`–`P19-03`)**  
-**Status:** Phases 0–19 (`P0-01`–`P19-03`) **COMPLETE LOCALLY (`2026-12-03`)**; Phase 20 `P20-01` **COMPLETE (`2026-12-06`)** with gated Interactive Demo Mode, 8-persona switcher, deterministic 23-repository seed dataset, `30` test suites (`371/371` tests passing), and real-browser QA ([`../progress/PHASE_20_BROWSER_BASELINE.md`](../progress/PHASE_20_BROWSER_BASELINE.md)). Next step: `P20-02` — Local Firebase Emulator Suite & turnkey live Auth/Firestore setup.
+**Previous Phase:** Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data ([`PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md`](PHASES/PHASE_20_INTERACTIVE_DEMO_AND_ENV.md)) — **COMPLETE (`2026-12-06`, `P20-01`–`P20-02`, [`../progress/PHASE_20_ACCEPTANCE_AUDIT.md`](../progress/PHASE_20_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–20 (`P0-01`–`P20-02`) **COMPLETE (`2026-12-06`)** with gated Interactive Demo Mode, 8-persona switcher, deterministic 23-repository seed dataset, real-browser QA ([`../progress/PHASE_20_BROWSER_BASELINE.md`](../progress/PHASE_20_BROWSER_BASELINE.md)), turnkey Local Firebase Emulator Suite (`firebase.json`, `env:doctor`, fail-closed `emulators:seed`, [`../setup/FIREBASE_SETUP_AND_EMULATORS.md`](../setup/FIREBASE_SETUP_AND_EMULATORS.md)), and `31` test suites (`376/376` tests passing). Next step: **`P21-01` — Commercial Landing Page, Brand Storytelling & Public Experience Overhaul**.
 
 ## Active Phase Objective
 
-Provide a strictly environment-gated, fail-closed **Interactive Demo / Sandbox Mode** with an 8-persona switcher and realistic interconnected seed data across every Study Buddy workspace (`/app`, `/institution`, `/creator`, `/admin`, and Phases 2–19 routes), followed by local Firebase Emulator Suite support (`P20-02`).
+Transform Study Buddy's public entry experience (`/`, brand storytelling, role/product showcases, pricing clarity, and responsive public navigation) into a conversion-focused commercial storefront for **Study Buddy (by DD oodle)** while preserving all fail-closed demo/auth entry boundaries.
 
-## Phase 20 Task Tracker (`IN PROGRESS`)
+## Phase 21 Task Tracker (`ACTIVE — NEXT`)
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P20-01` | Gated Interactive Demo Mode (`src/server/demo/*` fail-closed `isDemoModeEnabled()` + production guard, 8-persona switcher, deterministic 23-repository seed dataset, `isPlatformOperator` & `CookieSessionProvider` demo resolution, `/api/demo/{status,persona,reset}`, `DemoModeBar` + `DemoLaunchButton`, restored `/app/integrations` page, `tests/unit/demo-mode-security.test.ts` `5` tests, `30` test files `371/371` passing, and real-browser QA across `1440x900` & `390x844`) | **COMPLETE LOCALLY (`2026-12-06`)** |
-| `P20-02` | Local Firebase Emulator Suite & turnkey live Auth/Firestore setup | **NEXT** |
+| `P21-01` | Commercial Landing Page, Brand Storytelling & Public Experience Overhaul | **NEXT** |
+
+## Phase 20 Task Tracker (`COMPLETE`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P20-01` | Gated Interactive Demo Mode (`src/server/demo/*` fail-closed `isDemoModeEnabled()` + production guard, 8-persona switcher, deterministic 23-repository seed dataset, `isPlatformOperator` & `CookieSessionProvider` demo resolution, `/api/demo/{status,persona,reset}`, `DemoModeBar` + `DemoLaunchButton`, restored `/app/integrations` page, `tests/unit/demo-mode-security.test.ts` `5` tests, `30` test files `371/371` passing, and real-browser QA across `1440x900` & `390x844`) | **COMPLETE (`2026-12-06`)** |
+| `P20-02` | Local Firebase Emulator Suite (`firebase.json`, `.firebaserc.example`, `.gitignore`), runtime mode detection (`demo \| firebase_emulator \| firebase_live \| unconfigured`) with production fail-closed guard, shared `src/server/persistence/firebase-admin.ts` helper wired across `FirebaseAdminSessionAdapter` & all 23 `Firestore*Repository` classes, idempotent client `connectAuthEmulator`, `getPlatformHealthProbe().runtimeMode`, `scripts/env-doctor.mjs`, fail-closed `scripts/seed-emulator.mjs`, `.env.example`, `docs/setup/FIREBASE_SETUP_AND_EMULATORS.md`, `tests/unit/firebase-emulator-and-modes.test.ts` (`5` tests; `31` test files `376/376` passing), and [`../progress/PHASE_20_ACCEPTANCE_AUDIT.md`](../progress/PHASE_20_ACCEPTANCE_AUDIT.md) | **COMPLETE (`2026-12-06`)** |
 
 ## Phase 19 Task Tracker (COMPLETE LOCALLY)
 

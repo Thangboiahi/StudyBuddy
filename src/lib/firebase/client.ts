@@ -3,6 +3,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   signInWithEmailAndPassword,
@@ -11,7 +12,10 @@ import {
   updateProfile,
   type Auth,
 } from 'firebase/auth';
-import { getFirebaseClientConfig } from '@/lib/env/public';
+import {
+  getFirebaseAuthEmulatorUrl,
+  getFirebaseClientConfig,
+} from '@/lib/env/public';
 
 export class FirebaseClientNotConfiguredError extends Error {
   constructor() {
@@ -24,6 +28,8 @@ export function isFirebaseClientConfigured(): boolean {
   return getFirebaseClientConfig() !== null;
 }
 
+const connectedEmulatorAuths = new WeakSet<Auth>();
+
 function getFirebaseClientAuth(): Auth {
   const config = getFirebaseClientConfig();
   if (!config) {
@@ -32,7 +38,13 @@ function getFirebaseClientAuth(): Auth {
 
   const app: FirebaseApp =
     getApps().length > 0 ? getApp() : initializeApp(config);
-  return getAuth(app);
+  const auth = getAuth(app);
+  const emulatorUrl = getFirebaseAuthEmulatorUrl();
+  if (emulatorUrl && !connectedEmulatorAuths.has(auth)) {
+    connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+    connectedEmulatorAuths.add(auth);
+  }
+  return auth;
 }
 
 export async function signInWithEmail(

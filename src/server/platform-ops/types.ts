@@ -192,6 +192,11 @@ export interface ReleaseReadinessEvaluationRecord {
 export interface PlatformHealthProbeReport {
   readonly checkedAt: string;
   readonly overallStatus: 'ready' | 'degraded';
+  readonly runtimeMode?:
+    | 'demo'
+    | 'firebase_emulator'
+    | 'firebase_live'
+    | 'unconfigured';
   readonly persistenceConfigured: boolean;
   readonly paymentGatewayConfigured: boolean;
   readonly liveProviderConfigured: boolean;

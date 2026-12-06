@@ -1,7 +1,7 @@
 # Phase 20 — Interactive Multi-Role Sandbox & Realistic Seed Data
 
 - **Phase ID:** Phase 20
-- **Status:** IN PROGRESS (`P20-01` Complete Locally — `2026-12-06`; `P20-02` Next)
+- **Status:** COMPLETE (`P20-01` & `P20-02` Complete — `2026-12-06`; audited in [`../../progress/PHASE_20_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_20_ACCEPTANCE_AUDIT.md))
 - **Blueprint Alignment:** `docs/product/MASTER_BLUEPRINT.md` (Universal Account, Concurrent Roles, Tenant & Guardian Privacy, `ADR-0009` Entitlements, `ADR-0013` Platform Operations)
 - **Prerequisite Phase:** Phase 19 — Advanced Platform, Analytics, Scale & Release Readiness (`COMPLETE LOCALLY` — audited in [`../../progress/PHASE_19_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_19_ACCEPTANCE_AUDIT.md))
 
@@ -26,8 +26,10 @@ Provide a strictly environment-gated, fail-closed **Interactive Multi-Role Demo 
   - Created fail-closed `404 no-store` API routes (`/api/demo/status`, `/api/demo/persona`, `/api/demo/reset`) with CSRF + `.strict()` Zod validation, plus accessible client components (`DemoModeBar.tsx`, `DemoLaunchButton.tsx`) mounted in `src/app/layout.tsx`, `src/app/(public)/page.tsx`, and `src/app/(public)/auth/sign-in/page.tsx` (zero `#hex`, zero `@/server/` client imports).
   - Added `tests/unit/demo-mode-security.test.ts` (`5` tests; `30` test files, `371/371` passing) and recorded real-browser QA across `1440x900` and `390x844` in [`../../progress/PHASE_20_BROWSER_BASELINE.md`](../../progress/PHASE_20_BROWSER_BASELINE.md).
 
-### `P20-02` — Local Firebase Emulator Suite & Turnkey Live Auth/Firestore Setup (`NEXT`)
+### `P20-02` — Local Firebase Emulator Suite & Turnkey Live Auth/Firestore Setup (`COMPLETE` — 2026-12-06)
 
-- **Planned Scope:**
-  - Add `firebase.json` emulator configuration (Auth, Firestore, Storage) and `npm run emulators` / seed scripts for testing real `FirebaseAdminSessionAdapter` and `Firestore*Repository` paths locally without production credentials.
-  - Document turnkey switching between Demo Mode, Firebase Emulator Suite, and Staging/Production credentials.
+- **Scope Completed:**
+  - Added root [`firebase.json`](../../../firebase.json) (Auth port `9099`, Firestore port `8080`, Emulator UI `4000`, `singleProjectMode: true`, wired to `firestore.rules` and `firestore.indexes.json`), [`.firebaserc.example`](../../../.firebaserc.example), and updated [`.gitignore`](../../../.gitignore).
+  - Added lazy fail-closed `getFirebaseEmulatorConfig()`, `isDemoModeEnabled()`, and `getRuntimePersistenceMode()` (`demo | firebase_emulator | firebase_live | unconfigured`) in [`src/server/config/env.ts`](../../../src/server/config/env.ts) (re-exported in [`src/server/demo/config.ts`](../../../src/server/demo/config.ts)) and shared [`src/server/persistence/firebase-admin.ts`](../../../src/server/persistence/firebase-admin.ts) wired across `FirebaseAdminSessionAdapter` and all 23 `Firestore*Repository` classes.
+  - Added non-production-only client emulator support (`NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL`, idempotent `connectAuthEmulator` in `src/lib/firebase/client.ts`) and optional `runtimeMode` reporting in `getPlatformHealthProbe()`.
+  - Added [`scripts/env-doctor.mjs`](../../../scripts/env-doctor.mjs) (`npm run env:doctor`), fail-closed [`scripts/seed-emulator.mjs`](../../../scripts/seed-emulator.mjs) (`npm run emulators:seed`), `"emulators:start"` script, updated [`.env.example`](../../../.env.example), authored [`FIREBASE_SETUP_AND_EMULATORS.md`](../../setup/FIREBASE_SETUP_AND_EMULATORS.md), added [`tests/unit/firebase-emulator-and-modes.test.ts`](../../../tests/unit/firebase-emulator-and-modes.test.ts) (`5` tests; `31` files, `376/376` passing), and recorded [`PHASE_20_ACCEPTANCE_AUDIT.md`](../../progress/PHASE_20_ACCEPTANCE_AUDIT.md).

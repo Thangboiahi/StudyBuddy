@@ -1,4 +1,5 @@
 import 'server-only';
+import { getRuntimePersistenceMode } from '@/server/config/env';
 import { isDemoModeEnabled } from '@/server/demo/config';
 import { DEMO_PLATFORM_OPERATOR_USER_ID } from '@/server/demo/personas';
 import { getDemoRepositories } from '@/server/demo/store';
@@ -1263,6 +1264,7 @@ export async function getPlatformHealthProbe(
       persistenceConfigured && openCriticalIncidentsCount === 0
         ? 'ready'
         : 'degraded',
+    runtimeMode: getRuntimePersistenceMode(),
     persistenceConfigured,
     paymentGatewayConfigured,
     liveProviderConfigured,

@@ -2,7 +2,19 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–19 (`P0-01`–`P19-03`) COMPLETE LOCALLY; Phase 20 `P20-01` **COMPLETE (`2026-12-06`)** (`ESLint`, strict TypeScript check, `30` Vitest test files / `371/371` tests including `tests/unit/demo-mode-security.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, real-browser QA across `1440x900` & `390x844`, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–20 (`P0-01`–`P20-02`) COMPLETE (`2026-12-06`) (`npm run env:doctor`, `ESLint`, strict TypeScript check, `31` Vitest test files / `376/376` tests including `tests/unit/firebase-emulator-and-modes.test.ts`, production Next.js build via `npx next build --no-lint` compiling `47/47` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P20-02` Local Firebase Emulator Suite, Runtime Mode Switching & Phase 20 Exit Audit Log (2026-12-06)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Env Doctor diagnostics | `npm run env:doctor` (`node scripts/env-doctor.mjs`) | PASS | Exited `0`, detected `Active Runtime Mode: demo` from `.env.local` without printing raw secrets |
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/server/persistence/firebase-admin.ts`, `FirebaseAdminSessionAdapter`, all 23 `Firestore*Repository` files, `src/lib/env/public.ts`, `src/lib/firebase/client.ts`, and `src/server/platform-ops/*` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, API & fail-closed emulator tests | `npm test` (`vitest run`) | PASS | `31` test files, `376/376` tests passed (`tests/unit/firebase-emulator-and-modes.test.ts` `5/5` covering `getRuntimePersistenceMode()` precedence & production fail-closed guard, non-prod client emulator config, single-call `connectAuthEmulator` guard, Auth/Firestore repo emulator support + fail-closed `AUTH_NOT_CONFIGURED`/`PERSISTENCE_NOT_CONFIGURED`, `getPlatformHealthProbe().runtimeMode`, `firebase.json`/`.firebaserc.example`, `env:doctor`, and fail-closed `seed-emulator.mjs`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Standalone production build compiled `47/47` static pages with `0` errors |
+| Zero inline `#hex` & client `@/server/` scans | `Select-String` across `src/app`, `src/components` | PASS | `0` matches |
+| Markdown link check & staged diff secret scan | Relative link verifier + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P20-01` Gated Interactive Multi-Role Demo Mode, 8-Persona Switcher & Full Seeded Dataset Log (2026-12-06)
 

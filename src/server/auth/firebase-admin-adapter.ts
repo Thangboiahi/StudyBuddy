@@ -1,12 +1,10 @@
 import 'server-only';
-import {
-  cert,
-  getApps,
-  initializeApp,
-  type App,
-} from 'firebase-admin/app';
+import { type App } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
-import { getFirebaseAdminConfig } from '@/server/config/env';
+import {
+  getOrInitFirebaseAdminApp,
+  isFirebaseAdminConfiguredForAuth,
+} from '@/server/persistence/firebase-admin';
 import {
   AuthServiceError,
   type SessionAuthAdapter,
@@ -89,36 +87,19 @@ export class FirebaseAdminSessionAdapter implements SessionAuthAdapter {
   readonly providerName = 'firebase-admin';
 
   isConfigured(): boolean {
-    return getFirebaseAdminConfig() !== null;
+    return isFirebaseAdminConfiguredForAuth();
   }
 
   private getAppOrThrow(): App {
-    const config = getFirebaseAdminConfig();
-    if (!config) {
+    const app = getOrInitFirebaseAdminApp(FIREBASE_AUTH_APP_NAME, 'auth');
+    if (!app) {
       throw new AuthServiceError(
         'AUTH_NOT_CONFIGURED',
         'Firebase Admin authentication is not configured.',
       );
     }
 
-    const existing = getApps().find(
-      (candidate) => candidate.name === FIREBASE_AUTH_APP_NAME,
-    );
-    if (existing) {
-      return existing;
-    }
-
-    return initializeApp(
-      {
-        credential: cert({
-          projectId: config.projectId,
-          clientEmail: config.clientEmail,
-          privateKey: config.privateKey,
-        }),
-        projectId: config.projectId,
-      },
-      FIREBASE_AUTH_APP_NAME,
-    );
+    return app;
   }
 
   async createSessionCookie(
