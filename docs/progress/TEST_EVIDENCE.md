@@ -1,8 +1,20 @@
 # Test and Verification Evidence
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Last Updated:** 6 December 2026  
-**Application Code State:** Phases 0–22 (`P0-01`–`P22-05`) and **`P23-01`** COMPLETE (`2026-12-06`, [`PHASE_23_BROWSER_QA.md`](PHASE_23_BROWSER_QA.md)) (`ESLint`, strict TypeScript check, `39` Vitest test files / `421/421` tests including `tests/unit/onboarding-and-tours.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages, zero-hex check, zero client `@/server/` check, Markdown link check, secret scan, and 4-viewport Light/Dark Browser QA sweep all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Last Updated:** 7 December 2026  
+**Application Code State:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE (`2026-12-07`, [`PHASE_23_ACCEPTANCE_AUDIT.md`](PHASE_23_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `40` Vitest test files / `426/426` tests including `tests/unit/help-center-and-guides.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/app/help`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, secret scan, and real-browser Desktop/Mobile Light/Dark QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P23-02` Contextual `?` Guide Drawer, Searchable `/app/help` Hub, Sample Templates & Phase 23 Exit Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/components/help/*`, `src/app/(app)/app/help/page.tsx`, `workspace-nav.ts`, `CommandPalette.tsx`, `OnboardingGuideMenu.tsx`, `AppShell.tsx`, `tests/unit/help-center-and-guides.test.ts`, and `tests/unit/phase22-ux-audit.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & schema parity tests | `npm test` (`vitest run`) | PASS | `40` test files, `426/426` tests passed (`tests/unit/help-center-and-guides.test.ts` `5/5` covering 23+ route guides & unknown-route fallback, >= 8 Blueprint 19.7 articles, Markdown export, `validateImportPayload` schema-v1.0.0 validation on JSON templates, SSR Guide Reader `?article=` & drawer checks, `CommandPalette` `"page guide"` ranking, and zero `#hex`/`--color-status-`/`@/server/`/emoji hygiene; `phase22-ux-audit.test.ts` `23` views; `learner-workspace.test.ts` `/app/help` nav parity) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages + dynamic `/app/help` `8.21 kB`) with `0` errors |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX=0 STATUS=0 SERVER=0` |
+| Real-browser Desktop & Mobile Light/Dark QA + Re-Verification | Browser subagent (`Maya Sen`) against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) at `1440x900` Light/Dark and `390x844` Mobile Portrait Dark | PASS | Verified Guide menu -> `ContextualGuideDrawer` -> `/app/help?article=living-study-planner-and-error-notebook` deferred `<Link>` navigation & auto-opened Guide Reader (`Download .md`, `Print Guide`), `"JSON"` search & `"Reset filters"`, `"Sample Templates (4)"` Copy Template confirmation & workspace links, `"Keyboard Shortcuts"`, `Ctrl+K -> "page guide" -> Enter` (`1` drawer open, `0` Command Palette open, `Escape` closes), mobile bottom sheets (`390.4x717.4` `rounded-t-2xl`), scrollable `<pre>`, `0px` horizontal overflow, and `0` console/hydration/HTTP `>= 400` errors ([`PHASE_23_BROWSER_QA.md`](PHASE_23_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Node relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | `0` broken links; `0` secret matches on staged diff |
 
 ## `P23-01` Role-Based 60-Second Onboarding Wizard & Interactive Spotlight Product Tour Engine Log (2026-12-06)
 

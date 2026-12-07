@@ -26,6 +26,7 @@ export interface CommandPaletteProps {
   readonly onToggleTheme?: () => void;
   readonly onOpenWizard?: () => void;
   readonly onStartTour?: () => void;
+  readonly onOpenPageGuide?: () => void;
   readonly activeTourLabel?: string;
   readonly isDark?: boolean;
   readonly triggerRef?: RefObject<HTMLButtonElement | null>;
@@ -37,6 +38,7 @@ function CommandPaletteDialog({
   onToggleTheme,
   onOpenWizard,
   onStartTour,
+  onOpenPageGuide,
   activeTourLabel,
   isDark,
   triggerRef,
@@ -47,6 +49,12 @@ function CommandPaletteDialog({
   const itemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>(
     [],
   );
+  const onCloseRef = useRef(onClose);
+  const skipFocusRestoreRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -58,9 +66,18 @@ function CommandPaletteDialog({
         isDark,
         canOpenWizard: Boolean(onOpenWizard),
         canStartTour: Boolean(onStartTour),
+        canOpenPageGuide: Boolean(onOpenPageGuide),
         activeTourLabel,
       }),
-    [navItems, onToggleTheme, isDark, onOpenWizard, onStartTour, activeTourLabel],
+    [
+      navItems,
+      onToggleTheme,
+      isDark,
+      onOpenWizard,
+      onStartTour,
+      onOpenPageGuide,
+      activeTourLabel,
+    ],
   );
 
   const filteredEntries = useMemo(
@@ -90,7 +107,7 @@ function CommandPaletteDialog({
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -100,19 +117,29 @@ function CommandPaletteDialog({
     return () => {
       document.removeEventListener('keydown', handleGlobalKeyDown);
       document.body.style.overflow = previousOverflow;
-      const hasOtherModalOpen = Boolean(
-        document.querySelector('[role="dialog"][aria-modal="true"]'),
-      );
-      if (hasOtherModalOpen) {
+      if (skipFocusRestoreRef.current) {
         return;
       }
-      if (triggerEl && triggerEl.isConnected) {
-        triggerEl.focus();
-      } else if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
-      }
+      window.requestAnimationFrame(() => {
+        const hasOtherModalOpen = Boolean(
+          document.querySelector('[role="dialog"][aria-modal="true"]'),
+        );
+        if (hasOtherModalOpen) {
+          return;
+        }
+        if (triggerEl && triggerEl.isConnected) {
+          triggerEl.focus();
+        } else if (previousFocus && previousFocus.isConnected) {
+          previousFocus.focus();
+        }
+      });
     };
-  }, [onClose, triggerRef]);
+  }, [triggerRef]);
+
+  function closeForDeferredAction() {
+    skipFocusRestoreRef.current = true;
+    onCloseRef.current();
+  }
 
   function activateEntry(
     entry: (typeof filteredEntries)[number] | undefined,
@@ -123,25 +150,33 @@ function CommandPaletteDialog({
     }
 
     if (entry.kind === 'route') {
+      skipFocusRestoreRef.current = true;
       const targetEl = itemRefs.current[index];
       if (targetEl) {
         targetEl.click();
       } else {
-        onClose();
+        onCloseRef.current();
       }
       return;
     }
 
-    onClose();
     if (entry.actionId === 'toggle-theme') {
+      onCloseRef.current();
       onToggleTheme?.();
     } else if (entry.actionId === 'open-wizard') {
+      closeForDeferredAction();
       window.setTimeout(() => {
         onOpenWizard?.();
       }, 0);
     } else if (entry.actionId === 'start-tour') {
+      closeForDeferredAction();
       window.setTimeout(() => {
         onStartTour?.();
+      }, 0);
+    } else if (entry.actionId === 'open-page-guide') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onOpenPageGuide?.();
       }, 0);
     }
   }
@@ -303,7 +338,12 @@ function CommandPaletteDialog({
                       aria-selected={isActive}
                       href={entry.href}
                       onMouseEnter={() => setActiveIndex(index)}
-                      onClick={onClose}
+                      onClick={() => {
+                        skipFocusRestoreRef.current = true;
+                        window.setTimeout(() => {
+                          onCloseRef.current();
+                        }, 0);
+                      }}
                       className={sharedClassName}
                     >
                       {rowContent}
@@ -362,6 +402,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       onToggleTheme={props.onToggleTheme}
       onOpenWizard={props.onOpenWizard}
       onStartTour={props.onStartTour}
+      onOpenPageGuide={props.onOpenPageGuide}
       activeTourLabel={props.activeTourLabel}
       isDark={props.isDark}
       triggerRef={props.triggerRef}

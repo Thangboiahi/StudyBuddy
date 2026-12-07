@@ -1,22 +1,28 @@
 # Current Phase
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Baseline:** 6 December 2026  
-**Active Phase:** Phase 23 — Interactive Tutorials, Onboarding Wizards, Product Tours & Help Center ([`PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)) (`ACTIVE — P23-01 COMPLETE; P23-02 NEXT`)  
+**Baseline:** 7 December 2026  
+**Active Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant (`ACTIVE — P24-01 NEXT`)  
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 22 — Real Human UI/UX Redesign, Role-Adaptive Workspace Navigation & Accessibility Hardening ([`PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)) — **COMPLETE (`2026-12-06`, `P22-01`–`P22-05`, [`../progress/PHASE_22_ACCEPTANCE_AUDIT.md`](../progress/PHASE_22_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–22 (`P0-01`–`P22-05`) and **`P23-01`** COMPLETE (`2026-12-06`) (`39` Vitest suites, `421/421` tests passing including `tests/unit/onboarding-and-tours.test.ts`, `52/52` static pages, and 4-viewport Light/Dark real-browser QA in [`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)). Next step: **`P23-02` — Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit**.
+**Previous Phase:** Phase 23 — Interactive Tutorials, Onboarding Wizards, Product Tours & Help Center ([`PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)) — **COMPLETE (`2026-12-07`, `P23-01`–`P23-02`, [`../progress/PHASE_23_ACCEPTANCE_AUDIT.md`](../progress/PHASE_23_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE (`2026-12-07`) (`40` Vitest suites, `426/426` tests passing including `tests/unit/help-center-and-guides.test.ts`, `52/52` static pages + dynamic `/app/help` compiled cleanly, and Light/Dark real-browser QA in [`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)). Next step: **`P24-01` — Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout)**.
 
 ## Active Phase Objective
 
-Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight product tours, and a searchable contextual help center tailored to learners, teachers, institution admins, creators, developers, guardians, and platform operators while preserving `ADR-0002`–`ADR-0013` boundaries.
+Design and build an optional, fail-closed Study Buddy AI Companion Chatbot & Context-Aware Study Assistant that supports zero-credit external-AI copilot workflows and metered integrated tutoring while enforcing `ADR-0009` entitlements, exam-runner lockout (zero pre-release leakage), and learner/institution privacy boundaries.
 
-## Phase 23 Task Tracker (`ACTIVE`)
+## Phase 24 Task Tracker (`ACTIVE — NEXT`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P24-01` | Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout) | **NEXT** |
+
+## Phase 23 Task Tracker (`COMPLETE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
 | `P23-01` | Role-Based 60-Second Onboarding Wizard (`OnboardingWizardModal`), dismissible Today Hub welcome strip, 4-tour `SpotlightTour` engine (`today_hub`, `study_planner`, `assessment_mastery`, `prompt_studio`), `OnboardingGuideMenu` + `Cmd/Ctrl+K` `CommandPalette` quick actions, passive `data-tour` hooks across 5 core workspaces, `tests/unit/onboarding-and-tours.test.ts` (`7` tests; `39` suites, `421/421` passing), and 4-viewport Light/Dark Browser QA ([`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)) | **COMPLETE (`2026-12-06`)** |
-| `P23-02` | Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit | **NEXT** |
+| `P23-02` | Contextual `?` Guide Drawer (`ContextualGuideDrawer`), client-safe `help-content.ts` (23+ route guides, 8 Blueprint 19.7 Markdown-exportable guides, 4 schema-v1.0.0 sample templates, shortcuts), searchable `/app/help` Hub (`HelpCenterView` + `/app/help?article=<slug>` deep-linked reader), `AppShell` Guide menu & `Cmd/Ctrl+K` `Open Contextual Page Guide` wiring, `CommandPalette` focus-restore & deferred `<Link>` navigation fixes, `tests/unit/help-center-and-guides.test.ts` (`5` tests; `40` suites, `426/426` passing), real-browser Desktop/Mobile Light/Dark QA ([`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)), and [`../progress/PHASE_23_ACCEPTANCE_AUDIT.md`](../progress/PHASE_23_ACCEPTANCE_AUDIT.md) | **COMPLETE (`2026-12-07`)** |
 
 ## Phase 22 Task Tracker (`COMPLETE`)
 
@@ -191,5 +197,5 @@ Introduce non-intrusive, role-adaptive onboarding wizards, interactive spotlight
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P23-02` — Contextual `?` Guide Drawers, Searchable In-App Tutorials & Help Center (`/app/help`), Sample Templates & Phase 23 Exit Audit**.
+- Proceed to **`P24-01` — Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout)**.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

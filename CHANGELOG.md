@@ -2,6 +2,14 @@
 
 All notable product, governance, architecture, and implementation changes are recorded in this file. Detailed monthly notes live under [`docs/changelog/`](docs/changelog/2026-12.md) and milestone verification records live under [`docs/progress/`](docs/progress/MILESTONE_LOG.md).
 
+## [Unreleased] — 2026-12-07
+
+### Added
+- **Task P23-02 — Contextual `?` Guide Drawer, Searchable `/app/help` Hub, Sample Templates & Phase 23 Exit Audit (Phase 23 Complete):**
+  - Built client-safe contextual help & template library under [`src/components/help/`](src/components/help/index.ts) (`help-content.ts`, `ContextualGuideDrawer.tsx`, `HelpCenterView.tsx`) providing tailored `CONTEXTUAL_ROUTE_GUIDES` across all 23+ `/app/*` routes with fallback, 8 Blueprint Section 19.7 Markdown-exportable guides (`HELP_ARTICLES`), 4 copy/download-ready `SAMPLE_TEMPLATES` (`schema_version: "1.0.0"` syllabus, draft-only study plan, question bank batch, and zero-credit external-AI prompt recipe), and `KEYBOARD_SHORTCUTS`.
+  - Added [`/app/help`](src/app/%28app%29/app/help/page.tsx) wired into [`workspace-nav.ts`](src/components/layout/workspace-nav.ts), [`OnboardingGuideMenu`](src/components/onboarding/OnboardingGuideMenu.tsx), [`CommandPalette`](src/components/layout/CommandPalette.tsx) (`Open Contextual Page Guide` ranked first for `"page guide"`), and [`AppShell`](src/components/layout/AppShell.tsx) (`ContextualGuideDrawer`); deferred `<Link>` overlay close (`window.setTimeout(..., 0)`) and stabilized `CommandPalette` focus restoration on `Enter` activation.
+  - Added [`tests/unit/help-center-and-guides.test.ts`](tests/unit/help-center-and-guides.test.ts) (`5` tests; `40` test files, `426/426` passing), completed Desktop (`1440x900`) & Mobile Portrait (`390x844`) Light/Dark real-browser QA ([`PHASE_23_BROWSER_QA.md`](docs/progress/PHASE_23_BROWSER_QA.md)), and authored [`PHASE_23_ACCEPTANCE_AUDIT.md`](docs/progress/PHASE_23_ACCEPTANCE_AUDIT.md), closing Phase 23 (`P23-01`–`P23-02`) and advancing [`MASTER_ROADMAP.md`](docs/plans/MASTER_ROADMAP.md) to Phase 24 (`P24-01` — Study Buddy AI Companion & Conversational Assistant).
+
 ## [Unreleased] — 2026-12-06
 
 ### Added

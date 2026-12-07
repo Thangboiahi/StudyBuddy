@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
+import { ContextualGuideDrawer } from '@/components/help/ContextualGuideDrawer';
 import {
   OnboardingGuideMenu,
   OnboardingProvider,
@@ -202,6 +203,7 @@ function AppShellContent({
   const onboarding = useOptionalOnboarding();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [guideDrawerOpen, setGuideDrawerOpen] = useState(false);
   const [toggledGroups, setToggledGroups] = useState<
     Partial<Record<WorkspaceNavGroupId, boolean>>
   >({});
@@ -402,7 +404,9 @@ function AppShellContent({
               </kbd>
             </button>
 
-            <OnboardingGuideMenu />
+            <OnboardingGuideMenu
+              onOpenPageGuide={() => setGuideDrawerOpen(true)}
+            />
 
             {themeCtx ? (
               <button
@@ -726,9 +730,18 @@ function AppShellContent({
         onToggleTheme={themeCtx ? handleToggleTheme : undefined}
         onOpenWizard={onboarding?.openWizard}
         onStartTour={onboarding ? () => onboarding.startTour() : undefined}
+        onOpenPageGuide={() => setGuideDrawerOpen(true)}
         activeTourLabel={onboarding?.routeTour?.title ?? 'Today Hub Tour'}
         isDark={isDark}
         triggerRef={paletteTriggerRef}
+      />
+
+      {/* Contextual ? Page Guide Drawer */}
+      <ContextualGuideDrawer
+        open={guideDrawerOpen}
+        onClose={() => setGuideDrawerOpen(false)}
+        pathname={resolvedActivePath}
+        onStartTour={onboarding ? (tourId) => onboarding.startTour(tourId) : undefined}
       />
     </div>
   );

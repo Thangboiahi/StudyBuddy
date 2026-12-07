@@ -134,7 +134,7 @@ describe('Phase 22 Cross-Workspace UX, Route, Token & Accessibility Audit (P22-0
     }
   });
 
-  it('verifies all 21 primary workspace views and AccountPreferencesPanel use WorkspacePageHeader consistently', () => {
+  it('verifies all 22 primary workspace views and AccountPreferencesPanel use WorkspacePageHeader consistently', () => {
     const root = process.cwd();
     const primaryViewFiles = [
       'src/components/workspace/LearnerDashboardView.tsx',
@@ -159,9 +159,10 @@ describe('Phase 22 Cross-Workspace UX, Route, Token & Accessibility Audit (P22-0
       'src/components/workspace/IntegrationsPortalView.tsx',
       'src/components/workspace/PlatformOpsWorkspaceView.tsx',
       'src/components/account/AccountPreferencesPanel.tsx',
+      'src/components/help/HelpCenterView.tsx',
     ];
 
-    expect(primaryViewFiles).toHaveLength(22);
+    expect(primaryViewFiles).toHaveLength(23);
 
     for (const rel of primaryViewFiles) {
       const full = path.join(root, rel);
