@@ -2,7 +2,7 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** Phases 0–23 COMPLETE (`P0-01`–`P23-02`, [`progress/PHASE_23_ACCEPTANCE_AUDIT.md`](progress/PHASE_23_ACCEPTANCE_AUDIT.md)); **Phase 24 ACTIVE (`P24-01` COMPLETE, `P24-02` NEXT: Study Buddy AI Companion UI)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
+**Status:** Phases 0–24 COMPLETE (`P0-01`–`P24-02`, [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 ACTIVE (`P25-01` NEXT: Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -129,6 +129,8 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 22 workspace UX redesign & multi-breakpoint audit acceptance: [`progress/PHASE_22_ACCEPTANCE_AUDIT.md`](progress/PHASE_22_ACCEPTANCE_AUDIT.md)
 - Phase 23 real-browser onboarding, spotlight tour & help center QA: [`progress/PHASE_23_BROWSER_QA.md`](progress/PHASE_23_BROWSER_QA.md)
 - Phase 23 onboarding, tours & contextual help acceptance audit: [`progress/PHASE_23_ACCEPTANCE_AUDIT.md`](progress/PHASE_23_ACCEPTANCE_AUDIT.md)
+- Phase 24 real-browser AI Companion, Exam Lockout & 4-viewport QA: [`progress/PHASE_24_BROWSER_QA.md`](progress/PHASE_24_BROWSER_QA.md)
+- Phase 24 Study Buddy AI Companion acceptance audit: [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

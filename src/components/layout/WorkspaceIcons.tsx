@@ -40,7 +40,8 @@ export type WorkspaceIconId =
   | 'chevron-right'
   | 'more'
   | 'help'
-  | 'play';
+  | 'play'
+  | 'companion';
 
 export interface WorkspaceIconProps {
   readonly id: WorkspaceIconId;
@@ -296,6 +297,13 @@ function renderIconPaths(id: WorkspaceIconId): ReactNode {
     case 'play':
       return (
         <path d="M7 5.5a1 1 0 0 1 1.5-.86l10 6.5a1 1 0 0 1 0 1.72l-10 6.5A1 1 0 0 1 7 18.5v-13z" />
+      );
+    case 'companion':
+      return (
+        <>
+          <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19l1-4.3A7.5 7.5 0 1 1 20 11.5z" />
+          <path d="M12 8.2l.85 2.15L15 11.2l-2.15.85L12 14.2l-.85-2.15L9 11.2l2.15-.85L12 8.2z" />
+        </>
       );
   }
 }

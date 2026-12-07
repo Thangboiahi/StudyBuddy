@@ -12,6 +12,11 @@ import {
   type ReactNode,
 } from 'react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
+import {
+  CompanionProvider,
+  StudyBuddyCompanionDrawer,
+  useOptionalCompanion,
+} from '@/components/companion';
 import { ContextualGuideDrawer } from '@/components/help/ContextualGuideDrawer';
 import {
   OnboardingGuideMenu,
@@ -164,22 +169,35 @@ export interface AppShellProps {
 
 export function AppShell(props: AppShellProps) {
   const existingOnboarding = useOptionalOnboarding();
+  const existingCompanion = useOptionalCompanion();
   const contextSession = useContext(WorkspaceSessionNavContext);
+  const pathname = usePathname();
   const resolvedRoles = props.roles ?? props.sessionNav?.roles ?? contextSession?.roles;
   const resolvedDisplayName =
     props.userDisplayName ??
     props.sessionNav?.userDisplayName ??
     contextSession?.userDisplayName;
+  const resolvedActivePath = props.activePath ?? pathname ?? '/app';
+
+  let content: ReactNode = <AppShellContent {...props} />;
+
+  if (!existingCompanion) {
+    content = (
+      <CompanionProvider activePath={resolvedActivePath}>
+        {content}
+      </CompanionProvider>
+    );
+  }
 
   if (!existingOnboarding) {
-    return (
+    content = (
       <OnboardingProvider userKey={resolvedDisplayName} roles={resolvedRoles}>
-        <AppShellContent {...props} />
+        {content}
       </OnboardingProvider>
     );
   }
 
-  return <AppShellContent {...props} />;
+  return content;
 }
 
 function AppShellContent({
@@ -201,6 +219,7 @@ function AppShellContent({
   className,
 }: AppShellProps) {
   const onboarding = useOptionalOnboarding();
+  const companion = useOptionalCompanion();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [guideDrawerOpen, setGuideDrawerOpen] = useState(false);
@@ -407,6 +426,30 @@ function AppShellContent({
             <OnboardingGuideMenu
               onOpenPageGuide={() => setGuideDrawerOpen(true)}
             />
+
+            {companion ? (
+              <button
+                type="button"
+                data-tour="ai-companion-trigger"
+                onClick={() => companion.openCompanion()}
+                aria-label="Open Study Buddy AI Companion"
+                aria-expanded={companion.isOpen}
+                title="Study Buddy AI Companion"
+                className={cn(
+                  'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
+                  companion.isOpen
+                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]',
+                )}
+              >
+                <WorkspaceIcon
+                  id="companion"
+                  size={16}
+                  className="text-[var(--color-brand-primary-ink)]"
+                />
+                <span className="hidden sm:inline">Companion</span>
+              </button>
+            ) : null}
 
             {themeCtx ? (
               <button
@@ -731,6 +774,7 @@ function AppShellContent({
         onOpenWizard={onboarding?.openWizard}
         onStartTour={onboarding ? () => onboarding.startTour() : undefined}
         onOpenPageGuide={() => setGuideDrawerOpen(true)}
+        onOpenCompanion={companion ? (mode) => companion.openCompanion(mode) : undefined}
         activeTourLabel={onboarding?.routeTour?.title ?? 'Today Hub Tour'}
         isDark={isDark}
         triggerRef={paletteTriggerRef}
@@ -743,6 +787,9 @@ function AppShellContent({
         pathname={resolvedActivePath}
         onStartTour={onboarding ? (tourId) => onboarding.startTour(tourId) : undefined}
       />
+
+      {/* Persistent Study Buddy AI Companion Slide-Over */}
+      <StudyBuddyCompanionDrawer />
     </div>
   );
 }
