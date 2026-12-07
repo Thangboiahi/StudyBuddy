@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   },
   transpilePackages: ['motion'],
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  experimental: {
+    webpackMemoryOptimizations: true,
+    cpus: 1,
+  },
   async headers() {
     const isDemoPreviewFraming =
       process.env.STUDY_BUDDY_DEMO_MODE === 'true' ||
