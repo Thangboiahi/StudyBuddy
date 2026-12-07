@@ -4,6 +4,7 @@ import next from 'eslint-config-next';
 export default defineConfig([
   globalIgnores([
     '.next/**',
+    '.next-dev/**',
     'node_modules/**',
     'out/**',
     'dist/**',
