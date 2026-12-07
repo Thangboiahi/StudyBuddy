@@ -2,7 +2,7 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** Phases 0–24 COMPLETE (`P0-01`–`P24-02`, [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 ACTIVE (`P25-01` NEXT: Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
+**Status:** Phases 0–24 COMPLETE (`P0-01`–`P24-02`, [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 IN PROGRESS (`P25-01` COMPLETE: Playwright Multi-Role E2E Suite; `P25-02` NEXT: Production Deployment Packaging & Final Launch Readiness Sign-Off)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -85,6 +85,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 22 detailed task plan: [`plans/PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](plans/PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)
 - Phase 23 detailed task plan: [`plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)
 - Phase 24 detailed task plan: [`plans/PHASES/PHASE_24_AI_COMPANION.md`](plans/PHASES/PHASE_24_AI_COMPANION.md)
+- Phase 25 detailed task plan: [`plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)
 - Firebase setup, Local Emulators & runtime modes guide: [`setup/FIREBASE_SETUP_AND_EMULATORS.md`](setup/FIREBASE_SETUP_AND_EMULATORS.md)
 
 ## Schemas, Public API Contracts & SDKs (`v1.0.0`)
@@ -131,6 +132,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 23 onboarding, tours & contextual help acceptance audit: [`progress/PHASE_23_ACCEPTANCE_AUDIT.md`](progress/PHASE_23_ACCEPTANCE_AUDIT.md)
 - Phase 24 real-browser AI Companion, Exam Lockout & 4-viewport QA: [`progress/PHASE_24_BROWSER_QA.md`](progress/PHASE_24_BROWSER_QA.md)
 - Phase 24 Study Buddy AI Companion acceptance audit: [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)
+- Phase 25 multi-role Playwright E2E simulation report (`P25-01`): [`progress/PHASE_25_E2E_SIMULATION_REPORT.md`](progress/PHASE_25_E2E_SIMULATION_REPORT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

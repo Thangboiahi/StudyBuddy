@@ -1270,8 +1270,8 @@ export function PlatformOpsWorkspaceView({
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Personal Data Export */}
         <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 sm:flex-1">
               <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                 <Download
                   className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
@@ -1322,8 +1322,8 @@ export function PlatformOpsWorkspaceView({
 
         {/* Personal Data Erasure */}
         <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 sm:flex-1">
               <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                 <Trash2
                   className="h-4 w-4 shrink-0 text-[var(--color-danger-ink)]"
@@ -1375,8 +1375,8 @@ export function PlatformOpsWorkspaceView({
         <div className="grid gap-4 lg:grid-cols-2">
           {canManageInstitution ? (
             <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
+              <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 sm:flex-1">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                     <Archive
                       className="h-4 w-4 shrink-0 text-[var(--color-brand-secondary-ink)]"
@@ -1432,8 +1432,8 @@ export function PlatformOpsWorkspaceView({
           ) : null}
 
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 sm:flex-1">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
                   <Globe
                     className="h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
@@ -1659,7 +1659,7 @@ export function PlatformOpsWorkspaceView({
                     <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
                       {job.summaryNote || 'No summary note provided.'}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
+                    <p className="mt-1 break-all font-mono text-xs text-[var(--color-text-muted)]">
                       ID: {job.id} · Created: {formatIsoTimestamp(job.createdAt)}
                       {job.artifactChecksum
                         ? ` · Checksum: ${job.artifactChecksum}`

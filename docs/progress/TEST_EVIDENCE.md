@@ -2,7 +2,20 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 7 December 2026  
-**Application Code State:** Phases 0–24 (`P0-01`–`P24-02`) COMPLETE (`2026-12-07`, [`PHASE_24_ACCEPTANCE_AUDIT.md`](PHASE_24_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `42` Vitest test files / `438/438` tests including `tests/unit/ai-companion.test.ts` & `tests/unit/ai-companion-ui.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/api/workspace/companion/{context,copilot,chat}`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, secret scan, and real-browser 4-viewport Light/Dark + Exam Lockout + Guardian Isolation QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–24 + `P25-01` COMPLETE (`2026-12-07`, [`PHASE_25_E2E_SIMULATION_REPORT.md`](PHASE_25_E2E_SIMULATION_REPORT.md)) (`ESLint`, strict TypeScript check, `42` Vitest test files / `438/438` tests, `5` Playwright E2E specs / `8/8` simulation tests in `5.5m`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic API routes, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending `P25-02` packaging & external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P25-01` Automated Multi-Role Playwright E2E Simulation & Defect Sweep Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `playwright.config.ts`, `tests/e2e/**`, `PlatformOpsWorkspaceView.tsx`, `src/server/demo/seeds/identity.ts`, and existing source |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit & SSR regression suite | `npm test` (`vitest run`) | PASS | `42` test files, `438/438` tests passed (`39.69s`; `tests/e2e/**` cleanly excluded via `vitest.config.mts`) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled cleanly in `44s` (`52/52` static pages + dynamic API/workspace routes) |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+| Playwright Multi-Role E2E Suite (after final edit) | `npm run test:e2e` (`playwright test` on Chromium `1.65.2`) | PASS | `8 passed (5.5m)`: `01-public-commercial-funnel.spec.ts` (`55.9s`), `02-learner-loop-onboarding-help-companion.spec.ts` (`41.1s`), `03-cross-role-assessment-lockout-guardian.spec.ts` (`52.0s`), `04-marketplace-live-dev-and-ops.spec.ts` (`49.5s`), `05-responsive-theme-and-a11y-sweep.spec.ts` (`1440x900` `35.4s`, `768x1024` `25.2s`, `390x844` `24.2s`, `844x390` `23.9s`) across all 8 Demo personas, Light & Dark themes, `0px` horizontal overflow, and `0` console/page/HTTP `>= 500` errors ([`PHASE_25_E2E_SIMULATION_REPORT.md`](PHASE_25_E2E_SIMULATION_REPORT.md)) |
+| Mobile Visual Spot-Check | Browser subagent (`9b6c3100-575b-4fa4-813f-90ad37675baa`) at `390x844` on `/app/platform-ops` | PASS | Caught squeezed Privacy/Residency card headers next to `<StatusBadge>`, prompting responsive `flex-col sm:flex-row` header fix verified by subsequent full build, Vitest, and Playwright E2E runs |
+| Markdown link check & staged diff secret scan | Node relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | Run post-doc authoring; `0` broken links and `0` added secret matches |
 
 ## `P24-02` Persistent Study Buddy AI Companion UI, Live Exam Lockout Shield & Phase 24 Exit Log (2026-12-07)
 

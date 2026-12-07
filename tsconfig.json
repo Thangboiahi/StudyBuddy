@@ -33,6 +33,7 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "vitest.config.mts",
+    "playwright.config.ts",
     "next.config.ts",
     ".next/types/**/*.ts"
   ],
