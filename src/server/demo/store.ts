@@ -6,6 +6,7 @@ import { MemoryAssessmentRepository } from '@/server/assessments/memory-assessme
 import { MemoryAuditRepository } from '@/server/audit/memory-audit-repository';
 import { MemoryCalendarSyncRepository } from '@/server/calendar-sync/memory-calendar-sync-repository';
 import { MemoryCommerceRepository } from '@/server/commerce/memory-commerce-repository';
+import { MemoryCompanionRepository } from '@/server/companion/memory-companion-repository';
 import { MemoryDeveloperRepository } from '@/server/developer-platform/memory-developer-repository';
 import { MemoryEntitlementRepository } from '@/server/entitlements/memory-entitlement-repository';
 import { MemoryEvaluationRepository } from '@/server/evaluation/memory-evaluation-repository';
@@ -31,6 +32,7 @@ export interface DemoRepositories {
   readonly audit: MemoryAuditRepository;
   readonly calendarSync: MemoryCalendarSyncRepository;
   readonly commerce: MemoryCommerceRepository;
+  readonly companion: MemoryCompanionRepository;
   readonly developer: MemoryDeveloperRepository;
   readonly entitlements: MemoryEntitlementRepository;
   readonly evaluation: MemoryEvaluationRepository;
@@ -66,6 +68,7 @@ function createEmptyDemoRepositories(): DemoRepositories {
     audit: new MemoryAuditRepository(),
     calendarSync: new MemoryCalendarSyncRepository(),
     commerce: new MemoryCommerceRepository(),
+    companion: new MemoryCompanionRepository(),
     developer: new MemoryDeveloperRepository(),
     entitlements: new MemoryEntitlementRepository(),
     evaluation: new MemoryEvaluationRepository(),

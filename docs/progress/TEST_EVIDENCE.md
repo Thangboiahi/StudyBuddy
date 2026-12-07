@@ -2,7 +2,18 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 7 December 2026  
-**Application Code State:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE (`2026-12-07`, [`PHASE_23_ACCEPTANCE_AUDIT.md`](PHASE_23_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `40` Vitest test files / `426/426` tests including `tests/unit/help-center-and-guides.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/app/help`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, secret scan, and real-browser Desktop/Mobile Light/Dark QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE + Phase 24 (`P24-01`) COMPLETE (`2026-12-07`) (`ESLint`, strict TypeScript check, `41` Vitest test files / `431/431` tests including `tests/unit/ai-companion.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/api/workspace/companion/{context,copilot,chat}`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P24-01` Study Buddy AI Companion Server Engine, Exam Lockout, Dual-Mode Providers & API Routes Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/server/companion/*`, `src/app/api/workspace/companion/*`, `src/server/audit/types.ts`, `src/server/demo/{store,seeds/content}.ts`, and `tests/unit/ai-companion.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| AI Companion & full regression suite | `npm test` (`vitest run`) | PASS | `41` test files, `431/431` tests passed (`tests/unit/ai-companion.test.ts` `5/5` covering `423 EXAM_LOCKOUT_ACTIVE` during graded `"examination"` vs. unlocked `"practice"` and immediate submission lift, `0`-credit consent-free External-AI Copilot separation, `403 AI_CONSENT_REQUIRED` / `429 AI_QUOTA_EXCEEDED` / lazy `GEMINI_API_KEY` `503`/`502` fail-closed Gemini REST adapter with `x-goog-api-key` & secret omission, personal ownership / zero silent `PersonalPlanInstance.items` overwrite / Guardian privacy & cross-user isolation, and `401`/`403`/`400`/`503` + `Cache-Control: no-store`; all 40 existing suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages + dynamic `/api/workspace/companion/{chat,context,copilot}`) with `0` errors |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX=0 STATUS=0 SERVER=0` |
+| Markdown link check & staged diff secret scan | Node relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | Verifying prior to commit (`0` broken links; `0` secrets) |
 
 ## `P23-02` Contextual `?` Guide Drawer, Searchable `/app/help` Hub, Sample Templates & Phase 23 Exit Log (2026-12-07)
 

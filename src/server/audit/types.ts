@@ -89,7 +89,11 @@ export type AuditEventType =
   | 'platform.lifecycle_job.completed'
   | 'platform.incident.updated'
   | 'platform.dr_drill.recorded'
-  | 'platform.release_gate.evaluated';
+  | 'platform.release_gate.evaluated'
+  | 'companion.consent.updated'
+  | 'companion.copilot.generated'
+  | 'companion.chat.completed'
+  | 'companion.lockout.blocked';
 
 export type AuditOutcome = 'success' | 'denied' | 'failure';
 
