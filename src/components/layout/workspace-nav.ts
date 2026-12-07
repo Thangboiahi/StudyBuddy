@@ -58,7 +58,9 @@ export interface CommandPaletteEntry {
     | 'toggle-theme'
     | 'open-wizard'
     | 'start-tour'
-    | 'open-page-guide';
+    | 'open-page-guide'
+    | 'open-companion'
+    | 'open-copilot';
 }
 
 export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroupMeta[] = [
@@ -679,6 +681,7 @@ export function buildCommandEntries(
     readonly canOpenWizard?: boolean;
     readonly canStartTour?: boolean;
     readonly canOpenPageGuide?: boolean;
+    readonly canOpenCompanion?: boolean;
     readonly activeTourLabel?: string;
   },
 ): CommandPaletteEntry[] {
@@ -703,6 +706,49 @@ export function buildCommandEntries(
       badge: item.badge,
       keywords: item.keywords ?? [item.label.toLowerCase(), item.href],
     });
+  }
+
+  if (options.canOpenCompanion) {
+    entries.push(
+      {
+        id: 'action:open-companion',
+        kind: 'action',
+        actionId: 'open-companion',
+        label: 'Open Study Buddy AI Companion',
+        groupLabel: 'AI Companion',
+        description: 'Open context-grounded Study Tutor & External-AI Copilot',
+        iconId: 'companion',
+        keywords: [
+          'ai',
+          'companion',
+          'chat',
+          'tutor',
+          'assistant',
+          'doubt',
+          'study buddy',
+        ],
+      },
+      {
+        id: 'action:open-copilot',
+        kind: 'action',
+        actionId: 'open-copilot',
+        label: 'Open Zero-Credit External-AI Copilot',
+        groupLabel: 'AI Companion',
+        badge: '0 Credits',
+        description:
+          'Generate grounded JSON prompts for ChatGPT, Gemini, or Claude at 0 credits',
+        iconId: 'sparkles',
+        keywords: [
+          'copilot',
+          'zero credit',
+          'external ai',
+          'prompt',
+          'chatgpt',
+          'gemini',
+          'claude',
+        ],
+      },
+    );
   }
 
   if (options.canToggleTheme) {

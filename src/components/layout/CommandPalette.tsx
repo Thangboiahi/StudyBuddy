@@ -27,6 +27,9 @@ export interface CommandPaletteProps {
   readonly onOpenWizard?: () => void;
   readonly onStartTour?: () => void;
   readonly onOpenPageGuide?: () => void;
+  readonly onOpenCompanion?: (
+    mode?: 'external_copilot' | 'integrated_tutor',
+  ) => void;
   readonly activeTourLabel?: string;
   readonly isDark?: boolean;
   readonly triggerRef?: RefObject<HTMLButtonElement | null>;
@@ -39,6 +42,7 @@ function CommandPaletteDialog({
   onOpenWizard,
   onStartTour,
   onOpenPageGuide,
+  onOpenCompanion,
   activeTourLabel,
   isDark,
   triggerRef,
@@ -67,6 +71,7 @@ function CommandPaletteDialog({
         canOpenWizard: Boolean(onOpenWizard),
         canStartTour: Boolean(onStartTour),
         canOpenPageGuide: Boolean(onOpenPageGuide),
+        canOpenCompanion: Boolean(onOpenCompanion),
         activeTourLabel,
       }),
     [
@@ -76,6 +81,7 @@ function CommandPaletteDialog({
       onOpenWizard,
       onStartTour,
       onOpenPageGuide,
+      onOpenCompanion,
       activeTourLabel,
     ],
   );
@@ -177,6 +183,16 @@ function CommandPaletteDialog({
       closeForDeferredAction();
       window.setTimeout(() => {
         onOpenPageGuide?.();
+      }, 0);
+    } else if (entry.actionId === 'open-companion') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onOpenCompanion?.('integrated_tutor');
+      }, 0);
+    } else if (entry.actionId === 'open-copilot') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onOpenCompanion?.('external_copilot');
       }, 0);
     }
   }
@@ -403,6 +419,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       onOpenWizard={props.onOpenWizard}
       onStartTour={props.onStartTour}
       onOpenPageGuide={props.onOpenPageGuide}
+      onOpenCompanion={props.onOpenCompanion}
       activeTourLabel={props.activeTourLabel}
       isDark={props.isDark}
       triggerRef={props.triggerRef}

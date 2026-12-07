@@ -2,7 +2,7 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** Phases 0–23 COMPLETE (`P0-01`–`P23-02`, [`progress/PHASE_23_ACCEPTANCE_AUDIT.md`](progress/PHASE_23_ACCEPTANCE_AUDIT.md)); **Phase 24 ACTIVE (`P24-01` NEXT: Study Buddy AI Companion & Conversational Assistant)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
+**Status:** Phases 0–24 COMPLETE (`P0-01`–`P24-02`, [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 ACTIVE (`P25-01` NEXT: Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -46,6 +46,7 @@ This index is the authoritative navigation map for all repository documentation.
 - `ADR-0011` / `ADR-0012` (ACCEPTED — 2026-12-02, Appendix B #12): [`architecture/adr/ADR-0011-developer-api-auth-oauth-scopes-and-usage-metering.md`](architecture/adr/ADR-0011-developer-api-auth-oauth-scopes-and-usage-metering.md)
 - `ADR-0012` / `ADR-0019` (ACCEPTED — 2026-12-02, Appendix B #18): [`architecture/adr/ADR-0012-live-learning-provider-boundary-and-access-gating.md`](architecture/adr/ADR-0012-live-learning-provider-boundary-and-access-gating.md)
 - `ADR-0013` (ACCEPTED — 2026-12-02, Phase 19 Operations & Release Readiness): [`architecture/adr/ADR-0013-platform-operations-governance-residency-and-release-readiness.md`](architecture/adr/ADR-0013-platform-operations-governance-residency-and-release-readiness.md)
+- `ADR-0014` (ACCEPTED — 2026-12-07, Phase 24 Study Buddy AI Companion): [`architecture/adr/ADR-0014-study-buddy-ai-companion-dual-mode-and-exam-lockout.md`](architecture/adr/ADR-0014-study-buddy-ai-companion-dual-mode-and-exam-lockout.md)
 
 ## Design System & Experience Standards
 
@@ -83,6 +84,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 21 detailed task plan: [`plans/PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md`](plans/PHASES/PHASE_21_COMMERCIAL_PUBLIC_EXPERIENCE.md)
 - Phase 22 detailed task plan: [`plans/PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md`](plans/PHASES/PHASE_22_WORKSPACE_UX_REDESIGN.md)
 - Phase 23 detailed task plan: [`plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)
+- Phase 24 detailed task plan: [`plans/PHASES/PHASE_24_AI_COMPANION.md`](plans/PHASES/PHASE_24_AI_COMPANION.md)
 - Firebase setup, Local Emulators & runtime modes guide: [`setup/FIREBASE_SETUP_AND_EMULATORS.md`](setup/FIREBASE_SETUP_AND_EMULATORS.md)
 
 ## Schemas, Public API Contracts & SDKs (`v1.0.0`)
@@ -127,6 +129,8 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 22 workspace UX redesign & multi-breakpoint audit acceptance: [`progress/PHASE_22_ACCEPTANCE_AUDIT.md`](progress/PHASE_22_ACCEPTANCE_AUDIT.md)
 - Phase 23 real-browser onboarding, spotlight tour & help center QA: [`progress/PHASE_23_BROWSER_QA.md`](progress/PHASE_23_BROWSER_QA.md)
 - Phase 23 onboarding, tours & contextual help acceptance audit: [`progress/PHASE_23_ACCEPTANCE_AUDIT.md`](progress/PHASE_23_ACCEPTANCE_AUDIT.md)
+- Phase 24 real-browser AI Companion, Exam Lockout & 4-viewport QA: [`progress/PHASE_24_BROWSER_QA.md`](progress/PHASE_24_BROWSER_QA.md)
+- Phase 24 Study Buddy AI Companion acceptance audit: [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

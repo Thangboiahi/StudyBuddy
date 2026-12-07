@@ -2,7 +2,30 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 7 December 2026  
-**Application Code State:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE (`2026-12-07`, [`PHASE_23_ACCEPTANCE_AUDIT.md`](PHASE_23_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `40` Vitest test files / `426/426` tests including `tests/unit/help-center-and-guides.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/app/help`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, secret scan, and real-browser Desktop/Mobile Light/Dark QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** Phases 0–24 (`P0-01`–`P24-02`) COMPLETE (`2026-12-07`, [`PHASE_24_ACCEPTANCE_AUDIT.md`](PHASE_24_ACCEPTANCE_AUDIT.md)) (`ESLint`, strict TypeScript check, `42` Vitest test files / `438/438` tests including `tests/unit/ai-companion.test.ts` & `tests/unit/ai-companion-ui.test.ts`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic `/api/workspace/companion/{context,copilot,chat}`, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, secret scan, and real-browser 4-viewport Light/Dark + Exam Lockout + Guardian Isolation QA all PASS; live production launch remains fail-closed `NO_GO` pending external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P24-02` Persistent Study Buddy AI Companion UI, Live Exam Lockout Shield & Phase 24 Exit Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/components/companion/*`, `WorkspaceIcons.tsx`, `workspace-nav.ts`, `CommandPalette.tsx`, `AppShell.tsx`, and `tests/unit/ai-companion-ui.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Companion UI SSR, hygiene & full regression suite | `npm test` (`vitest run`) | PASS | `42` test files, `438/438` tests passed (`tests/unit/ai-companion-ui.test.ts` `7/7` covering External Copilot `0 Credits`, Consent Gate, Active Tutor chat/citations/`Approval Required` proposal/UTC formatting, Fail-Closed Unconfigured fallback, Exam Lockout Shield, `AppShell` trigger & `CommandPalette` rank #1 SSR checks, and zero `#hex`/`--color-status-`/`@/server/`/emoji hygiene; all 41 prior suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly with `0` errors (`52/52` static pages + dynamic companion API routes) |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX=0 STATUS=0 SERVER=0` |
+| Real-browser 4-Viewport Light/Dark, Lockout & Privacy QA | Browser subagent against `http://localhost:3000` (`STUDY_BUDDY_DEMO_MODE="true"`) across `Maya Sen` & `Sunita Verma` at `1440x900` (Light & Dark), `768x1024`, `390x844`, and `844x390` | PASS | Verified Copilot `0 Credits` generation/copy/Import handoff, Integrated Tutor grounded chat/citations/`Suggested Plan Action`/quota decrement (`39 -> 38`), live Graded Exam Lockout Shield engage & unlock on `/app/exams`, `Sunita Verma` Guardian privacy isolation (`0` Arjun records), post-fix `Ctrl+K` `"companion"` & `"copilot"` rank #1 `Enter` launches + `Escape` close, mobile bottom sheet + scrollable Phone Landscape drawer, `0px` horizontal overflow, and `0` console/hydration/HTTP `>= 400` errors ([`PHASE_24_BROWSER_QA.md`](PHASE_24_BROWSER_QA.md)) |
+| Markdown link check & staged diff secret scan | Node relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | `0` broken links; `0` added secret matches |
+
+## `P24-01` Study Buddy AI Companion Server Engine, Exam Lockout, Dual-Mode Providers & API Routes Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` (`eslint .`) | PASS | `0` errors, `0` warnings across `src/server/companion/*`, `src/app/api/workspace/companion/*`, `src/server/audit/types.ts`, `src/server/demo/{store,seeds/content}.ts`, and `tests/unit/ai-companion.test.ts` |
+| Strict TypeScript check | `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| AI Companion & full regression suite | `npm test` (`vitest run`) | PASS | `41` test files, `431/431` tests passed (`tests/unit/ai-companion.test.ts` `5/5` covering `423 EXAM_LOCKOUT_ACTIVE` during graded `"examination"` vs. unlocked `"practice"` and immediate submission lift, `0`-credit consent-free External-AI Copilot separation, `403 AI_CONSENT_REQUIRED` / `429 AI_QUOTA_EXCEEDED` / lazy `GEMINI_API_KEY` `503`/`502` fail-closed Gemini REST adapter with `x-goog-api-key` & secret omission, personal ownership / zero silent `PersonalPlanInstance.items` overwrite / Guardian privacy & cross-user isolation, and `401`/`403`/`400`/`503` + `Cache-Control: no-store`; all 40 existing suites green) |
+| Production Next.js build | `$env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'; $env:NODE_OPTIONS='--max-old-space-size=1024'; npx next build --no-lint` | PASS | Compiled standalone production build cleanly (`52/52` static pages + dynamic `/api/workspace/companion/{chat,context,copilot}`) with `0` errors |
+| Repo-wide static CSS & import hygiene | PowerShell `Select-String` across `src/app`, `src/components` | PASS | `HEX=0 STATUS=0 SERVER=0` |
+| Markdown link check & staged diff secret scan | Node relative link verifier across root & `docs/**/*.md` + `git diff --cached` secret scan | PASS | Verifying prior to commit (`0` broken links; `0` secrets) |
 
 ## `P23-02` Contextual `?` Guide Drawer, Searchable `/app/help` Hub, Sample Templates & Phase 23 Exit Log (2026-12-07)
 

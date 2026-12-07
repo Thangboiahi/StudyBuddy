@@ -2,20 +2,27 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 7 December 2026  
-**Active Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant (`ACTIVE — P24-01 NEXT`)  
+**Active Phase:** Phase 25 — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep (`ACTIVE — P25-01 NEXT`)
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Previous Phase:** Phase 23 — Interactive Tutorials, Onboarding Wizards, Product Tours & Help Center ([`PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)) — **COMPLETE (`2026-12-07`, `P23-01`–`P23-02`, [`../progress/PHASE_23_ACCEPTANCE_AUDIT.md`](../progress/PHASE_23_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–23 (`P0-01`–`P23-02`) COMPLETE (`2026-12-07`) (`40` Vitest suites, `426/426` tests passing including `tests/unit/help-center-and-guides.test.ts`, `52/52` static pages + dynamic `/app/help` compiled cleanly, and Light/Dark real-browser QA in [`../progress/PHASE_23_BROWSER_QA.md`](../progress/PHASE_23_BROWSER_QA.md)). Next step: **`P24-01` — Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout)**.
+**Previous Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant ([`PHASES/PHASE_24_AI_COMPANION.md`](PHASES/PHASE_24_AI_COMPANION.md)) — **COMPLETE (`2026-12-07`, `P24-01`–`P24-02`, [`../progress/PHASE_24_ACCEPTANCE_AUDIT.md`](../progress/PHASE_24_ACCEPTANCE_AUDIT.md))**  
+**Status:** Phases 0–24 (`P0-01`–`P24-02`) COMPLETE (`2026-12-07`) (`42` Vitest suites, `438/438` tests passing, `52/52` static pages + dynamic `/api/workspace/companion/*` routes compiled cleanly, and 4-viewport Light/Dark + live Exam Lockout Browser QA in [`../progress/PHASE_24_BROWSER_QA.md`](../progress/PHASE_24_BROWSER_QA.md)). Next step: **`P25-01` — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep**.
 
 ## Active Phase Objective
 
-Design and build an optional, fail-closed Study Buddy AI Companion Chatbot & Context-Aware Study Assistant that supports zero-credit external-AI copilot workflows and metered integrated tutoring while enforcing `ADR-0009` entitlements, exam-runner lockout (zero pre-release leakage), and learner/institution privacy boundaries.
+Automate multi-role end-to-end browser verification across Study Buddy's 8 personas, responsive viewports, dark/light themes, exam-delivery lockout invariants, and guardian/tenant boundaries ahead of production cloud provisioning.
 
-## Phase 24 Task Tracker (`ACTIVE — NEXT`)
+## Phase 25 Task Tracker (`ACTIVE — NEXT`)
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P24-01` | Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout) | **NEXT** |
+| `P25-01` | Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep | **NEXT** |
+
+## Phase 24 Task Tracker (`COMPLETE`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P24-01` | `server-only` AI Companion engine (`src/server/companion/*`), dual-mode Zero-Credit External-AI Copilot + consent/quota-gated Integrated Tutor (`DemoCompanionProvider` & lazy fail-closed `GeminiRestCompanionProvider`), server-authoritative `423` active graded exam lockout, Demo store/seed wiring, `/api/workspace/companion/{context,copilot,chat}` routes, redacted audit events, `tests/unit/ai-companion.test.ts`, and `ADR-0014` | **COMPLETE (`2026-12-07`)** |
+| `P24-02` | Persistent `StudyBuddyCompanionDrawer` & `CompanionProvider` wired into `AppShell` + `CommandPalette` (`Cmd/Ctrl+K`) + `WorkspaceIcons`, dual-mode switcher, live Graded Exam Lockout Shield, non-destructive Planner/Import handoffs, `tests/unit/ai-companion-ui.test.ts` (`7/7`), 4-viewport Light/Dark & Exam Lockout Browser QA ([`../progress/PHASE_24_BROWSER_QA.md`](../progress/PHASE_24_BROWSER_QA.md)), and [`../progress/PHASE_24_ACCEPTANCE_AUDIT.md`](../progress/PHASE_24_ACCEPTANCE_AUDIT.md) | **COMPLETE (`2026-12-07`)** |
 
 ## Phase 23 Task Tracker (`COMPLETE`)
 
@@ -197,5 +204,5 @@ Design and build an optional, fail-closed Study Buddy AI Companion Chatbot & Con
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P24-01` — Study Buddy AI Companion & Conversational Assistant (Zero-Credit External-AI Copilot + Integrated Tutor Mode with Exam Lockout)**.
+- Proceed to **`P25-01` — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep**.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

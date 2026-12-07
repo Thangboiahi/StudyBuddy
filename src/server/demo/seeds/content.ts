@@ -904,4 +904,111 @@ export async function seedContentAndLearning(
       targetItemId: 'sch_maya_future_1',
     },
   });
+
+  // 7. AI Companion Starter State & Context-Grounded Welcome Exchanges (Phase 24)
+  await repos.companion.saveUserState({
+    userId: 'demo_maya_sen',
+    schemaVersion: 1,
+    integratedAiAccepted: true,
+    consentPolicyVersion: '2026-12-01',
+    consentAcceptedAt: isoAtOffset(-1),
+    quotaMonthlyLimit: 40,
+    quotaUsedThisPeriod: 1,
+    updatedAt: nowIso,
+  });
+
+  await repos.companion.appendMessage({
+    id: 'cmp_seed_maya_u1',
+    schemaVersion: 1,
+    ownerUserId: 'demo_maya_sen',
+    role: 'user',
+    mode: 'integrated_tutor',
+    intent: 'weak_topic_drill',
+    content: 'Help me tighten my Art 32 vs Art 226 writ distinction and CSAT pacing before Mock #2.',
+    citations: [],
+    suggestedPlanAction: null,
+    creditsConsumed: 0,
+    providerLabel: 'Study Buddy Demo Tutor (Deterministic)',
+    createdAt: isoAtOffset(-1),
+  });
+
+  await repos.companion.appendMessage({
+    id: 'cmp_seed_maya_a1',
+    schemaVersion: 1,
+    ownerUserId: 'demo_maya_sen',
+    role: 'assistant',
+    mode: 'integrated_tutor',
+    intent: 'weak_topic_drill',
+    content:
+      'Based on your Constitutional Polity Error Notebook entry and CSAT Reasoning mastery, remember: Article 226 covers both fundamental and ordinary legal rights (discretionary), whereas Article 32 itself is a fundamental right. Pair that with a 90-second option-elimination cap on mixture ratios.',
+    citations: [
+      {
+        kind: 'error_notebook',
+        refId: 'err_maya_writ_scope',
+        label: 'conceptual: Art 226 vs Art 32 writ scope',
+      },
+      {
+        kind: 'syllabus',
+        refId: 'syl_upsc_polity_cs',
+        label: 'UPSC CSE Prelims & CS Foundations',
+      },
+    ],
+    suggestedPlanAction: {
+      title: 'Focused 30-min Drill: CSAT Reasoning & Writ Jurisdiction',
+      durationMinutes: 30,
+      targetTopicLabel: 'CSAT Reasoning',
+      requiresApproval: true,
+    },
+    creditsConsumed: 1,
+    providerLabel: 'Study Buddy Demo Tutor (Deterministic)',
+    createdAt: nowIso,
+  });
+
+  await repos.companion.saveUserState({
+    userId: 'demo_arjun_verma',
+    schemaVersion: 1,
+    integratedAiAccepted: true,
+    consentPolicyVersion: '2026-12-01',
+    consentAcceptedAt: isoAtOffset(-1),
+    quotaMonthlyLimit: 40,
+    quotaUsedThisPeriod: 1,
+    updatedAt: nowIso,
+  });
+
+  await repos.companion.appendMessage({
+    id: 'cmp_seed_arjun_u1',
+    schemaVersion: 1,
+    ownerUserId: 'demo_arjun_verma',
+    role: 'user',
+    mode: 'integrated_tutor',
+    intent: 'concept_summary',
+    content: 'Quick checklist for Gauss Law symmetry & Wave Optics phase difference?',
+    citations: [],
+    suggestedPlanAction: null,
+    creditsConsumed: 0,
+    providerLabel: 'Study Buddy Demo Tutor (Deterministic)',
+    createdAt: isoAtOffset(-1),
+  });
+
+  await repos.companion.appendMessage({
+    id: 'cmp_seed_arjun_a1',
+    schemaVersion: 1,
+    ownerUserId: 'demo_arjun_verma',
+    role: 'assistant',
+    mode: 'integrated_tutor',
+    intent: 'concept_summary',
+    content:
+      'For your personal Wave Optics Phase Difference Revision block: map path difference delta_x to phase difference (2*pi / lambda) * delta_x, and on Gauss Law always verify the outward normal angle before simplifying surface flux.',
+    citations: [
+      {
+        kind: 'plan_task',
+        refId: 'arjun_item_2',
+        label: 'Wave Optics Phase Difference Revision',
+      },
+    ],
+    suggestedPlanAction: null,
+    creditsConsumed: 1,
+    providerLabel: 'Study Buddy Demo Tutor (Deterministic)',
+    createdAt: nowIso,
+  });
 }
