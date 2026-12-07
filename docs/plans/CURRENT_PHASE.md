@@ -2,20 +2,22 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 7 December 2026  
-**Active Phase:** Phase 25 — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep (`ACTIVE — P25-01 NEXT`)
+**Active Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch (`P25-01 COMPLETE — P25-02 NEXT`)
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
+**Detailed Phase Plan:** [`PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)  
 **Previous Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant ([`PHASES/PHASE_24_AI_COMPANION.md`](PHASES/PHASE_24_AI_COMPANION.md)) — **COMPLETE (`2026-12-07`, `P24-01`–`P24-02`, [`../progress/PHASE_24_ACCEPTANCE_AUDIT.md`](../progress/PHASE_24_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–24 (`P0-01`–`P24-02`) COMPLETE (`2026-12-07`) (`42` Vitest suites, `438/438` tests passing, `52/52` static pages + dynamic `/api/workspace/companion/*` routes compiled cleanly, and 4-viewport Light/Dark + live Exam Lockout Browser QA in [`../progress/PHASE_24_BROWSER_QA.md`](../progress/PHASE_24_BROWSER_QA.md)). Next step: **`P25-01` — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep**.
+**Status:** Phases 0–24 + `P25-01` COMPLETE (`2026-12-07`) (`42` Vitest suites / `438/438` tests, `5` Playwright E2E specs / `8/8` multi-role & 4-viewport Light/Dark simulation tests passing in `5.5m` per [`../progress/PHASE_25_E2E_SIMULATION_REPORT.md`](../progress/PHASE_25_E2E_SIMULATION_REPORT.md), and `52/52` static pages + dynamic API routes compiled cleanly). Next step: **`P25-02` — Production Deployment Packaging, CI/Environment Hardening & Final Launch Readiness Sign-Off**.
 
 ## Active Phase Objective
 
-Automate multi-role end-to-end browser verification across Study Buddy's 8 personas, responsive viewports, dark/light themes, exam-delivery lockout invariants, and guardian/tenant boundaries ahead of production cloud provisioning.
+Automate multi-role end-to-end browser verification across Study Buddy's 8 personas, responsive viewports, dark/light themes, exam-delivery lockout invariants, and guardian/tenant boundaries ahead of production cloud provisioning and final launch readiness packaging.
 
-## Phase 25 Task Tracker (`ACTIVE — NEXT`)
+## Phase 25 Task Tracker (`IN PROGRESS — P25-02 NEXT`)
 
 | Task ID | Objective | Status |
 |---|---|---|
-| `P25-01` | Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep | **NEXT** |
+| `P25-01` | Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep | **COMPLETE** (`2026-12-07`, `8/8` E2E tests in `5.5m`, `438/438` Vitest tests, `52/52` static pages build) |
+| `P25-02` | Production Deployment Packaging, CI/Environment Hardening & Final Launch Readiness Sign-Off | **NEXT** |
 
 ## Phase 24 Task Tracker (`COMPLETE`)
 

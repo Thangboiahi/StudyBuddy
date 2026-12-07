@@ -225,7 +225,7 @@ export async function seedIdentityAndInstitutions(
     status: 'active',
     startsAt: minusDaysIso(7),
     endsAt: plusDaysIso(30),
-    usageLimit: 1,
+    usageLimit: 3,
     usageCount: 1,
     idempotencyKey: 'demo_ent_arjun_apex_midterm',
   });

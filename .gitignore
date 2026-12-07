@@ -33,6 +33,7 @@ ui-debug.log
 # Local test / browser artifacts
 playwright-report/
 test-results/
+blob-report/
 
 # Next.js / TypeScript generated artifacts
 next-env.d.ts

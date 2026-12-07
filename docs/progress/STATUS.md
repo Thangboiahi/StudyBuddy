@@ -2,8 +2,8 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 7 December 2026  
-**Overall Status:** Phases 0–24 COMPLETE (`2026-12-07`, [`PHASE_24_ACCEPTANCE_AUDIT.md`](PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 ACTIVE (`P25-01` NEXT: Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep)**  
-**Active Phase:** Phase 25 — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep (`ACTIVE — P25-01 NEXT`)
+**Overall Status:** Phases 0–24 + `P25-01` COMPLETE (`2026-12-07`, [`PHASE_25_E2E_SIMULATION_REPORT.md`](PHASE_25_E2E_SIMULATION_REPORT.md)); **Phase 25 IN PROGRESS (`P25-02` NEXT: Production Deployment Packaging, CI/Environment Hardening & Final Launch Readiness Sign-Off)**  
+**Active Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch (`P25-01 COMPLETE — P25-02 NEXT`)
 
 ## 1. Live Repository & Workspace Inspection Findings (Reconciled 2026-12-01)
 
