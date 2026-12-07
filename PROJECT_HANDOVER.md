@@ -1,9 +1,9 @@
 # AI Study Buddy — Project Handover
 
 **Document ID:** ASB-HANDOVER  
-**Version:** 1.0.0  
-**Status:** Initial greenfield handover  
-**Baseline date:** 28 November 2026  
+**Version:** 1.1.0  
+**Status:** **Phases 0–25 Engineering, Commercial UX & E2E Readiness COMPLETE (`2026-12-07`)** — Live Production Infrastructure remains fail-closed `NO_GO` pending Owner GCP/Firebase Provisioning per [`docs/setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](docs/setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md)  
+**Baseline date:** 28 November 2026 (Phase 25 Exit: 7 December 2026)  
 **Product owner:** User / project owner  
 **Development coordinator:** Gemini Chat  
 **Implementation environment:** Google AI Studio Build mode and/or Google Antigravity  
@@ -402,7 +402,7 @@ The implementation agent must return a concise single-copyable report. Use the e
 
 ---
 
-**Handover status:** Ready for repository bootstrap.  
-**Next authoritative document:** `docs/product/MASTER_BLUEPRINT.md`.  
-**Next operating instruction:** root `GEMINI.md`.  
-**Next coordination prompt:** `docs/prompt-library/GEMINI_SOURCE_PROMPT.md`.
+**Handover status:** **Phases 0–25 Engineering, Commercial UX & E2E Readiness COMPLETE** (see [`docs/progress/PHASE_25_ACCEPTANCE_AUDIT.md`](docs/progress/PHASE_25_ACCEPTANCE_AUDIT.md) and [`docs/progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](docs/progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).  
+**Production deployment runbook:** [`docs/setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](docs/setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md).  
+**Authoritative product specification:** [`docs/product/MASTER_BLUEPRINT.md`](docs/product/MASTER_BLUEPRINT.md).  
+**Operating instruction:** root [`GEMINI.md`](GEMINI.md).

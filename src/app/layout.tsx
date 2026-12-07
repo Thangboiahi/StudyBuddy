@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { NetworkStatusBanner } from '@/components/feedback/NetworkStatusBanner';
-import { DemoModeBar } from '@/components/demo/DemoModeBar';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
 import { buildThemePreHydrationScript } from '@/lib/theme';
@@ -45,7 +44,6 @@ export default function RootLayout({
         <ThemeProvider>
           <ToastProvider>
             <NetworkStatusBanner />
-            <DemoModeBar />
             {children}
           </ToastProvider>
         </ThemeProvider>

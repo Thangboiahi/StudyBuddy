@@ -239,4 +239,75 @@ describe('Phase 22 — Role-Adaptive AppShell IA, Command Palette & Shared Primi
       );
     }
   });
+
+  it('includes Switch Demo Role (Sign In) in Command Palette and AppShell only when Demo Mode is enabled (P25-01B)', () => {
+    const navItems = buildLearnerWorkspaceNav(
+      { roles: ['independent_learner'], memberships: [] },
+      '/app',
+    );
+
+    const demoEntries = buildCommandEntries(navItems, {
+      canToggleTheme: true,
+      demoModeEnabled: true,
+    });
+    const prodEntries = buildCommandEntries(navItems, {
+      canToggleTheme: true,
+      demoModeEnabled: false,
+    });
+
+    expect(
+      demoEntries.some(
+        (entry) =>
+          entry.href === '/auth/sign-in' &&
+          entry.label === 'Switch Demo Role (Sign In)',
+      ),
+    ).toBe(true);
+    expect(
+      filterCommandEntries(demoEntries, 'switch role').some(
+        (entry) => entry.href === '/auth/sign-in',
+      ),
+    ).toBe(true);
+    expect(prodEntries.some((entry) => entry.href === '/auth/sign-in')).toBe(
+      false,
+    );
+
+    const envRecord = process.env as Record<string, string | undefined>;
+    const previous = envRecord.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE;
+    try {
+      envRecord.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE = 'true';
+      const demoShellHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(
+            AppShell,
+            { contextLabel: 'Personal Learner', activePath: '/app' },
+            'Body',
+          ),
+        ),
+      );
+      expect(demoShellHtml).toContain('Switch Role');
+      expect(demoShellHtml).toContain('href="/auth/sign-in"');
+
+      envRecord.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE = 'false';
+      const prodShellHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(
+            AppShell,
+            { contextLabel: 'Personal Learner', activePath: '/app' },
+            'Body',
+          ),
+        ),
+      );
+      expect(prodShellHtml).not.toContain('Switch Role');
+    } finally {
+      if (previous === undefined) {
+        delete envRecord.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE;
+      } else {
+        envRecord.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE = previous;
+      }
+    }
+  });
 });

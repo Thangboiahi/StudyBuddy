@@ -32,6 +32,7 @@ export interface CommandPaletteProps {
   ) => void;
   readonly activeTourLabel?: string;
   readonly isDark?: boolean;
+  readonly demoModeEnabled?: boolean;
   readonly triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
@@ -45,6 +46,7 @@ function CommandPaletteDialog({
   onOpenCompanion,
   activeTourLabel,
   isDark,
+  demoModeEnabled,
   triggerRef,
 }: Omit<CommandPaletteProps, 'open'>) {
   const baseId = useId();
@@ -73,6 +75,7 @@ function CommandPaletteDialog({
         canOpenPageGuide: Boolean(onOpenPageGuide),
         canOpenCompanion: Boolean(onOpenCompanion),
         activeTourLabel,
+        demoModeEnabled,
       }),
     [
       navItems,
@@ -83,6 +86,7 @@ function CommandPaletteDialog({
       onOpenPageGuide,
       onOpenCompanion,
       activeTourLabel,
+      demoModeEnabled,
     ],
   );
 
@@ -422,6 +426,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       onOpenCompanion={props.onOpenCompanion}
       activeTourLabel={props.activeTourLabel}
       isDark={props.isDark}
+      demoModeEnabled={props.demoModeEnabled}
       triggerRef={props.triggerRef}
     />
   );

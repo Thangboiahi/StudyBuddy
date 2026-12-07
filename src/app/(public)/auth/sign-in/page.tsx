@@ -1,8 +1,12 @@
 import Link from 'next/link';
+import { DemoSignInSwitcher } from '@/components/auth/DemoSignInSwitcher';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
-import { DemoLaunchButton } from '@/components/demo/DemoLaunchButton';
-import { getFirebaseClientConfig } from '@/lib/env/public';
+import { Tabs } from '@/components/ui/Tabs';
+import {
+  getFirebaseClientConfig,
+  isPublicDemoModeEnabled,
+} from '@/lib/env/public';
 import { sanitizeReturnTo } from '@/lib/security/redirect';
 
 interface SignInPageProps {
@@ -13,9 +17,16 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const resolvedParams = await searchParams;
   const returnTo = sanitizeReturnTo(resolvedParams.returnTo, '/app');
   const isConfigured = Boolean(getFirebaseClientConfig());
+  const demoEnabled = isPublicDemoModeEnabled();
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6 sm:py-14">
+    <main
+      className={
+        demoEnabled
+          ? 'mx-auto flex w-full max-w-3xl flex-col justify-center px-4 py-8 sm:px-6 sm:py-12'
+          : 'mx-auto flex w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6 sm:py-14'
+      }
+    >
       <section
         aria-labelledby="sign-in-heading"
         className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-7"
@@ -41,9 +52,34 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           optional institutional memberships.
         </p>
 
-        <div className="mt-6 space-y-4">
-          <DemoLaunchButton fullWidth />
-          <SignInForm returnTo={returnTo} isConfigured={isConfigured} />
+        <div className="mt-6">
+          {demoEnabled ? (
+            <Tabs
+              defaultValue="demo"
+              ariaLabel="Sign-in method"
+              items={[
+                {
+                  id: 'demo',
+                  label: 'Demo Personas (8)',
+                  content: <DemoSignInSwitcher />,
+                },
+                {
+                  id: 'firebase',
+                  label: 'Email / Google Sign In',
+                  content: (
+                    <div className="pt-2">
+                      <SignInForm
+                        returnTo={returnTo}
+                        isConfigured={isConfigured}
+                      />
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <SignInForm returnTo={returnTo} isConfigured={isConfigured} />
+          )}
         </div>
       </section>
     </main>

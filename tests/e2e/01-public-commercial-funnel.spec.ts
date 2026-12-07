@@ -158,7 +158,7 @@ test.describe('01 — Public Commercial Funnel & Live Demo Launch', () => {
 
     await expect(
       page.getByLabel('Interactive Demo Sandbox Switcher'),
-    ).toContainText('Maya Sen');
+    ).toHaveCount(0);
     await expect(
       page.getByRole('heading', { name: /Welcome, Maya Sen/i }),
     ).toBeVisible();

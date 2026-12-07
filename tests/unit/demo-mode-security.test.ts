@@ -368,6 +368,85 @@ describe('Phase 20 — Gated Interactive Demo Mode & Security Invariants (P20-01
       }),
     );
     expect(deleteRes.status).toBe(200);
-    expect(deleteRes.headers.get('set-cookie') ?? '').toContain('Max-Age=0');
+    const deleteCookie = (deleteRes.headers.get('set-cookie') ?? '').toLowerCase();
+    expect(deleteCookie).toContain('max-age=0');
+    expect(deleteCookie).toContain('samesite=lax');
+    expect(deleteCookie).not.toContain('secure');
+    expect(deleteCookie).not.toContain('partitioned');
+  });
+
+  it('emits CHIPS Partitioned SameSite=None Secure cookies on HTTPS (x-forwarded-proto) and SameSite=Lax on plain HTTP', async () => {
+    setEnvValue('STUDY_BUDDY_DEMO_MODE', 'true');
+    await resetDemoData();
+
+    // 1. HTTPS proxy (cross-site iframe preview, e.g. AI Studio Preview)
+    const httpsPostRes = await demoPersonaPost(
+      new Request('http://localhost:3000/api/demo/persona', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Host: 'preview.studybuddy.example',
+          'x-forwarded-host': 'preview.studybuddy.example',
+          'x-forwarded-proto': 'https',
+          Origin: 'https://preview.studybuddy.example',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        },
+        body: JSON.stringify({ personaId: 'independent_learner' }),
+      }),
+    );
+    expect(httpsPostRes.status).toBe(200);
+    const httpsPostCookie = (
+      httpsPostRes.headers.get('set-cookie') ?? ''
+    ).toLowerCase();
+    expect(httpsPostCookie).toContain(
+      `${DEMO_PERSONA_COOKIE_NAME}=independent_learner`,
+    );
+    expect(httpsPostCookie).toContain('httponly');
+    expect(httpsPostCookie).toContain('secure');
+    expect(httpsPostCookie).toContain('samesite=none');
+    expect(httpsPostCookie).toContain('partitioned');
+
+    const httpsDeleteRes = await demoPersonaDelete(
+      new Request('http://localhost:3000/api/demo/persona', {
+        method: 'DELETE',
+        headers: {
+          Host: 'preview.studybuddy.example',
+          'x-forwarded-host': 'preview.studybuddy.example',
+          'x-forwarded-proto': 'https, http',
+          Origin: 'https://preview.studybuddy.example',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        },
+      }),
+    );
+    expect(httpsDeleteRes.status).toBe(200);
+    const httpsDeleteCookie = (
+      httpsDeleteRes.headers.get('set-cookie') ?? ''
+    ).toLowerCase();
+    expect(httpsDeleteCookie).toContain('max-age=0');
+    expect(httpsDeleteCookie).toContain('httponly');
+    expect(httpsDeleteCookie).toContain('secure');
+    expect(httpsDeleteCookie).toContain('samesite=none');
+    expect(httpsDeleteCookie).toContain('partitioned');
+
+    // 2. Plain HTTP localhost -> SameSite=Lax, no Secure, no Partitioned
+    const httpPostRes = await demoPersonaPost(
+      new Request('http://127.0.0.1:3000/api/demo/persona', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://127.0.0.1:3000',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        },
+        body: JSON.stringify({ personaId: 'student' }),
+      }),
+    );
+    expect(httpPostRes.status).toBe(200);
+    const httpPostCookie = (
+      httpPostRes.headers.get('set-cookie') ?? ''
+    ).toLowerCase();
+    expect(httpPostCookie).toContain('httponly');
+    expect(httpPostCookie).toContain('samesite=lax');
+    expect(httpPostCookie).not.toContain('secure');
+    expect(httpPostCookie).not.toContain('partitioned');
   });
 });

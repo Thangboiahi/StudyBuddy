@@ -2,7 +2,29 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 7 December 2026  
-**Application Code State:** Phases 0–24 + `P25-01` COMPLETE (`2026-12-07`, [`PHASE_25_E2E_SIMULATION_REPORT.md`](PHASE_25_E2E_SIMULATION_REPORT.md)) (`ESLint`, strict TypeScript check, `42` Vitest test files / `438/438` tests, `5` Playwright E2E specs / `8/8` simulation tests in `5.5m`, production Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic API routes, zero-hex check, zero client `@/server/` check, zero `--color-status-` check, Markdown link check, and secret scan all PASS; live production launch remains fail-closed `NO_GO` pending `P25-02` packaging & external provisioning per [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** **Phases 0–25 COMPLETE (`2026-12-07`, [`PHASE_25_ACCEPTANCE_AUDIT.md`](PHASE_25_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `43` Vitest test files / `448/448` tests, `npm run env:doctor`, `5` Playwright E2E specs / `8/8` multi-role simulation tests verified in `P25-01` & automated in `.github/workflows/ci.yml`, production standalone Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic API/workspace routes, `HEX=0`, `SERVER=0`, `STATUS=0`, `105` Markdown files with `0` broken links, and `0` secret hits all PASS; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P25-02` Production Deployment Packaging, CI Hardening, Launch Runbook & Final Sign-Off Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `NODE_OPTIONS="--max-old-space-size=1024" npm run lint` | PASS | `0` errors, `0` warnings across `next.config.ts`, `src/app/api/health/route.ts`, `tests/unit/production-launch-packaging.test.ts`, and entire codebase |
+| Strict TypeScript check | `NODE_OPTIONS="--max-old-space-size=1024" npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Unit, SSR & launch-packaging suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `43` test files, `448/448` tests passed (`67.21s`), including `6/6` in `tests/unit/production-launch-packaging.test.ts` verifying `Dockerfile`, `.dockerignore`, `vercel.json`, `.github/workflows/ci.yml`, `next.config.ts` security headers & preview framing guard, `/api/health` `runtimeMode`, and fail-closed production env guards |
+| Environment contract doctor | `NODE_OPTIONS="--max-old-space-size=1024" npm run env:doctor` | PASS | Cleanly reported active `unconfigured` sandbox state with zero secrets printed |
+| Standalone production Next.js build | `NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="--max-old-space-size=1024" npx next build --no-lint` | PASS | Compiled standalone bundle cleanly (`52/52` static pages + all dynamic `/app/*`, `/api/workspace/*`, and `/api/v1/*` routes) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components`, `src/app/(public)` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+| Relative Markdown link integrity | Node relative link verifier across root `*.md` & `docs/**/*.md` (`decodeURIComponent`) | PASS | `SCANNED=105 BROKEN=0` |
+| Secret scan | Node regex scan across all 21 created/modified `P25-02` files | PASS | `FILES=21 SECRETS=0` |
+| Optional Playwright E2E smoke check | `npm run test:e2e` | NOT RUN | No headless Chromium in AI Studio sandbox; `8/8` E2E verified locally in `P25-01` and automated in `.github/workflows/ci.yml` `e2e` job |
+
+## `P25-01B` In-Page `/auth/sign-in` Demo Switcher, Top-Bar Removal, CHIPS Iframe Cookie & Hydration Fix Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & Strict TypeScript | `npm run lint` & `npm run typecheck` | PASS | `0` errors, `0` warnings across `DemoSignInSwitcher.tsx`, `src/app/api/demo/persona/route.ts`, `src/app/layout.tsx`, `src/lib/env/public.ts`, `src/server/config/env.ts`, and 6 UTC-pinned learner views |
+| Unit & SSR regression suite | `npm test` (`vitest run`) | PASS | `42` test files, `442/442` tests passed (including CHIPS `SameSite=None; Secure; Partitioned` iframe cookie assertions, `/auth/sign-in` Demo Switcher visibility checks, and zero top `DemoModeBar`) |
+| Live dev server & HTTPS cookie probe | Local `curl` against `http://127.0.0.1:3000` (`/` `/api/health` `/auth/sign-in` `/app` + `POST /api/demo/persona` with `X-Forwarded-Proto: https`) | PASS | HTTP `200` on all pages, CHIPS cookie emitted cleanly under HTTPS, and zero hydration mismatch across learner workspace UTC date formatters |
 
 ## `P25-01` Automated Multi-Role Playwright E2E Simulation & Defect Sweep Log (2026-12-07)
 

@@ -93,18 +93,16 @@ export async function switchDemoPersona(
   personaId: DemoPersonaId,
   options?: {
     readonly navigateTo?: string;
-    readonly viaBar?: boolean;
+    readonly viaSignIn?: boolean;
   },
 ): Promise<void> {
   const meta = DEMO_PERSONA_META[personaId];
 
-  if (options?.viaBar) {
-    const switcher = page.getByLabel('Interactive Demo Sandbox Switcher');
-    const toggleButton = switcher.getByRole('button', { name: /Switch Role|Roles/i });
-    await toggleButton.click();
-    const dialog = page.getByRole('dialog', { name: 'Switch demo persona' });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: new RegExp(meta.displayName, 'i') }).click();
+  if (options?.viaSignIn) {
+    await page.goto('/auth/sign-in', { waitUntil: 'load' });
+    await page
+      .getByRole('button', { name: new RegExp(`Sign in as ${meta.displayName}`, 'i') })
+      .click();
     await page.waitForURL((url) => url.pathname === meta.defaultRoute, {
       timeout: 15_000,
     });
@@ -129,9 +127,14 @@ export async function switchDemoPersona(
     await page.goto(destination, { waitUntil: 'load' });
   }
 
-  const demoBar = page.getByLabel('Interactive Demo Sandbox Switcher');
-  await expect(demoBar).toBeVisible({ timeout: 15_000 });
-  await expect(demoBar).toContainText(meta.displayName, { timeout: 15_000 });
+  const statusRes = await page.request.get('/api/demo/status');
+  expect(statusRes.ok()).toBeTruthy();
+  const statusPayload = (await statusRes.json()) as {
+    readonly enabled?: boolean;
+    readonly activePersonaId?: string | null;
+  };
+  expect(statusPayload.enabled).toBe(true);
+  expect(statusPayload.activePersonaId).toBe(personaId);
 }
 
 export function attachConsoleAndNetworkGuard(

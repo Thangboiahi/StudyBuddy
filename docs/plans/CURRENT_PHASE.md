@@ -2,22 +2,24 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 7 December 2026  
-**Active Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch (`P25-01 COMPLETE — P25-02 NEXT`)
+**Active Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch (**COMPLETE — Phases 0–25 Engineering, UX & E2E Readiness COMPLETE**)
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
 **Detailed Phase Plan:** [`PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)  
+**Exit Audit & Sign-Off:** [`../progress/PHASE_25_ACCEPTANCE_AUDIT.md`](../progress/PHASE_25_ACCEPTANCE_AUDIT.md) | [`../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)  
 **Previous Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant ([`PHASES/PHASE_24_AI_COMPANION.md`](PHASES/PHASE_24_AI_COMPANION.md)) — **COMPLETE (`2026-12-07`, `P24-01`–`P24-02`, [`../progress/PHASE_24_ACCEPTANCE_AUDIT.md`](../progress/PHASE_24_ACCEPTANCE_AUDIT.md))**  
-**Status:** Phases 0–24 + `P25-01` COMPLETE (`2026-12-07`) (`42` Vitest suites / `438/438` tests, `5` Playwright E2E specs / `8/8` multi-role & 4-viewport Light/Dark simulation tests passing in `5.5m` per [`../progress/PHASE_25_E2E_SIMULATION_REPORT.md`](../progress/PHASE_25_E2E_SIMULATION_REPORT.md), and `52/52` static pages + dynamic API routes compiled cleanly). Next step: **`P25-02` — Production Deployment Packaging, CI/Environment Hardening & Final Launch Readiness Sign-Off**.
+**Status:** **Phases 0–25 COMPLETE (`2026-12-07`)** (`43` Vitest suites / `448/448` tests, `5` Playwright E2E specs / `8/8` multi-role & 4-viewport Light/Dark simulation tests verified in `P25-01`, Cloud Run/Vercel packaging + hardened CI + turnkey [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md)). Live Production Infrastructure remains **FAIL-CLOSED `NO_GO`** pending owner GitHub push, local/CI E2E confirmation, and live GCP/Firebase provisioning (`G-01`–`G-06`).
 
 ## Active Phase Objective
 
-Automate multi-role end-to-end browser verification across Study Buddy's 8 personas, responsive viewports, dark/light themes, exam-delivery lockout invariants, and guardian/tenant boundaries ahead of production cloud provisioning and final launch readiness packaging.
+All Phase 25 engineering, UX, E2E simulation, and production deployment packaging tasks (`P25-01`, `P25-01B`, `P25-02`) are complete. The repository is ready for GitHub sync and live cloud provisioning (Phase 26+).
 
-## Phase 25 Task Tracker (`IN PROGRESS — P25-02 NEXT`)
+## Phase 25 Task Tracker (`COMPLETE`)
 
 | Task ID | Objective | Status |
 |---|---|---|
 | `P25-01` | Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep | **COMPLETE** (`2026-12-07`, `8/8` E2E tests in `5.5m`, `438/438` Vitest tests, `52/52` static pages build) |
-| `P25-02` | Production Deployment Packaging, CI/Environment Hardening & Final Launch Readiness Sign-Off | **NEXT** |
+| `P25-01B` | Move Demo Persona Switching into `/auth/sign-in`, Remove Global Top `DemoModeBar`, Fix Cross-Site Iframe CHIPS Cookie & UTC Hydration | **COMPLETE** (`2026-12-07`, `42` suites / `442/442` Vitest tests, live HTTPS CHIPS cookie & `/app` hydration verified) |
+| `P25-02` | Production Deployment Packaging (Cloud Run / Vercel), CI Hardening, Launch Runbook & Final Commercial Release Sign-Off | **COMPLETE** (`2026-12-07`, `43` suites / `448/448` Vitest tests, [`../progress/PHASE_25_ACCEPTANCE_AUDIT.md`](../progress/PHASE_25_ACCEPTANCE_AUDIT.md)) |
 
 ## Phase 24 Task Tracker (`COMPLETE`)
 
@@ -206,5 +208,5 @@ Automate multi-role end-to-end browser verification across Study Buddy's 8 perso
 
 ## Pending GitHub Sync & Next Step
 
-- Proceed to **`P25-01` — Automated Multi-Role End-to-End Playwright Simulation Suite & Visual/UX Defect Sweep**.
+- Push Changes in the AI Studio GitHub UI -> verify `.github/workflows/ci.yml` (`verify` + `e2e`) or run local `npm run test:e2e` -> follow [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) to provision live GCP/Firebase infrastructure (`G-01`–`G-06`) and promote from fail-closed `NO_GO` to `CONDITIONAL_GO` / `GO`.
 - Full staged Appendix B ADR backlog is tracked in [`../architecture/TECHNICAL_ARCHITECTURE.md`](../architecture/TECHNICAL_ARCHITECTURE.md).

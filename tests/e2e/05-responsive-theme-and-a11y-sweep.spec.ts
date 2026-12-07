@@ -66,14 +66,18 @@ test.describe('05 — Multi-Breakpoint Responsive, Theme & Accessibility Sweep',
             `${vp.name} [${theme}] ${target.path}`,
           );
 
-          // DemoModeBar clipping check
-          const demoBar = page.getByLabel('Interactive Demo Sandbox Switcher');
-          await expect(demoBar).toBeVisible();
-          const demoRect = await demoBar.boundingBox();
-          expect(demoRect).not.toBeNull();
-          if (demoRect) {
-            expect(demoRect.y).toBeGreaterThanOrEqual(0);
-            expect(demoRect.x + demoRect.width).toBeLessThanOrEqual(
+          // Verify global top DemoModeBar is absent and sticky header is not clipped
+          await expect(
+            page.getByLabel('Interactive Demo Sandbox Switcher'),
+          ).toHaveCount(0);
+
+          const header = page.locator('header').first();
+          await expect(header).toBeVisible();
+          const headerRect = await header.boundingBox();
+          expect(headerRect).not.toBeNull();
+          if (headerRect) {
+            expect(headerRect.y).toBeGreaterThanOrEqual(0);
+            expect(headerRect.x + headerRect.width).toBeLessThanOrEqual(
               vp.width + 1,
             );
           }
@@ -85,7 +89,7 @@ test.describe('05 — Multi-Breakpoint Responsive, Theme & Accessibility Sweep',
             await expect(page.locator('#main-content')).toBeVisible();
 
             // Mobile Bottom Quick-Bar stacking check on viewports < 1024px
-            if (vp.mobileBar && demoRect) {
+            if (vp.mobileBar && headerRect) {
               const mobileNav = page.getByRole('navigation', {
                 name: 'Mobile quick navigation',
               });
@@ -94,7 +98,7 @@ test.describe('05 — Multi-Breakpoint Responsive, Theme & Accessibility Sweep',
               expect(mobileRect).not.toBeNull();
               if (mobileRect) {
                 expect(mobileRect.y).toBeGreaterThan(
-                  demoRect.y + demoRect.height,
+                  headerRect.y + headerRect.height,
                 );
                 expect(mobileRect.y + mobileRect.height).toBeLessThanOrEqual(
                   vp.height + 1,

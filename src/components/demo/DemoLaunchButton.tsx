@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Play } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import {
+  DEMO_UPDATED_EVENT,
   PUBLIC_DEMO_PERSONAS,
   type DemoPersonaId,
 } from '@/lib/demo/personas';
 import { isPublicDemoModeEnabled } from '@/lib/env/public';
-import { DEMO_UPDATED_EVENT } from './DemoModeBar';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
 const CSRF_HEADER_VALUE = '1';
@@ -53,10 +52,10 @@ export function DemoLaunchButton({
 }: DemoLaunchButtonProps) {
   const isPublicFlagEnabled = isPublicDemoModeEnabled();
 
-  const router = useRouter();
   const { pushToast } = useToast();
   const [serverEnabled, setServerEnabled] = useState(isPublicFlagEnabled);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isPublicFlagEnabled) {
@@ -64,7 +63,10 @@ export function DemoLaunchButton({
     }
 
     let cancelled = false;
-    fetch('/api/demo/status', { cache: 'no-store' })
+    fetch('/api/demo/status', {
+      credentials: 'include',
+      cache: 'no-store',
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { readonly enabled?: boolean } | null) => {
         if (!cancelled) {
@@ -93,9 +95,11 @@ export function DemoLaunchButton({
       return;
     }
     setIsLaunching(true);
+    setErrorMessage(null);
     try {
       const response = await fetch('/api/demo/persona', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
@@ -103,21 +107,38 @@ export function DemoLaunchButton({
         body: JSON.stringify({ personaId }),
       });
 
-      if (!response.ok) {
-        throw new Error('Demo mode launch failed');
-      }
-
-      const data = (await response.json()) as {
+      const payload = (await response.json().catch(() => null)) as {
         readonly redirectTo?: string;
         readonly persona?: {
           readonly displayName?: string;
           readonly badge?: string;
         };
-      };
+        readonly error?:
+          | string
+          | {
+              readonly message?: string;
+            };
+      } | null;
 
-      const targetRoute = data.redirectTo ?? personaMeta.defaultRoute;
-      const displayName = data.persona?.displayName ?? personaMeta.displayName;
-      const badge = data.persona?.badge ?? personaMeta.badge;
+      if (!response.ok) {
+        const message =
+          (typeof payload?.error === 'string'
+            ? payload.error
+            : payload?.error?.message) ??
+          `Could not start Demo Mode (HTTP ${response.status}).`;
+        setErrorMessage(message);
+        pushToast({
+          variant: 'danger',
+          title: 'Unable to launch demo',
+          description: message,
+        });
+        return;
+      }
+
+      const targetRoute = payload?.redirectTo ?? personaMeta.defaultRoute;
+      const displayName =
+        payload?.persona?.displayName ?? personaMeta.displayName;
+      const badge = payload?.persona?.badge ?? personaMeta.badge;
 
       window.dispatchEvent(new Event(DEMO_UPDATED_EVENT));
       pushToast({
@@ -126,13 +147,15 @@ export function DemoLaunchButton({
         description: `Signed in as ${displayName} (${badge}).`,
       });
       onLaunched?.();
-      router.push(targetRoute);
-      router.refresh();
+      window.location.assign(targetRoute);
     } catch {
+      const message =
+        'Network error while starting Demo Mode. Please check your connection and try again.';
+      setErrorMessage(message);
       pushToast({
         variant: 'danger',
         title: 'Unable to launch demo',
-        description: 'Demo sandbox mode could not be started.',
+        description: message,
       });
     } finally {
       setIsLaunching(false);
@@ -140,19 +163,30 @@ export function DemoLaunchButton({
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLaunch}
-      disabled={isLaunching}
-      className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] whitespace-nowrap transition-opacity disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-        VARIANT_CLASSES[variant],
-        fullWidth && 'w-full',
-        className,
-      )}
-    >
-      <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{isLaunching ? loadingLabel : label}</span>
-    </button>
+    <div className={cn(fullWidth ? 'w-full' : 'inline-flex flex-col')}>
+      <button
+        type="button"
+        onClick={handleLaunch}
+        disabled={isLaunching}
+        className={cn(
+          'inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] whitespace-nowrap transition-opacity disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
+          VARIANT_CLASSES[variant],
+          fullWidth && 'w-full',
+          className,
+        )}
+      >
+        <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{isLaunching ? loadingLabel : label}</span>
+      </button>
+
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger-text)]"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
   );
 }

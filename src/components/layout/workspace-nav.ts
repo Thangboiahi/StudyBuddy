@@ -683,6 +683,7 @@ export function buildCommandEntries(
     readonly canOpenPageGuide?: boolean;
     readonly canOpenCompanion?: boolean;
     readonly activeTourLabel?: string;
+    readonly demoModeEnabled?: boolean;
   },
 ): CommandPaletteEntry[] {
   const seenHrefs = new Set<string>();
@@ -854,6 +855,19 @@ export function buildCommandEntries(
       href: '/app/account',
       iconId: 'user',
       keywords: ['account', 'security', 'profile', 'privacy'],
+    });
+  }
+
+  if (options.demoModeEnabled && !seenHrefs.has('/auth/sign-in')) {
+    entries.push({
+      id: 'route:/auth/sign-in',
+      kind: 'route',
+      label: 'Switch Demo Role (Sign In)',
+      groupLabel: 'Quick Actions',
+      description: 'Pick any of the 8 interactive demo personas or reset demo data',
+      href: '/auth/sign-in',
+      iconId: 'user',
+      keywords: ['demo', 'role', 'persona', 'switch', 'sign in'],
     });
   }
 

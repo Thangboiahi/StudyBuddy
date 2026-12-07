@@ -2,7 +2,7 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** Phases 0–24 COMPLETE (`P0-01`–`P24-02`, [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)); **Phase 25 IN PROGRESS (`P25-01` COMPLETE: Playwright Multi-Role E2E Suite; `P25-02` NEXT: Production Deployment Packaging & Final Launch Readiness Sign-Off)** (Production GA launch remains fail-closed pending external provisioning per [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md))
+**Status:** **Phases 0–25 COMPLETE (`P0-01`–`P25-02`, [`progress/PHASE_25_ACCEPTANCE_AUDIT.md`](progress/PHASE_25_ACCEPTANCE_AUDIT.md))** — Engineering, Commercial UX & E2E Readiness COMPLETE; Live Production GA Launch remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -87,6 +87,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 24 detailed task plan: [`plans/PHASES/PHASE_24_AI_COMPANION.md`](plans/PHASES/PHASE_24_AI_COMPANION.md)
 - Phase 25 detailed task plan: [`plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)
 - Firebase setup, Local Emulators & runtime modes guide: [`setup/FIREBASE_SETUP_AND_EMULATORS.md`](setup/FIREBASE_SETUP_AND_EMULATORS.md)
+- Production deployment packaging & turnkey launch runbook (Cloud Run / Vercel): [`setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md)
 
 ## Schemas, Public API Contracts & SDKs (`v1.0.0`)
 
@@ -121,7 +122,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 17 DD-oodle & coaching ecosystem integrations acceptance audit: [`progress/PHASE_17_ACCEPTANCE_AUDIT.md`](progress/PHASE_17_ACCEPTANCE_AUDIT.md)
 - Phase 18 live learning rollout acceptance audit: [`progress/PHASE_18_ACCEPTANCE_AUDIT.md`](progress/PHASE_18_ACCEPTANCE_AUDIT.md)
 - Phase 19 advanced platform, analytics, scale & release readiness acceptance audit: [`progress/PHASE_19_ACCEPTANCE_AUDIT.md`](progress/PHASE_19_ACCEPTANCE_AUDIT.md)
-- Final platform release readiness sign-off (Phases 0–19): [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
+- Final platform release readiness sign-off (Phases 0–25): [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
 - Phase 20 real-browser multi-role sandbox baseline: [`progress/PHASE_20_BROWSER_BASELINE.md`](progress/PHASE_20_BROWSER_BASELINE.md)
 - Phase 20 interactive demo & local emulator acceptance audit: [`progress/PHASE_20_ACCEPTANCE_AUDIT.md`](progress/PHASE_20_ACCEPTANCE_AUDIT.md)
 - Phase 21 real-browser commercial public experience QA: [`progress/PHASE_21_BROWSER_QA.md`](progress/PHASE_21_BROWSER_QA.md)
@@ -133,6 +134,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 24 real-browser AI Companion, Exam Lockout & 4-viewport QA: [`progress/PHASE_24_BROWSER_QA.md`](progress/PHASE_24_BROWSER_QA.md)
 - Phase 24 Study Buddy AI Companion acceptance audit: [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)
 - Phase 25 multi-role Playwright E2E simulation report (`P25-01`): [`progress/PHASE_25_E2E_SIMULATION_REPORT.md`](progress/PHASE_25_E2E_SIMULATION_REPORT.md)
+- Phase 25 E2E simulation, iframe sign-in UX & production packaging acceptance audit: [`progress/PHASE_25_ACCEPTANCE_AUDIT.md`](progress/PHASE_25_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

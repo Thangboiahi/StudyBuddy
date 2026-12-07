@@ -996,7 +996,7 @@ export function ExamWorkspaceView({
           <div
             role="region"
             aria-label="Server-authoritative timer status"
-            className="sticky top-[calc(var(--header-height)+var(--sb-demo-bar-height,0px))] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-3 shadow-[var(--shadow-sm)]"
+            className="sticky top-[var(--header-height)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-3 shadow-[var(--shadow-sm)]"
           >
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div className="flex items-center gap-2">

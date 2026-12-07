@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import {
   CompanionProvider,
@@ -26,6 +27,7 @@ import {
 import { useOptionalTheme } from '@/components/theme/ThemeProvider';
 import { Drawer } from '@/components/ui/Drawer';
 import { cn } from '@/lib/cn';
+import { isPublicDemoModeEnabled } from '@/lib/env/public';
 import { CommandPalette } from './CommandPalette';
 import { WorkspaceIcon, type WorkspaceIconId } from './WorkspaceIcons';
 import {
@@ -322,6 +324,7 @@ function AppShellContent({
 
   const shouldShowSkipLink = showSkipLink ?? mainTag === 'main';
   const MainContainer = mainTag;
+  const demoModeEnabled = isPublicDemoModeEnabled();
   const roleChipLabel =
     workspaceBadge ?? contextLabel ?? (resolvedRoles?.[0] ? 'Account' : null);
 
@@ -339,7 +342,7 @@ function AppShellContent({
       ) : null}
 
       {/* Sticky Workspace Topbar */}
-      <header className="sb-safe-top sticky top-[var(--sb-demo-bar-height,0px)] z-[var(--z-sticky)] border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
+      <header className="sb-safe-top sticky top-0 z-[var(--z-sticky)] border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
         <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -482,6 +485,17 @@ function AppShellContent({
               </Link>
             ) : null}
 
+            {demoModeEnabled ? (
+              <Link
+                href="/auth/sign-in"
+                title="Switch interactive demo persona"
+                className="hidden min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:inline-flex motion-reduce:transition-none"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Switch Role</span>
+              </Link>
+            ) : null}
+
             {headerActions ? (
               <div className="flex shrink-0 items-center gap-1.5">
                 {headerActions}
@@ -497,7 +511,7 @@ function AppShellContent({
           aria-label="Workspace sidebar"
           data-tour="workspace-nav"
           className={cn(
-            'hidden shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] duration-150 lg:sticky lg:top-[calc(var(--sb-demo-bar-height,0px)+3.5rem)] lg:flex lg:h-[calc(100dvh-var(--sb-demo-bar-height,0px)-3.5rem)] motion-reduce:transition-none',
+            'hidden shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] duration-150 lg:sticky lg:top-14 lg:flex lg:h-[calc(100dvh-3.5rem)] motion-reduce:transition-none',
             desktopCollapsed ? 'w-[68px]' : 'w-64',
           )}
         >
@@ -744,7 +758,7 @@ function AppShellContent({
           ))}
 
           <div className="border-t border-[var(--color-divider)] pt-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Link
                 href="/theme"
                 onClick={() => setMobileNavOpen(false)}
@@ -753,6 +767,16 @@ function AppShellContent({
                 <WorkspaceIcon id="palette" size={16} />
                 <span>Appearance</span>
               </Link>
+              {demoModeEnabled ? (
+                <Link
+                  href="/auth/sign-in"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
+                >
+                  <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Switch Role</span>
+                </Link>
+              ) : null}
               <Link
                 href="/"
                 onClick={() => setMobileNavOpen(false)}
@@ -777,6 +801,7 @@ function AppShellContent({
         onOpenCompanion={companion ? (mode) => companion.openCompanion(mode) : undefined}
         activeTourLabel={onboarding?.routeTour?.title ?? 'Today Hub Tour'}
         isDark={isDark}
+        demoModeEnabled={demoModeEnabled}
         triggerRef={paletteTriggerRef}
       />
 

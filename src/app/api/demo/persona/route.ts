@@ -36,6 +36,50 @@ function noStoreJson(body: unknown, status = 200): NextResponse {
   });
 }
 
+function isHttpsRequest(request: Request): boolean {
+  const forwardedProto = request.headers
+    .get('x-forwarded-proto')
+    ?.split(',')[0]
+    ?.trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') {
+    return true;
+  }
+  if (forwardedProto === 'http') {
+    return false;
+  }
+
+  try {
+    return new URL(request.url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function buildDemoPersonaCookieOptions(
+  request: Request,
+  maxAgeSeconds: number,
+) {
+  if (isHttpsRequest(request)) {
+    return {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none' as const,
+      partitioned: true,
+      path: '/',
+      maxAge: maxAgeSeconds,
+    };
+  }
+
+  return {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: maxAgeSeconds,
+  };
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isDemoModeEnabled()) {
     return noStoreJson({ error: 'Not found' }, 404);
@@ -88,13 +132,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     redirectTo: persona.defaultRoute,
   });
 
-  response.cookies.set(DEMO_PERSONA_COOKIE_NAME, persona.id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24,
-  });
+  response.cookies.set(
+    DEMO_PERSONA_COOKIE_NAME,
+    persona.id,
+    buildDemoPersonaCookieOptions(request, 60 * 60 * 24),
+  );
 
   return response;
 }
@@ -113,13 +155,11 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   }
 
   const response = noStoreJson({ ok: true });
-  response.cookies.set(DEMO_PERSONA_COOKIE_NAME, '', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0,
-  });
+  response.cookies.set(
+    DEMO_PERSONA_COOKIE_NAME,
+    '',
+    buildDemoPersonaCookieOptions(request, 0),
+  );
 
   return response;
 }

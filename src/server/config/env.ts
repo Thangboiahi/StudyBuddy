@@ -1,6 +1,10 @@
 import 'server-only';
 import { z } from 'zod';
-import { isPlaceholderValue, publicEnvSchema } from '@/lib/env/public';
+import {
+  isPlaceholderValue,
+  normalizeRuntimeAppEnv,
+  publicEnvSchema,
+} from '@/lib/env/public';
 
 export { isPlaceholderValue };
 
@@ -114,7 +118,13 @@ export function parseServerEnv(
 }
 
 export function getServerEnv(): ServerEnv {
-  return parseServerEnv(process.env);
+  return parseServerEnv({
+    ...process.env,
+    NEXT_PUBLIC_APP_ENV: normalizeRuntimeAppEnv(
+      process.env.NEXT_PUBLIC_APP_ENV,
+      process.env.NODE_ENV,
+    ),
+  });
 }
 
 export function getFirebaseAdminConfig(

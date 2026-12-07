@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint, Typecheck, Test & Build
+    name: Lint, Typecheck, Unit Tests, Hygiene & Production Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -30,7 +30,12 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Run ESLint
         run: npm run lint
@@ -41,8 +46,63 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Run static design & boundary hygiene checks
+        run: |
+          set -euo pipefail
+          if grep -rnE '#[0-9a-fA-F]{3,8}\b' src/app src/components --exclude='globals.css'; then
+            echo "ERROR: Raw hex colour literal found outside src/app/globals.css"
+            exit 1
+          fi
+          if grep -rnE '@/server/' src/components 'src/app/(public)'; then
+            echo "ERROR: Server-only import found in client components or public routes"
+            exit 1
+          fi
+          if grep -rnE -- '--color-status-' src/app src/components; then
+            echo "ERROR: Legacy --color-status-* token found in src/app or src/components"
+            exit 1
+          fi
+
       - name: Run production Next.js build
         env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: '1'
           APP_URL: http://localhost:3000
           NEXT_PUBLIC_APP_ENV: test
         run: npm run build
+
+  e2e:
+    name: Playwright Multi-Role E2E Suite
+    runs-on: ubuntu-latest
+    needs: verify
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        run: npm run test:e2e
+
+      - name: Upload Playwright failure report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

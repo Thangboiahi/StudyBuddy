@@ -92,9 +92,25 @@ export function parsePublicEnv(
   return publicEnvSchema.parse(normalized);
 }
 
+const VALID_APP_ENVS = new Set(['development', 'staging', 'production', 'test']);
+
+export function normalizeRuntimeAppEnv(
+  rawValue: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): 'development' | 'staging' | 'production' | 'test' {
+  const trimmed = rawValue?.trim();
+  if (trimmed && VALID_APP_ENVS.has(trimmed)) {
+    return trimmed as 'development' | 'staging' | 'production' | 'test';
+  }
+  return nodeEnv === 'production' ? 'production' : 'development';
+}
+
 export function getPublicEnv(): PublicEnv {
   return parsePublicEnv({
-    NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+    NEXT_PUBLIC_APP_ENV: normalizeRuntimeAppEnv(
+      process.env.NEXT_PUBLIC_APP_ENV,
+      process.env.NODE_ENV,
+    ),
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:

@@ -1,0 +1,38 @@
+# Dependencies & build output
+node_modules
+.next
+out
+build
+dist
+coverage
+.vitest
+
+# Version control & local secrets
+.git
+.gitignore
+.env
+.env*
+.firebaserc
+*.pem
+*.key
+service-account*.json
+*.service-account*.json
+
+# Tests, reports, and documentation
+tests
+playwright-report
+test-results
+blob-report
+docs
+
+# Logs, editor backups, and OS junk
+*.log
+*~
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Local sandbox artifacts
+bun.lock
+metadata.json

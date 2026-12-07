@@ -7,6 +7,8 @@ import { PublicFooter, PublicHeader } from '@/components/public';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
 import PublicLandingPage from '@/app/(public)/page';
+import SignInPage from '@/app/(public)/auth/sign-in/page';
+import { PUBLIC_DEMO_PERSONA_LIST } from '@/lib/demo/personas';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -171,11 +173,48 @@ describe('Phase 21 — Commercial Public Shell & Flagship Homepage (P21-01)', ()
     expect(html).not.toContain('Launch Demo as Maya Sen');
   });
 
-  it('enforces zero @/server/ imports and zero #hex color literals across public & demo files', () => {
+  it('renders 8-persona DemoSignInSwitcher inside /auth/sign-in when Demo Mode is enabled and pure SignInForm when disabled (P25-01B)', async () => {
+    setPublicDemoFlag('true');
+    const demoElement = await SignInPage({
+      searchParams: Promise.resolve({ returnTo: '/app/planner' }),
+    });
+    const demoHtml = renderWithProviders(demoElement);
+
+    expect(demoHtml).toContain('Demo Personas (8)');
+    expect(demoHtml).toContain('Email / Google Sign In');
+    expect(demoHtml).toContain('Reset Demo Dataset');
+    for (const persona of PUBLIC_DEMO_PERSONA_LIST) {
+      expect(demoHtml).toContain(persona.displayName);
+      expect(demoHtml).toContain(`Sign in as ${persona.displayName}`);
+    }
+
+    setPublicDemoFlag('false');
+    const prodElement = await SignInPage({
+      searchParams: Promise.resolve({ returnTo: '/app' }),
+    });
+    const prodHtml = renderWithProviders(prodElement);
+
+    expect(prodHtml).toContain('Sign in to Study Buddy');
+    expect(prodHtml).not.toContain('Demo Personas (8)');
+    expect(prodHtml).not.toContain('Reset Demo Dataset');
+    expect(prodHtml).not.toContain('Maya Sen');
+    expect(prodHtml).not.toContain('Demo Mode is active');
+  });
+
+  it('does not mount global DemoModeBar in RootLayout (P25-01B)', () => {
+    const layoutContent = fs.readFileSync(
+      path.join(ROOT_DIR, 'src/app/layout.tsx'),
+      'utf8',
+    );
+    expect(layoutContent).not.toContain('DemoModeBar');
+  });
+
+  it('enforces zero @/server/ imports and zero #hex color literals across public, auth, & demo files', () => {
     const targetFiles = [
       ...collectFilesRecursively('src/app/(public)', ['.ts', '.tsx']),
       ...collectFilesRecursively('src/components/public', ['.ts', '.tsx']),
       ...collectFilesRecursively('src/components/demo', ['.ts', '.tsx']),
+      ...collectFilesRecursively('src/components/auth', ['.ts', '.tsx']),
     ];
     expect(targetFiles.length).toBeGreaterThan(0);
 
