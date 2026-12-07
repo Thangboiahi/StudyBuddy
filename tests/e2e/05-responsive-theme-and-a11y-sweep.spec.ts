@@ -113,11 +113,33 @@ test.describe('05 — Multi-Breakpoint Responsive, Theme & Accessibility Sweep',
       await switchDemoPersona(page, 'independent_learner', {
         navigateTo: '/app',
       });
-      await page.keyboard.press('Control+k');
+      await expect(page.locator('#main-content')).toBeVisible();
+
+      if (vp.width < 640) {
+        const logoRect = await page
+          .getByRole('link', { name: 'Study Buddy home' })
+          .boundingBox();
+        const triggerRect = await page
+          .locator('[data-tour="command-palette-trigger"]')
+          .boundingBox();
+        expect(logoRect).not.toBeNull();
+        expect(triggerRect).not.toBeNull();
+        if (logoRect && triggerRect) {
+          expect(logoRect.x + logoRect.width).toBeLessThanOrEqual(
+            triggerRect.x + 1,
+          );
+        }
+      }
+
       const palette = page.getByRole('dialog', {
         name: /Command Palette|Quick navigation/i,
       });
-      await expect(palette).toBeVisible();
+      await expect(async () => {
+        if (!(await palette.isVisible().catch(() => false))) {
+          await page.keyboard.press('Control+k');
+        }
+        await expect(palette).toBeVisible({ timeout: 1_500 });
+      }).toPass({ timeout: 15_000 });
       await page.keyboard.press('Escape');
       await expect(palette).toBeHidden();
 

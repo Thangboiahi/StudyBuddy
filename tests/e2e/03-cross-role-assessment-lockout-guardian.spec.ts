@@ -141,15 +141,17 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
       page.getByText('Attempt Finalized & Submitted'),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Re-open Companion & refresh lockout status -> unlocks immediately
+    // Re-open Companion -> CompanionProvider fetches fresh context on open and clears lockout
+    const unlockContextResponse = page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/workspace/companion/context') &&
+        res.request().method() === 'GET' &&
+        res.ok(),
+      { timeout: 15_000 },
+    );
     await page.locator('[data-tour="ai-companion-trigger"]').click();
     await expect(companionDrawer).toBeVisible();
-    const refreshLockoutBtn = companionDrawer.getByRole('button', {
-      name: 'Refresh Lockout Status',
-    });
-    if (await refreshLockoutBtn.isVisible().catch(() => false)) {
-      await refreshLockoutBtn.click();
-    }
+    await unlockContextResponse;
     await expect(
       companionDrawer.getByRole('tablist', {
         name: 'Study Buddy AI Companion modes',

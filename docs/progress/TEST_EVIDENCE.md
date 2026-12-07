@@ -4,6 +4,17 @@
 **Last Updated:** 7 December 2026  
 **Application Code State:** **Phases 0–25 COMPLETE (`2026-12-07`, [`PHASE_25_ACCEPTANCE_AUDIT.md`](PHASE_25_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `43` Vitest test files / `448/448` tests, `npm run env:doctor`, `5` Playwright E2E specs / `8/8` multi-role simulation tests verified in `P25-01` & automated in `.github/workflows/ci.yml`, production standalone Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic API/workspace routes, `HEX=0`, `SERVER=0`, `STATUS=0`, `105` Markdown files with `0` broken links, and `0` secret hits all PASS; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
 
+## `P25-02B` Post-`P25-01B` Playwright E2E Regression & Mobile Topbar Fixes Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & Strict TypeScript | `npm run lint` (`eslint .`) & `npm run typecheck` (`tsc --noEmit`) | PASS | `0` errors, `0` warnings across `SignOutButton.tsx`, `03-cross-role-assessment-lockout-guardian.spec.ts`, and `05-responsive-theme-and-a11y-sweep.spec.ts` |
+| Full Vitest suite | `npm test` (`vitest run`) | PASS | `43` test files, `448/448` tests passed (`21.01s`) |
+| Standalone production build | `npm run build` (`node scripts/build.mjs`) | PASS | Compiled in `10.7s` (`52/52` static pages + dynamic app/API routes) |
+| Playwright Multi-Role E2E Suite | `npm run test:e2e` (`playwright test` on Chromium, `BypassSandbox: true`) | PASS | `8 passed (2.9m)`: `01` (`20.8s`), `02` (`25.1s`), `03` (`32.0s`), `04` (`36.9s`), `05` Desktop `1440x900` (`16.4s`), Tablet `768x1024` (`12.1s`), Phone Portrait `390x844` (`11.3s`), Phone Landscape `844x390` (`11.4s`) |
+| Mobile Header Visual QA (`390x844`) | Browser subagent (`858c43e0-42a7-423f-95cd-bbb627b86c73`) on `/app` (Light & Dark) | PASS | Verified `23.20px` gap between `Study Buddy home` logo (`x=64, w=32`) and Search trigger (`x=119.20, w=44`), compact `44x44` `Sign out` button (`x=319.20`), `Control+K` / `Escape`, `0px` horizontal overflow, and `0` console errors |
+| Static design, link & secret hygiene | Node CSS/import scan + Markdown link verifier + staged diff secret scan | PASS | `HEX=0 SERVER=0 STATUS=0`, `0` broken relative links, `SECRET_HITS=0` |
+
 ## `P25-02` Production Deployment Packaging, CI Hardening, Launch Runbook & Final Sign-Off Log (2026-12-07)
 
 | Check | Exact Command / Method | Result | Notes |

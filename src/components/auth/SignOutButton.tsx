@@ -14,16 +14,20 @@ export interface SignOutButtonProps {
   readonly revokeAllDevices?: boolean;
   readonly label?: string;
   readonly variant?: 'secondary' | 'ghost' | 'danger';
+  readonly compactOnMobile?: boolean;
 }
 
 export function SignOutButton({
   revokeAllDevices = false,
   label = 'Sign out',
   variant = 'secondary',
+  compactOnMobile,
 }: SignOutButtonProps) {
   const router = useRouter();
   const { pushToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const isCompactOnMobile =
+    compactOnMobile ?? (label === 'Sign out' && !revokeAllDevices);
 
   async function handleSignOut() {
     if (isLoading) {
@@ -109,10 +113,15 @@ export function SignOutButton({
       size="sm"
       isLoading={isLoading}
       loadingLabel="Signing out..."
+      aria-label={label}
+      title={label}
+      className={isCompactOnMobile ? 'min-w-11 px-2.5 sm:px-3' : undefined}
       onClick={handleSignOut}
     >
       <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{label}</span>
+      <span className={isCompactOnMobile ? 'sr-only sm:not-sr-only' : undefined}>
+        {label}
+      </span>
     </Button>
   );
 }
