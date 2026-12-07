@@ -24,6 +24,10 @@ export interface CommandPaletteProps {
   readonly onClose: () => void;
   readonly navItems: readonly AppShellNavItem[];
   readonly onToggleTheme?: () => void;
+  readonly onOpenWizard?: () => void;
+  readonly onStartTour?: () => void;
+  readonly onOpenPageGuide?: () => void;
+  readonly activeTourLabel?: string;
   readonly isDark?: boolean;
   readonly triggerRef?: RefObject<HTMLButtonElement | null>;
 }
@@ -32,6 +36,10 @@ function CommandPaletteDialog({
   onClose,
   navItems,
   onToggleTheme,
+  onOpenWizard,
+  onStartTour,
+  onOpenPageGuide,
+  activeTourLabel,
   isDark,
   triggerRef,
 }: Omit<CommandPaletteProps, 'open'>) {
@@ -41,6 +49,12 @@ function CommandPaletteDialog({
   const itemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>(
     [],
   );
+  const onCloseRef = useRef(onClose);
+  const skipFocusRestoreRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -50,8 +64,20 @@ function CommandPaletteDialog({
       buildCommandEntries(navItems, {
         canToggleTheme: Boolean(onToggleTheme),
         isDark,
+        canOpenWizard: Boolean(onOpenWizard),
+        canStartTour: Boolean(onStartTour),
+        canOpenPageGuide: Boolean(onOpenPageGuide),
+        activeTourLabel,
       }),
-    [navItems, onToggleTheme, isDark],
+    [
+      navItems,
+      onToggleTheme,
+      isDark,
+      onOpenWizard,
+      onStartTour,
+      onOpenPageGuide,
+      activeTourLabel,
+    ],
   );
 
   const filteredEntries = useMemo(
@@ -81,7 +107,7 @@ function CommandPaletteDialog({
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -91,13 +117,69 @@ function CommandPaletteDialog({
     return () => {
       document.removeEventListener('keydown', handleGlobalKeyDown);
       document.body.style.overflow = previousOverflow;
-      if (triggerEl && triggerEl.isConnected) {
-        triggerEl.focus();
-      } else if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
+      if (skipFocusRestoreRef.current) {
+        return;
       }
+      window.requestAnimationFrame(() => {
+        const hasOtherModalOpen = Boolean(
+          document.querySelector('[role="dialog"][aria-modal="true"]'),
+        );
+        if (hasOtherModalOpen) {
+          return;
+        }
+        if (triggerEl && triggerEl.isConnected) {
+          triggerEl.focus();
+        } else if (previousFocus && previousFocus.isConnected) {
+          previousFocus.focus();
+        }
+      });
     };
-  }, [onClose, triggerRef]);
+  }, [triggerRef]);
+
+  function closeForDeferredAction() {
+    skipFocusRestoreRef.current = true;
+    onCloseRef.current();
+  }
+
+  function activateEntry(
+    entry: (typeof filteredEntries)[number] | undefined,
+    index: number,
+  ) {
+    if (!entry) {
+      return;
+    }
+
+    if (entry.kind === 'route') {
+      skipFocusRestoreRef.current = true;
+      const targetEl = itemRefs.current[index];
+      if (targetEl) {
+        targetEl.click();
+      } else {
+        onCloseRef.current();
+      }
+      return;
+    }
+
+    if (entry.actionId === 'toggle-theme') {
+      onCloseRef.current();
+      onToggleTheme?.();
+    } else if (entry.actionId === 'open-wizard') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onOpenWizard?.();
+      }, 0);
+    } else if (entry.actionId === 'start-tour') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onStartTour?.();
+      }, 0);
+    } else if (entry.actionId === 'open-page-guide') {
+      closeForDeferredAction();
+      window.setTimeout(() => {
+        onOpenPageGuide?.();
+      }, 0);
+    }
+  }
 
   function handleQueryChange(nextValue: string) {
     setQuery(nextValue);
@@ -113,8 +195,7 @@ function CommandPaletteDialog({
 
     if (event.key === 'Enter' && clampedIndex >= 0) {
       event.preventDefault();
-      const targetEl = itemRefs.current[clampedIndex];
-      targetEl?.click();
+      activateEntry(filteredEntries[clampedIndex], clampedIndex);
       return;
     }
 
@@ -257,7 +338,12 @@ function CommandPaletteDialog({
                       aria-selected={isActive}
                       href={entry.href}
                       onMouseEnter={() => setActiveIndex(index)}
-                      onClick={onClose}
+                      onClick={() => {
+                        skipFocusRestoreRef.current = true;
+                        window.setTimeout(() => {
+                          onCloseRef.current();
+                        }, 0);
+                      }}
                       className={sharedClassName}
                     >
                       {rowContent}
@@ -276,12 +362,7 @@ function CommandPaletteDialog({
                     role="option"
                     aria-selected={isActive}
                     onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => {
-                      if (entry.actionId === 'toggle-theme') {
-                        onToggleTheme?.();
-                      }
-                      onClose();
-                    }}
+                    onClick={() => activateEntry(entry, index)}
                     className={sharedClassName}
                   >
                     {rowContent}
@@ -319,6 +400,10 @@ export function CommandPalette(props: CommandPaletteProps) {
       onClose={props.onClose}
       navItems={props.navItems}
       onToggleTheme={props.onToggleTheme}
+      onOpenWizard={props.onOpenWizard}
+      onStartTour={props.onStartTour}
+      onOpenPageGuide={props.onOpenPageGuide}
+      activeTourLabel={props.activeTourLabel}
       isDark={props.isDark}
       triggerRef={props.triggerRef}
     />

@@ -12,6 +12,12 @@ import {
   type ReactNode,
 } from 'react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
+import { ContextualGuideDrawer } from '@/components/help/ContextualGuideDrawer';
+import {
+  OnboardingGuideMenu,
+  OnboardingProvider,
+  useOptionalOnboarding,
+} from '@/components/onboarding';
 import { useOptionalTheme } from '@/components/theme/ThemeProvider';
 import { Drawer } from '@/components/ui/Drawer';
 import { cn } from '@/lib/cn';
@@ -115,7 +121,9 @@ export function WorkspaceSessionNavProvider({
     <WorkspaceSessionNavContext.Provider
       value={{ roles, memberships, workspaceMode, userDisplayName }}
     >
-      {children}
+      <OnboardingProvider userKey={userDisplayName} roles={roles}>
+        {children}
+      </OnboardingProvider>
     </WorkspaceSessionNavContext.Provider>
   );
 }
@@ -154,7 +162,27 @@ export interface AppShellProps {
   readonly className?: string;
 }
 
-export function AppShell({
+export function AppShell(props: AppShellProps) {
+  const existingOnboarding = useOptionalOnboarding();
+  const contextSession = useContext(WorkspaceSessionNavContext);
+  const resolvedRoles = props.roles ?? props.sessionNav?.roles ?? contextSession?.roles;
+  const resolvedDisplayName =
+    props.userDisplayName ??
+    props.sessionNav?.userDisplayName ??
+    contextSession?.userDisplayName;
+
+  if (!existingOnboarding) {
+    return (
+      <OnboardingProvider userKey={resolvedDisplayName} roles={resolvedRoles}>
+        <AppShellContent {...props} />
+      </OnboardingProvider>
+    );
+  }
+
+  return <AppShellContent {...props} />;
+}
+
+function AppShellContent({
   navItems,
   sessionNav,
   workspaceMode,
@@ -172,8 +200,10 @@ export function AppShell({
   children,
   className,
 }: AppShellProps) {
+  const onboarding = useOptionalOnboarding();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [guideDrawerOpen, setGuideDrawerOpen] = useState(false);
   const [toggledGroups, setToggledGroups] = useState<
     Partial<Record<WorkspaceNavGroupId, boolean>>
   >({});
@@ -359,6 +389,7 @@ export function AppShell({
             <button
               ref={paletteTriggerRef}
               type="button"
+              data-tour="command-palette-trigger"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open quick navigation and commands"
               aria-keyshortcuts="Control+K Meta+K"
@@ -372,6 +403,10 @@ export function AppShell({
                 ⌘K
               </kbd>
             </button>
+
+            <OnboardingGuideMenu
+              onOpenPageGuide={() => setGuideDrawerOpen(true)}
+            />
 
             {themeCtx ? (
               <button
@@ -417,6 +452,7 @@ export function AppShell({
         {/* Desktop Collapsible / Compact-Rail Sidebar */}
         <aside
           aria-label="Workspace sidebar"
+          data-tour="workspace-nav"
           className={cn(
             'hidden shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] duration-150 lg:sticky lg:top-[calc(var(--sb-demo-bar-height,0px)+3.5rem)] lg:flex lg:h-[calc(100dvh-var(--sb-demo-bar-height,0px)-3.5rem)] motion-reduce:transition-none',
             desktopCollapsed ? 'w-[68px]' : 'w-64',
@@ -580,6 +616,7 @@ export function AppShell({
       {!hideMobileBottomBar ? (
         <nav
           aria-label="Mobile quick navigation"
+          data-tour="workspace-nav"
           className="sb-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur lg:hidden"
         >
           <div className="grid grid-cols-5 gap-0.5 px-1 py-1">
@@ -691,8 +728,20 @@ export function AppShell({
         onClose={() => setPaletteOpen(false)}
         navItems={resolvedNavItems}
         onToggleTheme={themeCtx ? handleToggleTheme : undefined}
+        onOpenWizard={onboarding?.openWizard}
+        onStartTour={onboarding ? () => onboarding.startTour() : undefined}
+        onOpenPageGuide={() => setGuideDrawerOpen(true)}
+        activeTourLabel={onboarding?.routeTour?.title ?? 'Today Hub Tour'}
         isDark={isDark}
         triggerRef={paletteTriggerRef}
+      />
+
+      {/* Contextual ? Page Guide Drawer */}
+      <ContextualGuideDrawer
+        open={guideDrawerOpen}
+        onClose={() => setGuideDrawerOpen(false)}
+        pathname={resolvedActivePath}
+        onStartTour={onboarding ? (tourId) => onboarding.startTour(tourId) : undefined}
       />
     </div>
   );

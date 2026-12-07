@@ -1098,6 +1098,7 @@ describe('P3-02 Personal goals CRUD, bookmarks & practice history isolation', ()
       '/app/history',
       '/app/notes',
       '/app/account',
+      '/app/help',
       '/creator',
       '/theme',
     ]);

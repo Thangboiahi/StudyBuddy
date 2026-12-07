@@ -54,7 +54,11 @@ export interface CommandPaletteEntry {
   readonly iconId: WorkspaceIconId;
   readonly badge?: string;
   readonly keywords: readonly string[];
-  readonly actionId?: 'toggle-theme';
+  readonly actionId?:
+    | 'toggle-theme'
+    | 'open-wizard'
+    | 'start-tour'
+    | 'open-page-guide';
 }
 
 export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroupMeta[] = [
@@ -487,6 +491,27 @@ export function buildLearnerWorkspaceNav(
       description: 'Account identity, theme sync, and role summary',
       active: activePath === '/app/account',
     },
+    {
+      href: '/app/help',
+      label: 'Help & Tutorials',
+      shortLabel: 'HL',
+      group: 'platform',
+      iconId: 'help',
+      keywords: [
+        'help',
+        'tutorials',
+        'guides',
+        'docs',
+        'templates',
+        'shortcuts',
+        'faq',
+        'onboarding',
+        'markdown',
+        'json',
+      ],
+      description: 'Searchable guides, printable Markdown docs, and sample templates',
+      active: activePath === '/app/help',
+    },
     ...baseItems,
   ];
 }
@@ -525,6 +550,7 @@ export function inferGroupForPath(path: string | undefined): WorkspaceNavGroupId
     path.startsWith('/app/integrations') ||
     path.startsWith('/app/platform-ops') ||
     path.startsWith('/app/account') ||
+    path.startsWith('/app/help') ||
     path.startsWith('/admin') ||
     path.startsWith('/theme')
   ) {
@@ -650,6 +676,10 @@ export function buildCommandEntries(
   options: {
     readonly canToggleTheme: boolean;
     readonly isDark?: boolean;
+    readonly canOpenWizard?: boolean;
+    readonly canStartTour?: boolean;
+    readonly canOpenPageGuide?: boolean;
+    readonly activeTourLabel?: string;
   },
 ): CommandPaletteEntry[] {
   const seenHrefs = new Set<string>();
@@ -685,6 +715,60 @@ export function buildCommandEntries(
       description: 'Toggle workspace light or dark appearance',
       iconId: options.isDark ? 'sun' : 'moon',
       keywords: ['theme', 'dark', 'light', 'mode', 'appearance', 'toggle'],
+    });
+  }
+
+  if (options.canOpenWizard) {
+    entries.push({
+      id: 'action:open-wizard',
+      kind: 'action',
+      actionId: 'open-wizard',
+      label: 'Run 60-Second Setup Wizard',
+      groupLabel: 'Guided Onboarding',
+      description: 'Pick your primary goal, starter tracks, and role walkthrough',
+      iconId: 'sparkles',
+      keywords: ['onboarding', 'wizard', 'setup', 'start', 'tutorial', 'welcome'],
+    });
+  }
+
+  if (options.canStartTour) {
+    entries.push({
+      id: 'action:start-tour',
+      kind: 'action',
+      actionId: 'start-tour',
+      label: 'Start Guided Page Tour',
+      groupLabel: 'Guided Onboarding',
+      description: options.activeTourLabel
+        ? `Launch interactive spotlight walkthrough (${options.activeTourLabel})`
+        : 'Launch interactive spotlight walkthrough on this workspace',
+      iconId: 'help',
+      keywords: ['tour', 'walkthrough', 'guide', 'help', 'spotlight'],
+    });
+  }
+
+  if (options.canOpenPageGuide) {
+    entries.push({
+      id: 'action:open-page-guide',
+      kind: 'action',
+      actionId: 'open-page-guide',
+      label: 'Open Contextual Page Guide',
+      groupLabel: 'Guided Onboarding',
+      description: 'View how this screen works, key privacy rules, and shortcuts',
+      iconId: 'book',
+      keywords: ['guide', 'help', 'how', 'page', 'context', 'rules', 'shortcuts'],
+    });
+  }
+
+  if (!seenHrefs.has('/app/help')) {
+    entries.push({
+      id: 'route:/app/help',
+      kind: 'route',
+      label: 'Help & Tutorials',
+      groupLabel: 'Quick Actions',
+      description: 'Searchable guides, printable Markdown docs, and sample templates',
+      href: '/app/help',
+      iconId: 'help',
+      keywords: ['help', 'tutorials', 'guides', 'templates', 'shortcuts'],
     });
   }
 
@@ -740,7 +824,7 @@ export function filterCommandEntries(
   }
 
   const tokens = query.split(/\s+/).filter(Boolean);
-  return entries.filter((entry) => {
+  const matched = entries.filter((entry) => {
     const haystack = [
       entry.label,
       entry.groupLabel,
@@ -752,5 +836,12 @@ export function filterCommandEntries(
       .toLowerCase();
 
     return tokens.every((token) => haystack.includes(token));
+  });
+
+  // Prioritize entries whose label contains the full search phrase cleanly
+  return matched.sort((a, b) => {
+    const aExact = a.label.toLowerCase().includes(query) ? 0 : 1;
+    const bExact = b.label.toLowerCase().includes(query) ? 0 : 1;
+    return aExact - bExact;
   });
 }

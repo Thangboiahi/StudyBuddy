@@ -2273,7 +2273,7 @@ export function LearningPlannerView({
           </span>
         }
         actions={
-          <>
+          <div data-tour="planner-actions" className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -2312,7 +2312,7 @@ export function LearningPlannerView({
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Task</span>
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -2349,6 +2349,7 @@ export function LearningPlannerView({
       {/* Coverage vs. Mastery & Reminders Strip */}
       <section
         aria-label="Schedule coverage and mastery metrics"
+        data-tour="planner-coverage-strip"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:col-span-2 lg:col-span-6 lg:p-5">
@@ -2466,12 +2467,14 @@ export function LearningPlannerView({
       ) : null}
 
       {/* Focused Tabbed Workspace */}
-      <Tabs
-        ariaLabel="Study planner workspace sections"
-        items={workspaceTabs}
-        value={activeWorkspaceTab}
-        onValueChange={setActiveWorkspaceTab}
-      />
+      <div data-tour="planner-tabs">
+        <Tabs
+          ariaLabel="Study planner workspace sections"
+          items={workspaceTabs}
+          value={activeWorkspaceTab}
+          onValueChange={setActiveWorkspaceTab}
+        />
+      </div>
 
       {/* Drawer 1: + Add Task */}
       <ActionDrawerForm
