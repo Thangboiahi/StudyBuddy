@@ -29,6 +29,7 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -139,11 +140,13 @@ export function MarketplaceDiscoveryView({
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
+  const activeAdvancedFilterCount =
+    (contentTypeFilter.length > 0 ? 1 : 0) +
+    (accessModelFilter.length > 0 ? 1 : 0) +
+    (subjectTagFilter.trim().length > 0 ? 1 : 0);
+
   const hasActiveFilters =
-    queryText.trim().length > 0 ||
-    contentTypeFilter.length > 0 ||
-    accessModelFilter.length > 0 ||
-    subjectTagFilter.trim().length > 0;
+    queryText.trim().length > 0 || activeAdvancedFilterCount > 0;
 
   async function fetchDiscoveryCatalog(overrideFilters?: {
     query?: string;
@@ -556,77 +559,55 @@ export function MarketplaceDiscoveryView({
       />
 
       {/* Compact Discovery Filter Strip */}
-      <section
-        aria-labelledby="discover-filters-heading"
-        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2
-              id="discover-filters-heading"
-              className="text-sm font-semibold text-[var(--color-text)]"
-            >
-              Filter Public Community Catalog
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Only published public listings appear here. Unlisted, private, and
-              invite-only resources remain isolated.
-            </p>
-          </div>
-          {hasActiveFilters ? (
+      <form onSubmit={(event) => void handleFilterSubmit(event)}>
+        <CompactFilterBar
+          searchValue={queryText}
+          onSearchChange={setQueryText}
+          searchPlaceholder="Title, topic, or creator..."
+          searchAriaLabel="Search catalog"
+          activeAdvancedFilterCount={activeAdvancedFilterCount}
+          onReset={hasActiveFilters ? () => void handleResetFilters() : undefined}
+          filterLabel="Filters"
+          filterTitle="Filter community catalog"
+          advancedFilterContent={
+            <div className="space-y-3">
+              <Select
+                label="Content type"
+                name="discoverContentType"
+                options={CONTENT_TYPE_OPTIONS}
+                value={contentTypeFilter}
+                onChange={(event) => setContentTypeFilter(event.target.value)}
+              />
+              <Select
+                label="Access model"
+                name="discoverAccessModel"
+                options={ACCESS_MODEL_OPTIONS}
+                value={accessModelFilter}
+                onChange={(event) => setAccessModelFilter(event.target.value)}
+              />
+              <Input
+                label="Subject tag"
+                name="discoverSubjectTag"
+                placeholder="e.g. Physics"
+                value={subjectTagFilter}
+                onChange={(event) => setSubjectTagFilter(event.target.value)}
+              />
+            </div>
+          }
+          actions={
             <Button
+              type="submit"
               size="sm"
-              variant="ghost"
-              onClick={() => void handleResetFilters()}
+              variant="primary"
+              isLoading={isLoadingCatalog}
+              loadingLabel="Filtering..."
             >
-              Reset filters
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Apply filters</span>
             </Button>
-          ) : null}
-        </div>
-
-        <form
-          onSubmit={(event) => void handleFilterSubmit(event)}
-          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
-        >
-          <Input
-            label="Search catalog"
-            name="discoverQuery"
-            placeholder="Title, topic, or creator..."
-            value={queryText}
-            onChange={(event) => setQueryText(event.target.value)}
-          />
-          <Select
-            label="Content type"
-            name="discoverContentType"
-            options={CONTENT_TYPE_OPTIONS}
-            value={contentTypeFilter}
-            onChange={(event) => setContentTypeFilter(event.target.value)}
-          />
-          <Select
-            label="Access model"
-            name="discoverAccessModel"
-            options={ACCESS_MODEL_OPTIONS}
-            value={accessModelFilter}
-            onChange={(event) => setAccessModelFilter(event.target.value)}
-          />
-          <Input
-            label="Subject tag"
-            name="discoverSubjectTag"
-            placeholder="e.g. Physics"
-            value={subjectTagFilter}
-            onChange={(event) => setSubjectTagFilter(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isLoadingCatalog}
-            loadingLabel="Filtering..."
-          >
-            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Apply filters</span>
-          </Button>
-        </form>
-      </section>
+          }
+        />
+      </form>
 
       {catalogError ? (
         <div

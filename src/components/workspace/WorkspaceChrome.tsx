@@ -63,17 +63,17 @@ export function InfoChipPopover({
           onClick={toggle}
           className={cn(
             'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sb-focus-ring)]',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
             open
-              ? 'border-[color:var(--sb-brand-primary)] bg-[color:var(--sb-surface)] text-[color:var(--sb-text-primary)]'
-              : 'border-[color:var(--sb-border)] bg-[color:var(--sb-surface-muted)] text-[color:var(--sb-text-secondary)] hover:border-[color:var(--sb-brand-primary)] hover:text-[color:var(--sb-text-primary)]',
+              ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface)] text-[var(--color-text)]'
+              : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:border-[var(--color-brand-primary)] hover:text-[var(--color-text)]',
           )}
           {...ariaProps}
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
-            className="h-3.5 w-3.5 shrink-0 text-[color:var(--sb-brand-primary)]"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-primary-ink)]"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.6"
@@ -86,12 +86,12 @@ export function InfoChipPopover({
       )}
     >
       <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-[color:var(--sb-text-primary)]">{title}</p>
+        <p className="text-xs font-semibold text-[var(--color-text)]">{title}</p>
         {body ? (
-          <p className="text-xs leading-relaxed text-[color:var(--sb-text-secondary)]">{body}</p>
+          <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">{body}</p>
         ) : null}
         {children ? (
-          <div className="text-xs leading-relaxed text-[color:var(--sb-text-secondary)]">
+          <div className="text-xs leading-relaxed text-[var(--color-text-muted)]">
             {children}
           </div>
         ) : null}
@@ -144,10 +144,10 @@ export function CardActionMenu({
           data-action-hrefs={items.map((item) => item.href).filter(Boolean).join(' ')}
           className={cn(
             'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sb-focus-ring)]',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
             open
-              ? 'border-[color:var(--sb-brand-primary)] bg-[color:var(--sb-surface-muted)] text-[color:var(--sb-text-primary)]'
-              : 'border-[color:var(--sb-border)] bg-[color:var(--sb-surface)] text-[color:var(--sb-text-secondary)] hover:bg-[color:var(--sb-surface-muted)] hover:text-[color:var(--sb-text-primary)]',
+              ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
           )}
           {...ariaProps}
         >
@@ -220,7 +220,7 @@ export function CompactFilterBar({
     <div
       role="search"
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[color:var(--sb-border)] bg-[color:var(--sb-surface)] p-2.5',
+        'flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5',
         className,
       )}
     >
@@ -228,7 +228,7 @@ export function CompactFilterBar({
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
-          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[color:var(--sb-text-muted)]"
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.6"
@@ -242,7 +242,7 @@ export function CompactFilterBar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={searchPlaceholder}
           aria-label={searchAriaLabel ?? searchPlaceholder}
-          className="min-h-11 w-full rounded-lg border border-[color:var(--sb-border)] bg-[color:var(--sb-bg)] pr-3 pl-9 text-sm text-[color:var(--sb-text-primary)] placeholder:text-[color:var(--sb-text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sb-focus-ring)]"
+          className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] pr-3 pl-9 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         />
       </div>
 
@@ -259,8 +259,8 @@ export function CompactFilterBar({
                 className={cn(
                   'inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
                   isSelected
-                    ? 'border-[color:var(--sb-brand-primary)] bg-[color:var(--sb-brand-primary)] text-white'
-                    : 'border-[color:var(--sb-border)] bg-[color:var(--sb-surface)] text-[color:var(--sb-text-secondary)] hover:bg-[color:var(--sb-surface-muted)]',
+                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-primary-fg)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)]',
                 )}
               >
                 <span>{cat.label}</span>
@@ -284,10 +284,10 @@ export function CompactFilterBar({
                 onClick={toggle}
                 className={cn(
                   'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors',
-                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sb-focus-ring)]',
+                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
                   open || effectiveFilterCount > 0
-                    ? 'border-[color:var(--sb-brand-primary)] bg-[color:var(--sb-surface-muted)] text-[color:var(--sb-text-primary)]'
-                    : 'border-[color:var(--sb-border)] bg-[color:var(--sb-surface)] text-[color:var(--sb-text-secondary)] hover:bg-[color:var(--sb-surface-muted)] hover:text-[color:var(--sb-text-primary)]',
+                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
                 )}
                 {...ariaProps}
               >
@@ -309,15 +309,15 @@ export function CompactFilterBar({
             )}
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-[color:var(--sb-border)] pb-2">
-                <p className="text-xs font-semibold text-[color:var(--sb-text-primary)]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] pb-2">
+                <p className="text-xs font-semibold text-[var(--color-text)]">
                   {filterTitle}
                 </p>
                 {onReset && hasActiveFilters ? (
                   <button
                     type="button"
                     onClick={onReset}
-                    className="text-xs font-semibold text-[color:var(--sb-brand-primary)] hover:underline"
+                    className="text-xs font-semibold text-[var(--color-brand-primary-ink)] hover:underline"
                   >
                     Reset all
                   </button>
@@ -332,7 +332,7 @@ export function CompactFilterBar({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--sb-border)] bg-[color:var(--sb-surface-muted)] px-3 py-2 text-xs font-semibold text-[color:var(--sb-text-secondary)] transition-colors hover:text-[color:var(--sb-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sb-focus-ring)]"
+            className="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Reset
           </button>
@@ -364,7 +364,7 @@ export function WorkspacePageHeader({
   return (
     <header
       className={cn(
-        'flex flex-col gap-3 border-b border-[color:var(--sb-border)] pb-4 sm:flex-row sm:items-center sm:justify-between',
+        'flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-center sm:justify-between',
         className,
       )}
     >
@@ -372,7 +372,7 @@ export function WorkspacePageHeader({
         {groupLabel || effectiveBadges || infoPopover ? (
           <div className="flex flex-wrap items-center gap-2">
             {groupLabel ? (
-              <p className="text-[11px] font-semibold tracking-wider text-[color:var(--sb-brand-primary)] uppercase">
+              <p className="text-[11px] font-semibold tracking-wider text-[var(--color-brand-primary-ink)] uppercase">
                 {groupLabel}
               </p>
             ) : null}
@@ -388,11 +388,11 @@ export function WorkspacePageHeader({
             ) : null}
           </div>
         ) : null}
-        <h1 className="truncate text-xl font-bold tracking-tight text-[color:var(--sb-text-primary)] sm:text-2xl">
+        <h1 className="truncate text-xl font-bold tracking-tight text-[var(--color-text)] sm:text-2xl">
           {title}
         </h1>
         {subtitle ? (
-          <p className="max-w-3xl text-xs leading-relaxed text-[color:var(--sb-text-secondary)] sm:text-sm">
+          <p className="max-w-3xl text-xs leading-relaxed text-[var(--color-text-muted)] sm:text-sm">
             {subtitle}
           </p>
         ) : null}
@@ -464,7 +464,7 @@ export function ActionDrawerForm({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-11 rounded-lg border border-[color:var(--sb-border)] bg-[color:var(--sb-surface)] px-4 py-2 text-xs font-semibold text-[color:var(--sb-text-secondary)] transition-colors hover:bg-[color:var(--sb-surface-muted)] disabled:opacity-50"
+            className="min-h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -472,7 +472,7 @@ export function ActionDrawerForm({
             type="submit"
             form="sb-action-drawer-form"
             disabled={isSubmitting || submitDisabled}
-            className="min-h-11 rounded-lg bg-[color:var(--sb-brand-primary)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+            className="min-h-11 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-brand-primary-fg)] transition-opacity hover:opacity-95 disabled:opacity-50"
           >
             {isSubmitting ? submittingLabel : submitLabel}
           </button>

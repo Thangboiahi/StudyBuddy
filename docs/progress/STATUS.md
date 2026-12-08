@@ -2,8 +2,8 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 8 December 2026  
-**Overall Status:** **Phases 0–26 COMPLETE (`2026-12-08`, [`PHASE_26_ACCEPTANCE_AUDIT.md`](PHASE_26_ACCEPTANCE_AUDIT.md))** — Engineering, Commercial UX, Plain-Language Simplicity & E2E Readiness COMPLETE; Live Production Infrastructure remains **FAIL-CLOSED `NO_GO`** pending Owner Live GCP/Firebase Provisioning per [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)  
-**Active Phase:** Phase 26 — Plain-Language Clarity, Decluttering & Sleek Progressive Disclosure (**COMPLETE — `P26-01`–`P26-05` COMPLETE**)
+**Overall Status:** **Phases 0–26 COMPLETE (`2026-12-08`, [`PHASE_26_ACCEPTANCE_AUDIT.md`](PHASE_26_ACCEPTANCE_AUDIT.md))** — Engineering, Commercial UX, Plain-Language Simplicity, Standalone Build (`52/52`) & Playwright E2E (`8/8` passing on `main` via `P26-05B`) COMPLETE; Live Production Infrastructure remains **FAIL-CLOSED `NO_GO`** pending Owner Live GCP/Firebase Provisioning per [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)  
+**Active Phase:** Phase 26 — Plain-Language Clarity, Decluttering & Sleek Progressive Disclosure (**COMPLETE — `P26-01`–`P26-05B` COMPLETE & E2E VERIFIED**)
 
 ## 1. Live Repository & Workspace Inspection Findings (Reconciled 2026-12-01)
 

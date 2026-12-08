@@ -189,27 +189,36 @@ function AppShellInner({
   useEffect(() => {
     if (!demoModeEnabled) return;
     let cancelled = false;
-    fetch('/api/demo/persona', { cache: 'no-store' })
+    fetch('/api/demo/status', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
           json: {
-            data?: { activeRole?: string | null; activePersonaId?: string | null };
             activePersonaId?: string | null;
+            personas?: ReadonlyArray<{
+              readonly id: string;
+              readonly displayName: string;
+              readonly roles?: readonly string[];
+            }>;
           } | null,
         ) => {
-          const personaId =
-            json?.data?.activePersonaId ??
-            json?.activePersonaId ??
-            json?.data?.activeRole;
+          const personaId = json?.activePersonaId;
           if (cancelled || !personaId) return;
+          const matchedFromApi = json?.personas?.find(
+            (item) => item.id === personaId,
+          );
           const persona = PUBLIC_DEMO_PERSONA_LIST.find(
             (item) => item.id === personaId,
           );
-          if (!persona) return;
+          if (!persona && !matchedFromApi) return;
+          const roles =
+            matchedFromApi?.roles && matchedFromApi.roles.length > 0
+              ? matchedFromApi.roles
+              : [personaId];
           setDemoPersonaOverride({
-            displayName: persona.displayName,
-            roles: [persona.id],
+            displayName:
+              matchedFromApi?.displayName ?? persona?.displayName ?? personaId,
+            roles,
           });
         },
       )
@@ -362,11 +371,13 @@ function AppShellInner({
           await fetch('/api/auth/session', {
             method: 'DELETE',
             credentials: 'same-origin',
+            headers: { 'x-studybuddy-csrf': '1' },
           });
           if (demoModeEnabled) {
             await fetch('/api/demo/persona', {
               method: 'DELETE',
               credentials: 'same-origin',
+              headers: { 'x-studybuddy-csrf': '1' },
             }).catch(() => null);
           }
         } finally {
@@ -531,7 +542,7 @@ function AppShellInner({
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -540,7 +551,7 @@ function AppShellInner({
               aria-label={
                 mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'
               }
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
             >
               <WorkspaceIcon id="menu" size={18} />
             </button>
@@ -548,9 +559,14 @@ function AppShellInner({
             <Link
               href="/app"
               aria-label="Study Buddy home"
-              className="flex items-center gap-2 rounded-[var(--radius-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <StudyBuddyLogo size={28} showWordmark />
+              <StudyBuddyLogo size={28} className="sm:hidden" />
+              <StudyBuddyLogo
+                size={28}
+                showWordmark
+                className="hidden sm:inline-flex"
+              />
             </Link>
 
             <span className="hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)] xl:inline-block">
@@ -559,7 +575,7 @@ function AppShellInner({
           </div>
 
           {/* Right Global Controls: Search, Study Buddy, Guide, Theme, Single Account Menu */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
@@ -624,7 +640,7 @@ function AppShellInner({
                       : 'Account menu'
                   }
                   className={cn(
-                    'inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1 text-left transition-colors',
+                    'inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-2 py-1 text-left transition-colors sm:gap-2 sm:px-2.5',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
                     open
                       ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface)]'

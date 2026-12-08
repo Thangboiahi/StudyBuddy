@@ -2,7 +2,18 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Last Updated:** 8 December 2026  
-**Application Code State:** **Phases 0–26 COMPLETE (`2026-12-08`, [`PHASE_26_ACCEPTANCE_AUDIT.md`](PHASE_26_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `48` Vitest test files / `464/464` tests, `HEX=0`, `SERVER=0`, `STATUS=0`, `0` broken Markdown links, and `0` secret hits all PASS; standalone `npm run build` + aligned Playwright E2E `npm run test:e2e` execute locally and in `.github/workflows/ci.yml` immediately after push due to 4 GB / 0-swap AI Studio sandbox container limits; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Application Code State:** **Phases 0–26 COMPLETE (`2026-12-08`, [`PHASE_26_ACCEPTANCE_AUDIT.md`](PHASE_26_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `48` Vitest test files / `464/464` tests, `npm run build` `52/52` static pages, `npm run test:e2e` `8/8` Playwright tests passing in `4.6m`, `HEX=0`, `SERVER=0`, `STATUS=0`, `0` broken Markdown links, and `0` secret hits all PASS on `main`; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P26-05B` Post-Phase-26 Playwright E2E Regressions & Full `main` Verification Log (2026-12-08)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `npm run lint` | PASS | `0` errors, `0` warnings across `AppShell.tsx`, `MarketplaceDiscoveryView.tsx`, `WorkspaceChrome.tsx`, and entire workspace |
+| Strict TypeScript check | `npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Full Vitest suite | `npm test` | PASS | `48` test files, `464/464` tests passed (`36.81s`) |
+| Standalone production Next.js build | `npm run build` | PASS | Compiled in `25.5s` (`52/52` static pages + dynamic app/API routes) |
+| Playwright Multi-Role E2E Suite | `npm run test:e2e` (Chromium, `BypassSandbox: true`) | PASS | `8 passed (4.6m)`: `01` (`36.9s`), `02` (`37.8s`), `03` (`49.7s`), `04` (`1.0m`), `05` Desktop `1440x900` (`31.2s`), Tablet `768x1024` (`17.7s`), Phone Portrait `390x844` (`17.3s`), Phone Landscape `844x390` (`14.8s`). Root causes resolved: `AppShell.tsx` `GET /api/demo/status` (fixing `405` on `GET /api/demo/persona`), Account Menu sign-out CSRF headers, responsive `StudyBuddyLogo` on `< sm` (`390x844` overlap), `MarketplaceDiscoveryView.tsx` `CompactFilterBar` (`Filters` popover), and `WorkspaceChrome.tsx` canonical `--color-*` semantic tokens |
+| Static design, link & secret hygiene | Node scan across `src/app`, `src/components`, root `*.md` & `docs/**/*.md`, and changed files | PASS | `HEX=0`, `SERVER=0`, `STATUS=0`, `MD_FILES=108` (`BROKEN=0`), `SECRETS=0` |
 
 ## `P26-05` Repo-Wide Jargon-Leak Guard, Playwright E2E Simplicity Alignment & Phase 26 Exit Sign-Off Log (2026-12-08)
 
