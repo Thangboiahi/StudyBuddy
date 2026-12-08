@@ -10,7 +10,6 @@ import {
   Layers,
   Lock,
   Plus,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -44,7 +43,7 @@ import {
   CLIENT_TEST_VISIBILITY_LABELS,
   type ClientCandidateSafeTestPreview,
   type ClientLateEntryPolicy,
-  type ClientPublishedTestSnapshot,
+  type ClientPublishedTestVersion,
   type ClientQuestionBankRecord,
   type ClientQuestionRecord,
   type ClientRankingVisibility,
@@ -65,7 +64,7 @@ export interface TestBuilderViewProps {
   readonly activeTenantId: string | null;
   readonly initialTests: ClientTestDefinitionRecord[];
   readonly initialSnapshotsByTestId: Readonly<
-    Record<string, ClientPublishedTestSnapshot[]>
+    Record<string, ClientPublishedTestVersion[]>
   >;
   readonly initialBanks: ClientQuestionBankRecord[];
   readonly initialQuestionsByBankId: Readonly<
@@ -104,7 +103,7 @@ export function TestBuilderView({
   const [tests, setTests] =
     useState<ClientTestDefinitionRecord[]>(initialTests);
   const [snapshotsByTestId, setSnapshotsByTestId] = useState<
-    Record<string, ClientPublishedTestSnapshot[]>
+    Record<string, ClientPublishedTestVersion[]>
   >(() => ({ ...initialSnapshotsByTestId }));
   const [selectedTestId, setSelectedTestId] = useState<string>(
     initialTests[0]?.id ?? '',
@@ -333,7 +332,7 @@ export function TestBuilderView({
       }
       const data = (await response.json()) as {
         tests?: ClientTestDefinitionRecord[];
-        snapshotsByTestId?: Record<string, ClientPublishedTestSnapshot[]>;
+        snapshotsByTestId?: Record<string, ClientPublishedTestVersion[]>;
         error?: { message?: string };
       };
       if (!response.ok || !data.tests) {
@@ -706,7 +705,7 @@ export function TestBuilderView({
       });
 
       const data = (await response.json()) as {
-        snapshot?: ClientPublishedTestSnapshot;
+        snapshot?: ClientPublishedTestVersion;
         test?: ClientTestDefinitionRecord;
         error?: { message?: string };
       };
@@ -1317,10 +1316,7 @@ export function TestBuilderView({
           content: (
             <div className="space-y-4">
               <p className="text-xs text-[var(--color-text-muted)]">
-                Each published version freezes an append-only{' '}
-                <code className="font-mono text-[var(--color-text)]">
-                  PublishedTestSnapshot
-                </code>{' '}
+                Each published version freezes an append-only locked test version
                 containing deep-frozen question stems, options, answer keys,
                 rubrics, and timing configuration.
               </p>
@@ -1569,12 +1565,18 @@ export function TestBuilderView({
       <WorkspacePageHeader
         groupLabel="Assessments & Mastery"
         title="Test Builder & Immutable Snapshots"
-        subtitle="Assemble personal, institutional, or public assessments from Question Banks. Publishing freezes an immutable point-in-time snapshot of stems, timers, and rubrics while hiding answer keys pre-release."
+        subtitle="Assemble personal, institutional, or public assessments from Question Banks. Publishing locks questions, timers, and grading rules for each test version while keeping answer keys sealed until release."
+        infoPopover={{
+          label: 'Published versions stay locked',
+          title: 'How published test versions work',
+          children:
+            'Publishing a test creates a locked version of all questions, timers, and rubrics so ongoing exams are never affected by later draft edits. Answer keys remain sealed from candidates until results are released.',
+        }}
         badges={
           <>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
               <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Immutable Snapshot Freeze</span>
+              <span>Version-Locked Exam Papers</span>
             </span>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-success-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-success-ink)]">
               <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -1583,26 +1585,32 @@ export function TestBuilderView({
           </>
         }
         actions={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleReloadWorkspace()}
-              disabled={isLoadingTests}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isLoadingTests ? 'Refreshing…' : 'Refresh Tests'}</span>
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsCreateDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Test Draft</span>
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsCreateDrawerOpen(true)}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Test Draft</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'refresh-tests',
+            label: isLoadingTests ? 'Refreshing…' : 'Refresh Tests',
+            onSelect: () => void handleReloadWorkspace(),
+          },
+          {
+            id: 'open-question-bank',
+            label: 'Question Bank',
+            href: '/app/question-bank',
+          },
+          {
+            id: 'open-exams',
+            label: 'Exams & Practice',
+            href: '/app/exams',
+          },
+        ]}
       />
 
       {/* Crisp KPI Strip */}
@@ -1916,10 +1924,10 @@ export function TestBuilderView({
                     {selectedTest.currentVersionNumber + 1})
                   </h3>
                   <p className="text-[var(--color-text)]">
-                    Publishing freezes an append-only, write-once{' '}
-                    <code className="font-mono">PublishedTestSnapshot</code> of
-                    all sections, timers, marking overrides, and rubrics. Prior
-                    published versions and active attempts remain immutable.
+                    Publishing freezes an append-only, write-once locked version
+                    of all sections, timers, marking overrides, and rubrics.
+                    Prior published versions and active attempts remain
+                    protected.
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button

@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Coins,
   PackagePlus,
   Plus,
   RefreshCw,
@@ -29,6 +27,7 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -96,7 +95,7 @@ export function CreatorPayoutsView({
   // Payout submission form (preserved on error)
   const [payoutAmountMajor, setPayoutAmountMajor] = useState('');
   const [payoutCurrency, setPayoutCurrency] = useState(
-    initialBalanceSummary?.currencyCode ?? initialPayouts[0]?.currencyCode ?? 'USD',
+    initialBalanceSummary?.currencyCode ?? initialPayouts[0]?.currencyCode ?? 'INR',
   );
   const [confirmPayoutSettlement, setConfirmPayoutSettlement] = useState(false);
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
@@ -539,48 +538,59 @@ export function CreatorPayoutsView({
       <WorkspacePageHeader
         groupLabel="Marketplace & Creator"
         title="Creator Monetisation & Payouts"
-        subtitle="Revenue share accounting with platform fee splits, idempotent creator payouts, promotional bundle & coupon authoring, and zero-PII double-entry reconciliation."
+        subtitle="Track your creator earnings, settle payouts safely, bundle study packs with promotional coupons, and reconcile sales records."
+        infoPopover={{
+          label: 'Earnings & payout schedule',
+          title: 'Earnings & payout schedule',
+          children:
+            'Your creator share accrues automatically after each settled order and adjusts if an order is refunded. Payout requests are protected against duplicate charges and over-withdrawal, and private buyer details are never exposed.',
+        }}
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
             <ShieldCheck
               className="h-3.5 w-3.5 text-[var(--color-brand-primary-ink)]"
               aria-hidden="true"
             />
-            <span>Owner-Scoped · Zero Private Buyer PII Exposed</span>
+            <span>Owner-Scoped · Buyer Details Protected</span>
           </span>
         }
         actions={
-          <>
-            <Link
-              href="/app/creator"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              Creator Profile
-            </Link>
-            <Link
-              href="/app/checkout"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              Buyer Checkout
-            </Link>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsBundleDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Create Bundle</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setIsPayoutDrawerOpen(true)}
-            >
-              <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Settle Payout</span>
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => setIsBundleDrawerOpen(true)}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Create Bundle</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'request-payout',
+            label: 'Request Payout',
+            onSelect: () => setIsPayoutDrawerOpen(true),
+          },
+          {
+            id: 'new-coupon',
+            label: 'New Coupon',
+            onSelect: () => setIsCouponDrawerOpen(true),
+          },
+          {
+            id: 'creator-profile',
+            label: 'Creator Profile',
+            href: '/app/creator',
+          },
+          {
+            id: 'buyer-checkout',
+            label: 'Buyer Checkout',
+            href: '/app/checkout',
+          },
+          {
+            id: 'refresh-balance',
+            label: loading ? 'Refreshing...' : 'Refresh Balance',
+            onSelect: () => void refreshPayoutsData(),
+          },
+        ]}
       />
 
       {/* Revenue & Payout KPI Strip */}
@@ -687,11 +697,12 @@ export function CreatorPayoutsView({
                         Historical Payout Records ({payouts.length})
                       </h2>
                       <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                        Idempotent payout settlements fail closed with{' '}
+                        Duplicate-safe payout requests are automatically blocked
+                        with{' '}
                         <code className="font-mono text-[var(--color-text)]">
                           INSUFFICIENT_PAYOUT_BALANCE
                         </code>{' '}
-                        if requested amount exceeds available balance.
+                        if the requested amount exceeds your available balance.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -719,7 +730,7 @@ export function CreatorPayoutsView({
                   {payouts.length === 0 ? (
                     <StateSurface
                       title="No Payouts Disbursed Yet"
-                      description="When you initiate payouts from your accumulated creator earnings, immutable disbursement records will be logged here."
+                      description="When you request payouts from your accumulated creator earnings, permanent settlement records will appear here."
                       variant="empty"
                       actionLabel="Creator Workspace"
                       actionHref="/app/creator"
@@ -860,18 +871,49 @@ export function CreatorPayoutsView({
                           key={b.id}
                           className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-[var(--color-text)]">
-                              {b.title}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
-                              {b.status === 'published' ? (
-                                <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
-                              ) : (
-                                <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
-                              )}
-                              {b.status}
-                            </span>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-1">
+                              <span className="block truncate text-sm font-semibold text-[var(--color-text)]">
+                                {b.title}
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
+                                {b.status === 'published' ? (
+                                  <CheckCircle2 className="h-3 w-3 text-[var(--color-success-ink)]" aria-hidden="true" />
+                                ) : (
+                                  <Clock className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                                )}
+                                {b.status}
+                              </span>
+                            </div>
+                            <CardActionMenu
+                              ariaLabel={`Bundle actions for ${b.title}`}
+                              items={[
+                                ...(b.status === 'draft'
+                                  ? [
+                                      {
+                                        id: `publish-${b.id}`,
+                                        label:
+                                          publishingBundleId === b.id
+                                            ? 'Publishing...'
+                                            : 'Publish Bundle',
+                                        disabled: publishingBundleId === b.id,
+                                        onSelect: () =>
+                                          void handlePublishBundle(b.id),
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  id: `checkout-${b.id}`,
+                                  label: 'Preview in Checkout',
+                                  href: '/app/checkout',
+                                },
+                                {
+                                  id: `listings-${b.id}`,
+                                  label: 'Manage Listings',
+                                  href: '/app/creator',
+                                },
+                              ]}
+                            />
                           </div>
                           <p className="line-clamp-2 text-xs text-[var(--color-text-muted)]">
                             {b.description || 'No description'}
@@ -884,19 +926,6 @@ export function CreatorPayoutsView({
                               {b.listingIds.length} item(s) included
                             </span>
                           </div>
-                          {b.status === 'draft' ? (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              fullWidth
-                              disabled={publishingBundleId === b.id}
-                              isLoading={publishingBundleId === b.id}
-                              loadingLabel="Publishing..."
-                              onClick={() => void handlePublishBundle(b.id)}
-                            >
-                              Publish Bundle
-                            </Button>
-                          ) : null}
                         </div>
                       ))}
                     </div>
@@ -1047,7 +1076,7 @@ export function CreatorPayoutsView({
                         <span>Financial Double-Entry Reconciliation</span>
                       </h2>
                       <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                        Cross-validates settled orders and refund records against immutable append-only ledger entries per ADR-0010.
+                        Cross-checks settled orders and refund records against permanent accounting ledger entries to confirm every rupee and cent balances.
                       </p>
                     </div>
 
@@ -1069,7 +1098,7 @@ export function CreatorPayoutsView({
                       compact
                       variant="empty"
                       title="No Reconciliation Report Loaded"
-                      description="Run a double-entry reconciliation check to verify zero discrepancy between settled purchase orders, refunds, and immutable ledger entries."
+                      description="Run a reconciliation check to verify zero discrepancy between settled orders, refunds, and accounting ledger records."
                       actionLabel="Run Reconciliation"
                       onAction={() => void handleRunReconciliation()}
                     />
@@ -1182,8 +1211,8 @@ export function CreatorPayoutsView({
       <ActionDrawerForm
         open={isPayoutDrawerOpen}
         onClose={() => setIsPayoutDrawerOpen(false)}
-        title="Idempotent Payout Settlement"
-        description="Disburse accumulated earnings. Requests exceeding available balance fail closed with INSUFFICIENT_PAYOUT_BALANCE."
+        title="Request Payout Settlement"
+        description="Transfer accumulated earnings. Requests above your available balance are blocked automatically with INSUFFICIENT_PAYOUT_BALANCE."
         submitLabel="Settle Payout"
         isSubmitting={payoutSubmitting}
         submitDisabled={
@@ -1203,7 +1232,7 @@ export function CreatorPayoutsView({
           type="number"
           step="0.01"
           min="1"
-          placeholder="e.g. 50.00"
+          placeholder="e.g. 500.00"
           value={payoutAmountMajor}
           onChange={(e) => setPayoutAmountMajor(e.target.value)}
           required
@@ -1212,8 +1241,8 @@ export function CreatorPayoutsView({
           id="payout-currency"
           label="Currency"
           options={[
-            { value: 'USD', label: 'USD ($)' },
             { value: 'INR', label: 'INR (₹)' },
+            { value: 'USD', label: 'USD ($)' },
             { value: 'EUR', label: 'EUR (€)' },
             { value: 'GBP', label: 'GBP (£)' },
           ]}

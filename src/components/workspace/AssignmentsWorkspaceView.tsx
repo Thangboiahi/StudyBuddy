@@ -33,6 +33,8 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import {
@@ -664,52 +666,50 @@ export function AssignmentsWorkspaceView({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <WorkspacePageHeader
-        groupLabel="Institutions"
-        title="Academic Assignments & Selective Notices"
-        subtitle={`Review selectively targeted assignments and notices for your universal account (${userId}), submit flexible evidence, and evaluate authorised cohort work.`}
-        badges={
-          <>
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Universal Account — Personal &amp; Institutional Data Separated</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-muted)]">
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>membership !== admin</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-success-ink)]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Personal Schedule Protected</span>
-            </span>
-          </>
-        }
+        groupLabel="Assignments"
+        title="Academic Assignments & Notices"
+        subtitle="Review assignments and announcements shared with your classes, submit your work, and evaluate student submissions."
+        infoPopover={{
+          label: 'Your study plan stays yours',
+          title: 'Assignments never overwrite your personal study plan',
+          body: 'Assignments never overwrite your personal study plan. Only teachers or admins can share work with your class, and your personal notes and study schedule stay untouched.',
+        }}
+        secondaryActions={[
+          ...(canAuthorOrDistribute && managedAssignments.length > 0
+            ? [
+                {
+                  id: 'distribute',
+                  label: 'Distribute',
+                  onSelect: () => setDistributeDrawerOpen(true),
+                },
+              ]
+            : []),
+          {
+            id: 'institutions',
+            label: 'Institutions',
+            href: '/app/institutions',
+          },
+          {
+            id: 'refresh',
+            label: loading ? 'Refreshing...' : 'Refresh',
+            onSelect: () => void refreshFeeds(selectedInstitutionId),
+          },
+        ]}
         actions={
-          <>
-            {canAuthorOrDistribute ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setCreateDrawerOpen(true)}
-              >
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>New Assignment</span>
-              </Button>
-            ) : null}
-            {canAuthorOrDistribute && managedAssignments.length > 0 ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setDistributeDrawerOpen(true)}
-              >
-                <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Distribute</span>
-              </Button>
-            ) : null}
+          canAuthorOrDistribute ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="primary"
+              size="sm"
+              onClick={() => setCreateDrawerOpen(true)}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>New Assignment</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
               size="sm"
               isLoading={loading}
               onClick={() => void refreshFeeds(selectedInstitutionId)}
@@ -717,15 +717,7 @@ export function AssignmentsWorkspaceView({
               <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
             </Button>
-            <Link
-              href="/app/institutions"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Institutions</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-          </>
+          )
         }
       />
 
@@ -795,9 +787,8 @@ export function AssignmentsWorkspaceView({
               <p>All active institutional memberships displayed.</p>
             )}
             <p className="mt-1">
-              Selective Non-Broadcast Distribution — Personal Study Plans (
-              <span className="font-mono">PersonalPlanInstance.items</span>) &amp;
-              Notes stay untouched.
+              Assignments are shared only with your class — your personal study
+              plan and notes stay untouched.
             </p>
           </div>
         </section>
@@ -939,47 +930,37 @@ export function AssignmentsWorkspaceView({
                     ) : null}
                   </div>
 
-                  {/* Single-row filter bar */}
-                  <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-                    <div className="lg:col-span-6">
-                      <Input
-                        label="Search Assignments"
-                        placeholder="Filter by title or instructions..."
-                        value={searchQuery}
-                        onChange={(event) => setSearchQuery(event.target.value)}
-                      />
-                    </div>
-                    <div className="lg:col-span-4">
-                      <Select
-                        label="Submission Status Filter"
-                        value={statusFilter}
-                        options={[
-                          { value: 'all', label: 'All Targeted Assignments' },
-                          { value: 'pending', label: 'Not Yet Submitted' },
-                          { value: 'submitted', label: 'Submitted (Awaiting Evaluation)' },
-                          { value: 'evaluated', label: 'Evaluated' },
-                        ]}
-                        onChange={(event) =>
-                          setStatusFilter(
-                            event.target.value as
-                              | 'all'
-                              | 'pending'
-                              | 'submitted'
-                              | 'evaluated',
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="lg:col-span-2 flex items-end">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="w-full"
-                        onClick={handleResetFilters}
-                      >
-                        Reset filters
-                      </Button>
-                    </div>
+                  {/* Compact Filter Bar */}
+                  <div className="mb-5">
+                    <CompactFilterBar
+                      searchAriaLabel="Search assignments"
+                      searchPlaceholder="Filter by title or instructions..."
+                      searchValue={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      activeAdvancedFilterCount={statusFilter !== 'all' ? 1 : 0}
+                      onReset={hasActiveFilter ? handleResetFilters : undefined}
+                      advancedFilterContent={
+                        <Select
+                          label="Submission status"
+                          value={statusFilter}
+                          options={[
+                            { value: 'all', label: 'All Targeted Assignments' },
+                            { value: 'pending', label: 'Not Yet Submitted' },
+                            { value: 'submitted', label: 'Submitted (Awaiting Evaluation)' },
+                            { value: 'evaluated', label: 'Evaluated' },
+                          ]}
+                          onChange={(event) =>
+                            setStatusFilter(
+                              event.target.value as
+                                | 'all'
+                                | 'pending'
+                                | 'submitted'
+                                | 'evaluated',
+                            )
+                          }
+                        />
+                      }
+                    />
                   </div>
 
                   {assignments.length === 0 ? (
@@ -1077,14 +1058,6 @@ export function AssignmentsWorkspaceView({
                                       : 'No hard deadline'}
                                   </span>
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[var(--color-text-muted)]">
-                                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  <span>
-                                    {asgn.lateSubmissionAllowed
-                                      ? 'Late submission allowed'
-                                      : 'Strict due-date cutoff'}
-                                  </span>
-                                </span>
                                 {submission ? (
                                   <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-success)] bg-[var(--color-success-subtle)] px-2 py-0.5 font-semibold text-[var(--color-success-ink)]">
                                     <CheckCircle2
@@ -1098,7 +1071,16 @@ export function AssignmentsWorkspaceView({
                                         : ''}
                                     </span>
                                   </span>
-                                ) : null}
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[var(--color-text-muted)]">
+                                    <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    <span>
+                                      {asgn.lateSubmissionAllowed
+                                        ? 'Late submission allowed'
+                                        : 'Strict due-date cutoff'}
+                                    </span>
+                                  </span>
+                                )}
                               </div>
 
                               {submission?.evaluatorFeedback ? (
@@ -1112,8 +1094,7 @@ export function AssignmentsWorkspaceView({
                               <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-text-muted)]">
                                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-secondary-ink)]" aria-hidden="true" />
                                 <span>
-                                  Personal Schedule Protected (distributions never mutate{' '}
-                                  <code className="font-mono">PersonalPlanInstance.items</code>)
+                                  Your personal study plan stays untouched.
                                 </span>
                               </p>
 
@@ -1224,17 +1205,39 @@ export function AssignmentsWorkspaceView({
                                 {a.dueAt ? formatUtcTimestamp(a.dueAt) : 'No due date'}
                               </p>
                             </div>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => {
-                                setDistAssignmentId(a.id);
-                                setDistributeDrawerOpen(true);
-                              }}
-                            >
-                              Distribute
-                            </Button>
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => {
+                                  setDistAssignmentId(a.id);
+                                  setDistributeDrawerOpen(true);
+                                }}
+                              >
+                                Distribute
+                              </Button>
+                              <CardActionMenu
+                                ariaLabel={`Actions for ${a.title}`}
+                                items={[
+                                  {
+                                    id: 'distribute-class',
+                                    label: 'Distribute to Class',
+                                    onSelect: () => {
+                                      setDistAssignmentId(a.id);
+                                      setDistributeDrawerOpen(true);
+                                    },
+                                  },
+                                  {
+                                    id: 'load-report',
+                                    label: 'Load Assignment Report',
+                                    onSelect: () => {
+                                      setReportAssignmentId(a.id);
+                                    },
+                                  },
+                                ]}
+                              />
+                            </div>
                           </li>
                         ))}
                       </ul>

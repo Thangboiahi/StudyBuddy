@@ -2087,7 +2087,7 @@ describe('Phase 16 — Versioned /api/v1/* Public REST APIs, Portal APIs, OpenAP
     expect(populatedHtml).toContain('Developer Platform &amp; Public REST API v1');
     expect(populatedHtml).toContain('Campus LMS Bridge');
     expect(populatedHtml).toContain('dcred_1');
-    expect(populatedHtml).toContain('restricted non-admin scopes');
+    expect(populatedHtml).toContain('OAuth 2.0, API keys &amp; signed webhooks');
     expect(populatedHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
     const emptyHtml = renderToStaticMarkup(

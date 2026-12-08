@@ -33,6 +33,7 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -608,8 +609,7 @@ export function LearnerDashboardView({
       pushToast({
         variant: 'success',
         title: 'Personal goal saved',
-        description:
-          'Stored strictly in your personal workspace (workspaceScope: personal).',
+        description: 'Stored privately in your personal space.',
       });
     } catch (error) {
       pushToast({
@@ -850,14 +850,19 @@ export function LearnerDashboardView({
       <WorkspacePageHeader
         groupLabel="Today Hub"
         title={`Welcome, ${activeDashboard.profileDisplayName}`}
-        subtitle="Your independent daily command centre — track focus blocks, personal goals, private notes, and quick study actions."
+        subtitle="Your daily study space — check today's focus tasks, goals, and private notes."
+        infoPopover={{
+          label: 'Your space is private',
+          title: 'Private personal workspace',
+          body: 'Your personal goals, notes, bookmarks, and focus checklist belong strictly to you — never shared with schools or guardians.',
+        }}
         badges={
           <>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>PERSONAL WORKSPACE ONLY</span>
             </span>
-            {displayRoles.map((role) => (
+            {displayRoles.slice(0, 1).map((role) => (
               <span
                 key={role}
                 className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]"
@@ -869,16 +874,6 @@ export function LearnerDashboardView({
         }
         actions={
           <>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshDashboard()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
             <Button
               size="sm"
               variant="secondary"
@@ -896,6 +891,33 @@ export function LearnerDashboardView({
             </Link>
           </>
         }
+        secondaryActions={[
+          {
+            id: 'new-goal',
+            label: 'New Goal',
+            onSelect: () => setIsGoalDrawerOpen(true),
+          },
+          {
+            id: 'add-note',
+            label: 'Add Note',
+            onSelect: () => openQuickCapture('note'),
+          },
+          {
+            id: 'add-bookmark',
+            label: 'Add Bookmark',
+            onSelect: () => openQuickCapture('bookmark'),
+          },
+          {
+            id: 'import-json',
+            label: 'Import JSON',
+            href: '/app/imports',
+          },
+          {
+            id: 'refresh-today',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh Today',
+            onSelect: () => void handleRefreshDashboard(),
+          },
+        ]}
       />
 
       {/* First-Run Dismissible Welcome & Setup Strip */}
@@ -1419,30 +1441,25 @@ export function LearnerDashboardView({
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {(['all', 'notes', 'bookmarks'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setFeedFilter(mode)}
-                  className={cn(
-                    'rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                    feedFilter === mode
-                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-                  )}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
-
             <div className="mt-3">
-              <Input
-                label="Filter notes & bookmarks"
-                placeholder="Search title or topic..."
-                value={feedQuery}
-                onChange={(e) => setFeedQuery(e.target.value)}
+              <CompactFilterBar
+                searchValue={feedQuery}
+                onSearchChange={setFeedQuery}
+                searchPlaceholder="Search title or topic..."
+                searchAriaLabel="Filter notes & bookmarks"
+                activeCategory={feedFilter}
+                categories={[
+                  { id: 'all', label: 'All', count: notes.length + bookmarks.length },
+                  { id: 'notes', label: 'Notes', count: notes.length },
+                  { id: 'bookmarks', label: 'Bookmarks', count: bookmarks.length },
+                ]}
+                onCategoryChange={(id) =>
+                  setFeedFilter(id as 'all' | 'notes' | 'bookmarks')
+                }
+                onReset={() => {
+                  setFeedQuery('');
+                  setFeedFilter('all');
+                }}
               />
             </div>
 
@@ -1560,7 +1577,7 @@ export function LearnerDashboardView({
         open={isGoalDrawerOpen}
         onClose={() => !isCreatingGoal && setIsGoalDrawerOpen(false)}
         title="Add Personal Goal"
-        description="Stored strictly in your personal workspace (workspaceScope: personal), independent of any institution."
+        description="Saved privately to your personal space, independent of any school or institution."
         submitLabel="Add Goal"
         isSubmitting={isCreatingGoal}
         onSubmit={(event) => void handleCreateGoal(event)}

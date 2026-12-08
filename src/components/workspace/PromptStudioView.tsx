@@ -301,7 +301,12 @@ export function PromptStudioView({
       <WorkspacePageHeader
         groupLabel="My Learning"
         title="Prompt Studio"
-        subtitle="Build schema-aligned prompts for your own ChatGPT, Gemini, or Claude workspace, then stage the JSON output safely in the Import Centre."
+        subtitle="Create ready-to-copy prompts for ChatGPT, Gemini, or Claude, then bring the JSON response into the Import Centre."
+        infoPopover={{
+          label: 'Free to use with ChatGPT, Gemini, or Claude — uses 0 Study Buddy AI credits',
+          title: 'Free external AI prompt helper',
+          body: 'Building and copying prompts for your own external AI account uses 0 Study Buddy AI credits. Imported responses always enter as unverified drafts for your review.',
+        }}
         badges={
           <>
             <span
@@ -335,6 +340,23 @@ export function PromptStudioView({
             </Link>
           </>
         }
+        secondaryActions={[
+          {
+            id: 'download-prompt-txt',
+            label: 'Download .txt',
+            onSelect: () => handleDownloadPrompt(),
+          },
+          {
+            id: 'open-import-centre',
+            label: 'Open Import',
+            href: '/app/imports',
+          },
+          {
+            id: 'open-workflow-guides',
+            label: 'Workflow Guides',
+            onSelect: () => setIsGuidesOpen(true),
+          },
+        ]}
       />
 
       {/* 2-Pane Studio Workbench */}
@@ -355,7 +377,7 @@ export function PromptStudioView({
           </h2>
           <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
             Packages <code className="font-mono">schema_version: 1.0.0</code>{' '}
-            and Principle 15 provenance rules with zero credit usage.
+            and source verification rules with 0 Study Buddy AI credits.
           </p>
 
           <form

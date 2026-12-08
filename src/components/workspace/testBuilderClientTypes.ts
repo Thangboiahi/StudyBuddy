@@ -245,6 +245,9 @@ export interface ClientPublishedTestSnapshot {
   readonly sections: readonly ClientPublishedTestSectionSnapshot[];
 }
 
+export type ClientPublishedTestVersion = ClientPublishedTestSnapshot;
+
+
 export interface ClientCandidateSafeOptionPreview {
   readonly id: string;
   readonly label: string;

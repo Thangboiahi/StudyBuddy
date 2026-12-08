@@ -89,13 +89,13 @@ export const HELP_CATEGORIES: readonly HelpCategoryOption[] = [
     id: 'assessments_and_exams',
     label: 'Assessments & Exams',
     description:
-      'Question banks, immutable test snapshots, timed exams, and human-first grading.',
+      'Question banks, locked-in exam papers, timed exams, and human-first grading.',
   },
   {
     id: 'institutions_and_creators',
     label: 'Institutions & Creators',
     description:
-      'Tenant isolation, selective distribution, marketplace bundles, and ADR-0009 entitlements.',
+      'School privacy boundaries, selective assignments, marketplace bundles, and per-item access.',
   },
 ] as const;
 
@@ -199,8 +199,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     filename: 'study-buddy-syllabus-extraction-book-mapping.md',
     sections: [
       {
-        heading: 'Principle 15: Anti-Fabrication & Provenance',
-        body: 'Study Buddy enforces strict provenance on syllabuses and book mappings. AI-generated or manually imported structures start as "ai_generated_unverified" or "imported_unverified" and never claim "officially_verified" without verified non-AI evidence.',
+        heading: 'Honest Sources & Provenance',
+        body: 'Study Buddy keeps syllabus sources and textbook editions transparent. AI-generated or manually imported structures start as "ai_generated_unverified" or "imported_unverified" and never claim "officially_verified" without verified official evidence.',
         checklist: [
           'Always record issuer_authority, applicable_year, and source_reference in metadata.',
           'Keep page_reference as null whenever a chapter mapping is inferred without an exact page index.',
@@ -272,7 +272,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     sections: [
       {
         heading: 'Derived Schedules Never Silently Overwrite',
-        body: 'A published study plan is a template source. When you adopt a plan in /app/planner, Study Buddy creates your own PersonalPlanInstance. If the author publishes a newer version, you inspect pending diffs and choose "Accept & merge" or "Keep my schedule".',
+        body: 'A published study plan is a template source. When you adopt a plan in /app/planner, Study Buddy creates your own personal study plan copy. If the author publishes a newer version, you inspect pending changes and choose "Accept & merge" or "Keep my schedule".',
         checklist: [
           'Completed checkmarks and custom learner edits remain protected.',
           'Study Buddy’s internal calendar stays the single source of truth even when connected to Google Calendar adapters.',
@@ -308,8 +308,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     filename: 'study-buddy-question-authoring-immutable-tests.md',
     sections: [
       {
-        heading: 'Versioned Questions & Immutable Published Tests',
-        body: 'Revising a question in /app/question-bank preserves prior version snapshots. Publishing a test in /app/tests freezes an immutable PublishedTestSnapshot so candidate attempts remain reproducible even if question banks evolve later.',
+        heading: 'Versioned Questions & Locked-In Published Tests',
+        body: 'Revising a question in /app/question-bank preserves prior version snapshots. Publishing a test in /app/tests locks in the published questions and marking rules so candidate attempts remain fair even if question banks evolve later.',
         checklist: [
           'Use Candidate-Safe Preview in Test Builder to verify keys, rubrics, and explanations remain stripped before start.',
           'Separate discoverability (public, institution, private) from access/entitlement policy.',
@@ -317,7 +317,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       },
       {
         heading: 'Exam Integrity, Human-First Grading & Rankings',
-        body: 'Examination mode in /app/exams runs server-authoritative clocks (without extending deadlines on reconnect) and hides answer keys until release. AI rubric suggestions never overwrite human examiner overrides, and only a candidate’s first eligible attempt governs official rankings.',
+        body: 'Examination mode in /app/exams runs official server clocks (without extending deadlines on reconnect) and hides answer keys until release. AI rubric suggestions never overwrite human examiner overrides, and only a candidate’s first eligible attempt governs official rankings.',
       },
     ],
   },
@@ -351,7 +351,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       },
       {
         heading: 'Guardian & Non-Destructive Exit Rules',
-        body: 'Class 12 and below guardian supervision (ADR-0008) stays fail-closed without legal sign-off and strictly excludes private notes and unsubmitted practice drafts. Leaving or archiving an institution preserves the learner’s universal account and personal data.',
+        body: 'Class 12 and below parent or guardian access requires explicit approval and strictly excludes private notes and unsubmitted practice drafts. Leaving or archiving an institution preserves the learner’s universal account and personal data.',
       },
     ],
   },
@@ -362,14 +362,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     audienceRoles: ['Creator', 'Independent Learner', 'Institution Admin'],
     readMinutes: 5,
     summary:
-      'Publish verified study packs, configure free/invite/paid access models cleanly, and understand why ADR-0009 keeps every unlocked resource strictly non-transitive.',
+      'Publish verified study packs, configure free/invite/paid access models cleanly, and understand why every unlocked resource is checked individually.',
     keywords: [
       'creator',
       'marketplace',
       'discover',
       'checkout',
       'entitlements',
-      'adr-0009',
       'payouts',
       'non-transitive',
     ],
@@ -377,7 +376,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     sections: [
       {
         heading: 'Discoverability Is Separate From Access Entitlement',
-        body: 'A listing or bundle visible in /app/discover displays public preview metadata while gating full test attempts, syllabus downloads, or live replays through central EntitlementService (ADR-0009) grants.',
+        body: 'A listing or bundle visible in /app/discover displays public preview metadata while gating full test attempts, syllabus downloads, or live replays through verified per-item access grants.',
         checklist: [
           'Unlocking a study plan never auto-unlocks a linked paid mock test or paid PDF resource unless explicitly granted.',
           'Verified creator reviews accept submissions only from users holding eligible access.',
@@ -385,7 +384,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       },
       {
         heading: 'Orders, Refunds & Creator Revenue Ledgers',
-        body: 'Purchase orders in /app/checkout create immutable ledger entries and idempotent entitlement grants; refunds immediately revoke linked entitlements. Creators track settlements and coupons in /app/creator/payouts with zero buyer PII exposure.',
+        body: 'Purchase orders in /app/checkout create clear ledger entries and access grants; refunds immediately revoke linked access. Creators track settlements and coupons in /app/creator/payouts without seeing buyers’ private personal details.',
       },
     ],
   },
@@ -461,7 +460,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
       'Import AI-extracted syllabuses as unverified drafts and upgrade status only with verified evidence.',
     ],
     keyRule:
-      'Principle 15 verification guard: imported or AI-generated syllabuses stay marked unverified until official source evidence is verified.',
+      'Source verification guard: imported or AI-generated syllabuses stay marked unverified until official source evidence is verified.',
     relatedArticleSlugs: [
       'syllabus-extraction-and-book-mapping',
       'zero-credit-prompt-studio-workflow',
@@ -479,7 +478,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
       'Keep private materials restricted unless you deliberately grant access or publish via Creator Studio.',
     ],
     keyRule:
-      'Non-transitive ADR-0009 access: referencing a paid resource in a public syllabus never automatically unlocks the file for unlicensed users.',
+      'Per-item access protection: referencing a paid resource in a public syllabus never automatically unlocks the file for unlicensed users.',
     relatedArticleSlugs: [
       'syllabus-extraction-and-book-mapping',
       'creator-marketplace-and-entitlements',
@@ -618,14 +617,14 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
     title: 'Checkout, Subscriptions & Ledger Guide',
     eyebrow: 'Commerce · Entitlements & Billing',
     summary:
-      'Complete bundle checkouts, apply creator coupons, manage subscription plans, and verify ledger status and ADR-0009 entitlements.',
+      'Complete bundle checkouts, apply creator coupons, manage subscription plans, and verify ledger status and item access.',
     quickSteps: [
       'Verify line items, coupon discounts, and gateway readiness before confirming checkout.',
       'Note that content entitlements, subscription AI credits, and zero-credit Prompt Studio stay decoupled.',
       'Refunds or chargebacks are idempotent and revoke linked resource access immediately.',
     ],
     keyRule:
-      'ADR-0010 financial & entitlement boundary: payment gateways fail closed when unconfigured; refunds immediately revoke granted entitlements.',
+      'Safe checkout & access boundary: payment gateways block checkout when unconfigured; refunds immediately revoke granted access.',
     relatedArticleSlugs: [
       'creator-marketplace-and-entitlements',
       'zero-credit-prompt-studio-workflow',
@@ -636,14 +635,14 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
     title: 'Creator Studio Publishing Guide',
     eyebrow: 'Marketplace · Authoring & Analytics',
     summary:
-      'Manage your public creator profile, publish syllabuses/tests/revision bundles, inspect zero-PII metrics, and handle access invites.',
+      'Manage your public creator profile, publish syllabuses/tests/revision bundles, inspect privacy-safe metrics, and handle access invites.',
     quickSteps: [
-      'Maintain your creator profile handle and clear non-misleading Principle 15 descriptions.',
+      'Maintain your creator profile handle and clear, honest course descriptions.',
       'Set visibility independently from pricing/access mode via Progressive Drawers.',
-      'Inspect aggregated enrolment and completion analytics with zero learner PII exposure.',
+      'Inspect aggregated enrolment and completion analytics without seeing learners’ private personal details.',
     ],
     keyRule:
-      'Owner-only zero-PII analytics: creators see aggregate performance and revenue metrics without exposing individual learners’ private study data.',
+      'Privacy-safe creator analytics: creators see aggregate performance and revenue metrics without exposing individual learners’ private study data.',
     relatedArticleSlugs: [
       'creator-marketplace-and-entitlements',
       'question-authoring-and-immutable-tests',
@@ -703,16 +702,16 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
   {
     path: '/app/live',
     title: 'Live Learning Sessions & Recordings Guide',
-    eyebrow: 'Institution & Live · ADR-0012',
+    eyebrow: 'Institution & Live · Live Classes',
     summary:
       'Join authorized live cohort sessions, record attendance, share attachments, and access entitlement-gated session recordings.',
     quickSteps: [
-      'Verify targeting and ADR-0009 entitlement eligibility before generating a live join link.',
+      'Verify targeting and access eligibility before generating a live join link.',
       'Hosts manage session lifecycle transitions, capacity limits, and revocable recording links.',
       'External join/recording URLs enforce strict HTTPS and SSRF safeguards.',
     ],
     keyRule:
-      'ADR-0012 provider & entitlement boundary: directory views never leak private join/recording URLs to unauthorized callers.',
+      'Protected join links: directory views never leak private join or recording URLs to unauthorized callers.',
     relatedArticleSlugs: [
       'institutional-cohorts-and-privacy',
       'creator-marketplace-and-entitlements',
@@ -721,7 +720,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
   {
     path: '/app/developers',
     title: 'Developer Portal, OAuth PKCE & Webhooks Guide',
-    eyebrow: 'Platform & API · ADR-0011',
+    eyebrow: 'Platform & API · Developer Ecosystem',
     summary:
       'Register developer applications, rotate hashed API credentials, configure OAuth 2.0 PKCE (S256), and inspect signed webhook deliveries.',
     quickSteps: [
@@ -751,16 +750,16 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
   {
     path: '/app/platform-ops',
     title: 'Platform Ops, SLOs & Privacy Lifecycle Guide',
-    eyebrow: 'Platform Operations · ADR-0013',
+    eyebrow: 'Platform Operations · Reliability & Governance',
     summary:
       'Monitor platform health, request self-service personal data exports or erasure jobs, and verify operator-gated SLOs, feature flags, and release gates.',
     quickSteps: [
       'All learners can inspect safe runtimeMode status and submit personal privacy lifecycle requests.',
       'Operator governance actions (kill switches, incident timelines, DR drills) stay hidden and 403-blocked for non-operators.',
-      'Release readiness evaluates all 8 fail-closed gates before authorizing production launch.',
+      'Release readiness evaluates all 8 release gates before authorizing production launch.',
     ],
     keyRule:
-      'Fail-closed ADR-0013 governance: non-operators never receive internal operator arrays, secrets, or release-gate override capability.',
+      'Protected operator governance: non-operators never receive internal operator arrays, secrets, or release-gate override capability.',
     relatedArticleSlugs: [
       'quick-start-universal-account',
       'institutional-cohorts-and-privacy',
@@ -775,7 +774,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
     quickSteps: [
       'Update display name, locale, and timezone stored on your universal account profile.',
       'Verify active scoped roles (independent learner, student, teacher, creator, operator).',
-      'Inspect fail-closed Class 12 & below guardian supervision notice and session controls.',
+      'Inspect Class 12 & below parent/guardian supervision status and session controls.',
     ],
     keyRule:
       'Client claims are untrusted: displayed role badges reflect server-verified session grants and memberships only.',
@@ -796,7 +795,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
       'Check Keyboard Shortcuts for Cmd/Ctrl+K navigation and reduced-motion accessibility links.',
     ],
     keyRule:
-      'All sample templates obey schema_version 1.0.0, Principle 15 verification defaults, and draft-only non-auto-scheduling safeguards.',
+      'All sample templates obey schema_version 1.0.0, honest unverified provenance defaults, and draft-only non-auto-scheduling safeguards.',
     relatedArticleSlugs: [
       'quick-start-universal-account',
       'zero-credit-prompt-studio-workflow',
@@ -828,7 +827,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
       'Capture formulas, mistakes, and short recall summaries safely.',
     ],
     keyRule:
-      'Private by design: Study Notes are strictly excluded from institutional reports and guardian supervision views (ADR-0008).',
+      'Private by design: Study Notes are strictly excluded from institutional reports and parent or guardian views.',
     relatedArticleSlugs: ['institutional-cohorts-and-privacy'],
   },
   {
@@ -842,7 +841,7 @@ export const CONTEXTUAL_ROUTE_GUIDES: readonly ContextualRouteGuide[] = [
       'Remove outdated bookmarks anytime without deleting underlying materials.',
     ],
     keyRule:
-      'Bookmarking a resource stores a personal reference only and obeys central ADR-0009 access checks on open.',
+      'Bookmarking a resource stores a personal reference only and checks your access permissions whenever opened.',
     relatedArticleSlugs: ['quick-start-universal-account'],
   },
   {
@@ -1101,10 +1100,10 @@ export const SAMPLE_TEMPLATES: readonly SampleTemplate[] = [
     filename: 'sample-syllabus-v1.json',
     mimeType: 'application/json',
     summary:
-      'Schema-valid syllabus tree with subjects, units, topics, subtopics, objectives, and Principle 15 unverified provenance defaults ready to stage in Import Centre.',
+      'Schema-valid syllabus tree with subjects, units, topics, subtopics, objectives, and honest unverified provenance defaults ready to stage in Import Centre.',
     targetHref: '/app/imports',
     targetLabel: 'Open in Import Centre',
-    keywords: ['syllabus', 'json', 'v1.0.0', 'physics', 'import', 'principle 15'],
+    keywords: ['syllabus', 'json', 'v1.0.0', 'physics', 'import', 'provenance'],
     content: JSON.stringify(SAMPLE_SYLLABUS_OBJECT, null, 2),
   },
   {
@@ -1145,7 +1144,7 @@ export const SAMPLE_TEMPLATES: readonly SampleTemplate[] = [
     filename: 'external-ai-zero-credit-prompt-recipe.txt',
     mimeType: 'text/plain',
     summary:
-      'Copy-ready prompt template for ChatGPT, Gemini, or Claude enforcing null unknown page numbers, Principle 15 flags, and draft-only safeguards at 0 Study Buddy credits.',
+      'Copy-ready prompt template for ChatGPT, Gemini, or Claude enforcing null unknown page numbers, honest source flags, and draft-only safeguards at 0 Study Buddy credits.',
     targetHref: '/app/prompt-studio',
     targetLabel: 'Open in Prompt Studio',
     keywords: ['prompt', 'external ai', 'zero credit', 'book mapping', 'chatgpt', 'gemini', 'claude'],

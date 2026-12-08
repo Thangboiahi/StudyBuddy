@@ -1,23 +1,20 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import Link from 'next/link';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
   Edit3,
-  FileText,
   Plus,
-  RefreshCw,
-  Search,
-  ShieldCheck,
   Tag,
   Trash2,
-  X,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
 import { SkeletonList } from '@/components/loading/Skeletons';
 import { Button, Input, Modal, Textarea, useToast } from '@/components/ui';
+import {
+  CardActionMenu,
+  CompactFilterBar,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
 const CSRF_HEADER_VALUE = '1';
@@ -67,7 +64,6 @@ export function LearnerNotesView({
   initialError = null,
 }: LearnerNotesViewProps) {
   const { pushToast } = useToast();
-  const searchInputId = useId();
 
   const [notes, setNotes] = useState<readonly PersonalNoteView[] | null>(
     initialNotes,
@@ -360,7 +356,7 @@ export function LearnerNotesView({
           variant="error"
           badgeLabel="Persistence unavailable"
           title="Personal study notes storage is not configured"
-          description="Firebase Admin Firestore credentials are not configured in this environment. Personal study notes fail closed until server persistence is connected."
+          description="Cloud database credentials are not configured in this environment. Personal study notes are paused until storage is connected."
           actionLabel="Back to Learner Overview"
           actionHref="/app"
         />
@@ -396,190 +392,79 @@ export function LearnerNotesView({
         />
       ) : null}
 
-      {/* Header Card */}
-      <section
-        aria-labelledby="learner-notes-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <div className="flex items-center gap-2">
-              <Link
-                href="/app"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Learner Overview</span>
-              </Link>
-              <span className="text-[var(--color-text-muted)]" aria-hidden="true">
-                /
-              </span>
-              <span className="text-xs font-semibold text-[var(--color-brand-primary-ink)]">
-                Study Notes
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <FileText
-                className="h-6 w-6 text-[var(--color-brand-primary-ink)] shrink-0"
-                aria-hidden="true"
-              />
-              <h1
-                id="learner-notes-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-              >
-                Personal Study Notes
-              </h1>
-            </div>
-
-            <p className="text-xs text-[var(--color-text-muted)]">
-              Private, searchable notes and revision summaries scoped strictly to
-              your Universal Account.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefresh()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={openCreateModal}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Note</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Boundary Notice */}
-        <div
-          role="note"
-          aria-label="Personal notes privacy boundary"
-          className="mt-5 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold tracking-wide text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Study notes are strictly private
-            </p>
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              Personal study notes belong exclusively to your Universal Account (
-              <code className="font-mono text-[var(--color-text)]">
-                workspaceScope: personal
-              </code>
-              ) and are never merged into or visible to institutional
-              administrators or teachers unless you explicitly publish or share
-              them.
-            </p>
-          </div>
-        </div>
-      </section>
+      <WorkspacePageHeader
+        groupLabel="My Learning · Notes"
+        title="Personal Study Notes"
+        subtitle="Private, searchable notes and revision summaries — PERSONAL WORKSPACE ONLY, study notes are strictly private."
+        infoPopover={{
+          label: 'Private to your account',
+          title: 'Personal workspace privacy',
+          body: 'Personal study notes belong exclusively to your account and are never visible to schools, teachers, or guardians unless you explicitly share them.',
+        }}
+        actions={
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={openCreateModal}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Note</span>
+          </Button>
+        }
+        secondaryActions={[
+          {
+            id: 'refresh-notes',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh Notes',
+            onSelect: () => void handleRefresh(),
+          },
+          {
+            id: 'go-overview',
+            label: 'Learner Overview',
+            href: '/app',
+          },
+          {
+            id: 'go-bookmarks',
+            label: 'Saved Bookmarks',
+            href: '/app/bookmarks',
+          },
+          {
+            id: 'go-goals',
+            label: 'Personal Goals',
+            href: '/app/goals',
+          },
+          {
+            id: 'go-history',
+            label: 'Practice History',
+            href: '/app/history',
+          },
+        ]}
+      />
 
       {/* Search and Filters Toolbar */}
       {allNotes.length > 0 ? (
-        <section
-          aria-labelledby="notes-toolbar-heading"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] space-y-3"
-        >
-          <h2 id="notes-toolbar-heading" className="sr-only">
-            Filter and search personal notes
-          </h2>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[240px]">
-              <label htmlFor={searchInputId} className="sr-only">
-                Search notes by keyword or topic
-              </label>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                id={searchInputId}
-                type="search"
-                placeholder="Search notes by title, topic, or content..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full min-h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] pl-9 pr-3 py-2 text-xs text-[var(--color-text)] placeholder-[var(--color-text-muted)] transition-colors focus:border-[var(--color-brand-primary)] focus:bg-[var(--color-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-
-            <div className="text-xs text-[var(--color-text-muted)] shrink-0">
-              Showing {filteredNotes.length} of {allNotes.length} note
-              {allNotes.length === 1 ? '' : 's'}
-            </div>
-          </div>
-
-          {/* Topic filter chips */}
-          {uniqueTopics.length > 0 ? (
-            <div
-              role="group"
-              aria-label="Filter by topic tag"
-              className="flex flex-wrap items-center gap-1.5 pt-1"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedTopic('all')}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  selectedTopic === 'all'
-                    ? 'bg-[var(--color-brand-primary)] text-[var(--color-brand-primary-fg)] font-semibold'
-                    : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]'
-                } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
-              >
-                <span>All topics</span>
-                <span className="text-[10px] opacity-80">({allNotes.length})</span>
-              </button>
-
-              {uniqueTopics.map((topic) => {
-                const count = allNotes.filter(
-                  (item) => item.topicTag.toLowerCase() === topic.toLowerCase(),
-                ).length;
-                const isSelected =
-                  selectedTopic.toLowerCase() === topic.toLowerCase();
-
-                return (
-                  <button
-                    key={topic}
-                    type="button"
-                    onClick={() => setSelectedTopic(topic)}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'bg-[var(--color-brand-primary)] text-[var(--color-brand-primary-fg)] font-semibold'
-                        : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)]'
-                    } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
-                  >
-                    <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{topic}</span>
-                    <span className="text-[10px] opacity-80">({count})</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </section>
+        <CompactFilterBar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Search notes by title, topic, or content..."
+          searchAriaLabel="Search notes by keyword or topic"
+          categories={[
+            { id: 'all', label: 'All topics', count: allNotes.length },
+            ...uniqueTopics.map((topic) => ({
+              id: topic,
+              label: topic,
+              count: allNotes.filter(
+                (item) => item.topicTag.toLowerCase() === topic.toLowerCase(),
+              ).length,
+            })),
+          ]}
+          activeCategory={selectedTopic}
+          onCategoryChange={setSelectedTopic}
+          activeFilterCount={selectedTopic !== 'all' ? 1 : 0}
+          onReset={() => {
+            setSearchQuery('');
+            setSelectedTopic('all');
+          }}
+        />
       ) : null}
 
       {/* Notes List / Empty States */}
@@ -592,7 +477,7 @@ export function LearnerNotesView({
           variant="empty"
           badgeLabel="No study notes"
           title="No personal study notes yet"
-          description="Capture concept takeaways, formula sheets, or retrieval cues. All notes remain completely private to your Universal Account."
+          description="Capture concept takeaways, formula sheets, or retrieval cues. All notes remain completely private to your account."
           actionLabel="Create your first note"
           onAction={openCreateModal}
         />
@@ -668,6 +553,23 @@ export function LearnerNotesView({
                       Delete
                     </span>
                   </Button>
+
+                  <CardActionMenu
+                    ariaLabel={`More options for ${note.title}`}
+                    items={[
+                      {
+                        id: `edit-${note.id}`,
+                        label: 'Edit Note',
+                        onSelect: () => openEditModal(note),
+                      },
+                      {
+                        id: `delete-${note.id}`,
+                        label: 'Delete Note',
+                        destructive: true,
+                        onSelect: () => void handleDeleteNote(note),
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </article>
@@ -680,7 +582,7 @@ export function LearnerNotesView({
         open={isModalOpen}
         onClose={closeModal}
         title={editingNoteId ? 'Edit Study Note' : 'Create Personal Study Note'}
-        description="Private notes are saved strictly to your Universal Account and never shared without permission."
+        description="Private notes are saved strictly to your account and never shared without permission."
       >
         <form onSubmit={(e) => void handleSubmitNote(e)} className="space-y-4" noValidate>
           <Input
@@ -752,49 +654,6 @@ export function LearnerNotesView({
           </div>
         </form>
       </Modal>
-
-      {/* Quick Links Section */}
-      <section
-        aria-labelledby="notes-quick-links-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <h2
-          id="notes-quick-links-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Learner Workspace Navigation
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Link
-            href="/app"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Learner Overview</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/goals"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Personal Goals</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/bookmarks"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Saved Bookmarks</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/app/history"
-            className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>Practice History</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

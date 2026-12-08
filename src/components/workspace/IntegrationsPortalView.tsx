@@ -39,6 +39,8 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import {
@@ -1138,7 +1140,7 @@ export function IntegrationsPortalView({
           aria-labelledby="registered-connections-heading"
           className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
         >
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-3">
             <div>
               <h2
                 id="registered-connections-heading"
@@ -1151,17 +1153,22 @@ export function IntegrationsPortalView({
                 Scoped to same-tenant Developer Apps with explicit pilot consent.
               </p>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-56">
-                <Input
-                  label="Filter connections"
-                  name="connectionSearch"
-                  placeholder="Search partner, tenant, or ID"
-                  value={connectionSearch}
-                  onChange={(e) => setConnectionSearch(e.target.value)}
-                />
-              </div>
-              <div className="w-44">
+            <CompactFilterBar
+              searchAriaLabel="Filter connections"
+              searchPlaceholder="Search partner, tenant, or ID"
+              searchValue={connectionSearch}
+              onSearchChange={setConnectionSearch}
+              activeAdvancedFilterCount={connectionStatusFilter !== 'all' ? 1 : 0}
+              onReset={
+                connectionSearch.trim().length > 0 ||
+                connectionStatusFilter !== 'all'
+                  ? () => {
+                      setConnectionSearch('');
+                      setConnectionStatusFilter('all');
+                    }
+                  : undefined
+              }
+              advancedFilterContent={
                 <Select
                   label="Status filter"
                   value={connectionStatusFilter}
@@ -1177,22 +1184,8 @@ export function IntegrationsPortalView({
                     { value: 'revoked', label: 'Revoked' },
                   ]}
                 />
-              </div>
-              {(connectionSearch.trim().length > 0 ||
-                connectionStatusFilter !== 'all') ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setConnectionSearch('');
-                    setConnectionStatusFilter('all');
-                  }}
-                >
-                  Reset filters
-                </Button>
-              ) : null}
-            </div>
+              }
+            />
           </div>
 
           {filteredConnections.length === 0 ? (
@@ -1216,7 +1209,7 @@ export function IntegrationsPortalView({
                   className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-semibold text-[var(--color-text)]">
                           {conn.partnerDisplayName}
@@ -1225,22 +1218,14 @@ export function IntegrationsPortalView({
                         <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
                           {conn.partnerKind}
                         </span>
-                        {conn.pilotMode ? (
-                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-secondary)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
-                            <Sparkles
-                              className="h-3 w-3 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              Pilot Mode ({conn.pilotConsentPolicyVersion})
-                            </span>
-                          </span>
-                        ) : null}
                       </div>
                       <p className="font-mono text-xs text-[var(--color-text-muted)]">
                         Connection: {conn.id} · Institution: {conn.institutionId}{' '}
                         · External Tenant: {conn.externalTenantId} · App:{' '}
                         {conn.developerAppId}
+                        {conn.pilotMode
+                          ? ` · Pilot (${conn.pilotConsentPolicyVersion})`
+                          : ''}
                       </p>
                       <p className="text-xs text-[var(--color-text-muted)]">
                         Modules: {conn.enabledModules.join(', ')} · Scopes:{' '}
@@ -1253,7 +1238,7 @@ export function IntegrationsPortalView({
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <Button
                         size="sm"
                         variant="secondary"
@@ -1270,17 +1255,26 @@ export function IntegrationsPortalView({
                         <span>Inspect &amp; Dispatch</span>
                       </Button>
                       {conn.status === 'active' ? (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => setRevokeConfirmConnection(conn)}
-                        >
-                          <Ban
-                            className="h-3.5 w-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>Disconnect &amp; Revoke All Tokens</span>
-                        </Button>
+                        <CardActionMenu
+                          ariaLabel={`Actions for ${conn.partnerDisplayName}`}
+                          items={[
+                            {
+                              id: 'inspect-dispatch',
+                              label: 'Inspect & Dispatch',
+                              onSelect: () => {
+                                setSelectedConnectionId(conn.id);
+                                setActiveTab('dispatch_reports');
+                                void refreshConnectionDetails(conn.id);
+                              },
+                            },
+                            {
+                              id: 'disconnect-revoke',
+                              label: 'Disconnect & Revoke All Tokens',
+                              destructive: true,
+                              onSelect: () => setRevokeConfirmConnection(conn),
+                            },
+                          ]}
+                        />
                       ) : null}
                     </div>
                   </div>
@@ -1708,22 +1702,29 @@ export function IntegrationsPortalView({
               </div>
             ) : (
               <div className="mt-5 space-y-3 border-t border-[var(--color-border)] pt-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="space-y-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                     Recent Dispatches ({filteredDispatches.length} of{' '}
                     {dispatches.length})
                   </h3>
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div className="w-56">
-                      <Input
-                        label="Filter dispatches"
-                        name="dispatchSearch"
-                        placeholder="Search assignment, test, or notes"
-                        value={dispatchSearch}
-                        onChange={(e) => setDispatchSearch(e.target.value)}
-                      />
-                    </div>
-                    <div className="w-44">
+                  <CompactFilterBar
+                    searchAriaLabel="Filter dispatches"
+                    searchPlaceholder="Search assignment, test, or notes"
+                    searchValue={dispatchSearch}
+                    onSearchChange={setDispatchSearch}
+                    activeAdvancedFilterCount={
+                      dispatchKindFilter !== 'all' ? 1 : 0
+                    }
+                    onReset={
+                      dispatchSearch.trim().length > 0 ||
+                      dispatchKindFilter !== 'all'
+                        ? () => {
+                            setDispatchSearch('');
+                            setDispatchKindFilter('all');
+                          }
+                        : undefined
+                    }
+                    advancedFilterContent={
                       <Select
                         label="Dispatch kind"
                         value={dispatchKindFilter}
@@ -1738,22 +1739,8 @@ export function IntegrationsPortalView({
                           { value: 'assessment', label: 'Assessment' },
                         ]}
                       />
-                    </div>
-                    {(dispatchSearch.trim().length > 0 ||
-                      dispatchKindFilter !== 'all') ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setDispatchSearch('');
-                          setDispatchKindFilter('all');
-                        }}
-                      >
-                        Reset filters
-                      </Button>
-                    ) : null}
-                  </div>
+                    }
+                  />
                 </div>
 
                 {filteredDispatches.length === 0 ? (
@@ -2081,47 +2068,39 @@ export function IntegrationsPortalView({
       <WorkspacePageHeader
         groupLabel="Ecosystem Integrations"
         title="Partner Integrations & Universal Account SSO"
-        subtitle={`Connect institutional platforms like DD-oodle for account ${userId} via pilot consent, link universal learner accounts without duplicate identities, and dispatch selective assignments safely.`}
+        subtitle={`Connect institutional platforms like DD-oodle (${userId}) via pilot consent, link universal learner accounts without duplicate identities, and dispatch selective assignments safely.`}
+        infoPopover={{
+          label: 'Scoped partner sign-in & consent',
+          title: 'Scoped partner SSO & institutional consent',
+          body: 'Partner connections require explicit institution pilot consent and bind external identities directly to one universal Study Buddy account without exposing private personal notes or study plans.',
+        }}
+        secondaryActions={[
+          {
+            id: 'register-partner',
+            label: 'Register Partner',
+            onSelect: () => setRegisterPartnerDrawerOpen(true),
+          },
+          {
+            id: 'pilot-consent',
+            label: 'Manage Pilot Consent',
+            onSelect: () => setPilotConsentDrawerOpen(true),
+          },
+          {
+            id: 'refresh',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh',
+            onSelect: () => void handleRefreshPortal(),
+          },
+        ]}
         actions={
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              onClick={() => setRegisterPartnerDrawerOpen(true)}
-            >
-              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Register Partner</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setSsoDrawerOpen(true)}
-            >
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Link Partner SSO</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setPilotConsentDrawerOpen(true)}
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Manage Pilot Consent</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshPortal()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-          </>
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            onClick={() => setSsoDrawerOpen(true)}
+          >
+            <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Link Partner SSO</span>
+          </Button>
         }
       />
 

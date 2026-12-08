@@ -4,9 +4,20 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button, type ButtonVariant } from './Button';
 
+export interface PopoverTriggerProps {
+  readonly open: boolean;
+  readonly toggle: () => void;
+  readonly ariaProps: {
+    readonly 'aria-expanded': boolean;
+    readonly 'aria-haspopup': 'dialog';
+    readonly 'aria-controls': string;
+  };
+}
+
 export interface PopoverProps {
-  readonly triggerLabel: string;
+  readonly triggerLabel?: string;
   readonly triggerVariant?: ButtonVariant;
+  readonly trigger?: (props: PopoverTriggerProps) => ReactNode;
   readonly align?: 'start' | 'end';
   readonly ariaLabel?: string;
   readonly children?: ReactNode;
@@ -14,8 +25,9 @@ export interface PopoverProps {
 }
 
 export function Popover({
-  triggerLabel,
+  triggerLabel = 'Details',
   triggerVariant = 'secondary',
+  trigger,
   align = 'start',
   ariaLabel,
   children,
@@ -59,18 +71,32 @@ export function Popover({
     };
   }, [open]);
 
+  const toggle = () => setOpen((current) => !current);
+
   return (
     <div ref={containerRef} className={cn('relative inline-block', className)}>
       <div ref={triggerRef}>
-        <Button
-          variant={triggerVariant}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-controls={panelId}
-          onClick={() => setOpen((current) => !current)}
-        >
-          {triggerLabel}
-        </Button>
+        {trigger ? (
+          trigger({
+            open,
+            toggle,
+            ariaProps: {
+              'aria-expanded': open,
+              'aria-haspopup': 'dialog',
+              'aria-controls': panelId,
+            },
+          })
+        ) : (
+          <Button
+            variant={triggerVariant}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-controls={panelId}
+            onClick={toggle}
+          >
+            {triggerLabel}
+          </Button>
+        )}
       </div>
 
       {open ? (

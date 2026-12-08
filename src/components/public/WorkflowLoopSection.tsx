@@ -16,7 +16,7 @@ const WORKFLOW_STEPS = [
     title: 'Practice & Test',
     subtitle: 'Timed Mocks & Cohort Assignments',
     description:
-      'Take realistic timed exams or complete institutional assignments on immutable test snapshots with transparent scoring and human evaluation authority.',
+      'Take realistic timed exams or complete institutional assignments on fair, locked-in exam papers with transparent scoring and human evaluation authority.',
     icon: ClipboardList,
     accentClass:
       'bg-[var(--color-brand-secondary-subtle)] text-[var(--color-brand-secondary-ink)]',

@@ -5,7 +5,7 @@ import { InteractiveProductTour } from '@/components/public';
 export const metadata: Metadata = {
   title: 'Interactive Product Tour — Study Buddy by DD oodle',
   description:
-    'Walk through Study Buddy in five self-guided steps: syllabus mapping, zero-credit AI prompts, immutable timed tests, human-first cohort grading, and marketplace publishing.',
+    'Walk through Study Buddy in five self-guided steps: syllabus mapping, zero-credit AI prompts, fair timed tests, human-first cohort grading, and marketplace publishing.',
 };
 
 export default function ProductTourPage() {

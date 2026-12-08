@@ -162,6 +162,11 @@ test.describe('01 — Public Commercial Funnel & Live Demo Launch', () => {
     await expect(
       page.getByRole('heading', { name: /Welcome, Maya Sen/i }),
     ).toBeVisible();
+    await expect(
+      page
+        .locator('[data-tour="sidebar-nav"]')
+        .getByRole('button', { name: 'More tools' }),
+    ).toHaveAttribute('aria-expanded', 'false');
 
     guard.assertClean('public commercial funnel & demo launch');
   });

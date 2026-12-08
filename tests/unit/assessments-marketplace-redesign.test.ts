@@ -966,7 +966,7 @@ describe('P22-03 Assessments, Marketplace, Commerce & Creator Studio Redesign', 
     expect(coHtml).toContain('Commerce &amp; Subscriptions');
     expect(coHtml).toContain('New Checkout Order');
     expect(coHtml).toContain('Payment Gateway Not Configured');
-    expect(coHtml).toContain('Fail-Closed Active');
+    expect(coHtml).toContain('Protected Test Mode');
     expect(coHtml).toContain('Unlocked Entitlements');
     expect(coHtml).toContain('Metered AI Credits');
     expect(coHtml).toContain('role="progressbar"');
@@ -984,7 +984,7 @@ describe('P22-03 Assessments, Marketplace, Commerce & Creator Studio Redesign', 
     expect(crHtml).toContain('Devika Nair (@devika-nair)');
     expect(crHtml).toContain('Publish Listing');
     expect(crHtml).toContain('Send Invite');
-    expect(crHtml).toContain('Zero learner PII exposed');
+    expect(crHtml).toContain('Aggregate metrics only');
     expect(crHtml).toContain('share-tok-123');
     const crEmptyHtml = renderWithToast(
       createElement(CreatorWorkspaceView, {
@@ -1007,7 +1007,7 @@ describe('P22-03 Assessments, Marketplace, Commerce & Creator Studio Redesign', 
       }),
     );
     expect(payHtml).toContain('Creator Monetisation &amp; Payouts');
-    expect(payHtml).toContain('Settle Payout');
+    expect(payHtml).toContain('Request Payout');
     expect(payHtml).toContain('Create Bundle');
     expect(payHtml).toContain('Gross Accrued Share');
     expect(payHtml).toContain('Pending Balance');

@@ -6,327 +6,514 @@ import {
   createContext,
   useContext,
   useEffect,
-  useRef,
+  useMemo,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import {
   CompanionProvider,
   StudyBuddyCompanionDrawer,
   useOptionalCompanion,
 } from '@/components/companion';
-import { ContextualGuideDrawer } from '@/components/help/ContextualGuideDrawer';
+import { ContextualGuideDrawer } from '@/components/help';
 import {
   OnboardingGuideMenu,
   OnboardingProvider,
   useOptionalOnboarding,
 } from '@/components/onboarding';
 import { useOptionalTheme } from '@/components/theme/ThemeProvider';
-import { Drawer } from '@/components/ui/Drawer';
+import { DropdownMenu, type DropdownMenuItem } from '@/components/ui/DropdownMenu';
 import { cn } from '@/lib/cn';
-import { isPublicDemoModeEnabled } from '@/lib/env/public';
+import { PUBLIC_DEMO_PERSONA_LIST } from '@/lib/demo/personas';
+
 import { CommandPalette } from './CommandPalette';
 import { WorkspaceIcon, type WorkspaceIconId } from './WorkspaceIcons';
 import {
-  WORKSPACE_NAV_GROUPS,
+  ROLE_PRIMARY_SHORT_LABELS,
+  WORKSPACE_NAV_GROUP_META,
   buildLearnerWorkspaceNav,
   buildRoleAwareWorkspaceNav,
   getDefaultExpandedGroups,
+  getRolePrimaryNavHrefs,
   groupWorkspaceNavItems,
-  inferGroupForPath,
+  isNavItemActive,
   type AppShellNavItem,
-  type AppShellWorkspaceMode,
-  type RoleAwareNavMembership,
-  type RoleAwareNavSession,
   type WorkspaceNavGroupId,
+  type WorkspaceSessionNavContext,
 } from './workspace-nav';
 
 export {
-  WORKSPACE_NAV_GROUPS,
   buildLearnerWorkspaceNav,
   buildRoleAwareWorkspaceNav,
   getDefaultExpandedGroups,
-  groupWorkspaceNavItems,
+  getRolePrimaryNavHrefs,
   type AppShellNavItem,
-  type AppShellWorkspaceMode,
-  type RoleAwareNavMembership,
-  type RoleAwareNavSession,
   type WorkspaceNavGroupId,
+  type WorkspaceSessionNavContext,
 };
 
-const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sb_sidebar_collapsed';
-const SIDEBAR_COLLAPSED_EVENT = 'studybuddy:sidebar-collapsed';
+const WorkspaceSessionNavReactContext =
+  createContext<WorkspaceSessionNavContext | null>(null);
 
-function readSidebarCollapsed(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  try {
-    return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
+export interface WorkspaceSessionNavProviderProps
+  extends WorkspaceSessionNavContext {
+  readonly children?: ReactNode;
 }
-
-function writeSidebarCollapsed(collapsed: boolean): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  try {
-    window.localStorage.setItem(
-      SIDEBAR_COLLAPSED_STORAGE_KEY,
-      collapsed ? 'true' : 'false',
-    );
-  } catch {
-    // Ignore storage quota or private-mode restrictions gracefully.
-  }
-  window.dispatchEvent(new Event(SIDEBAR_COLLAPSED_EVENT));
-}
-
-function subscribeSidebarCollapsed(listener: () => void): () => void {
-  if (typeof window === 'undefined') {
-    return () => {};
-  }
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === SIDEBAR_COLLAPSED_STORAGE_KEY) {
-      listener();
-    }
-  };
-  window.addEventListener('storage', handleStorage);
-  window.addEventListener(SIDEBAR_COLLAPSED_EVENT, listener);
-  return () => {
-    window.removeEventListener('storage', handleStorage);
-    window.removeEventListener(SIDEBAR_COLLAPSED_EVENT, listener);
-  };
-}
-
-function getServerSidebarCollapsed(): boolean {
-  return false;
-}
-
-const WorkspaceSessionNavContext = createContext<RoleAwareNavSession | null>(
-  null,
-);
 
 export function WorkspaceSessionNavProvider({
   roles,
   memberships,
-  workspaceMode = 'default',
+  workspaceMode,
   userDisplayName,
   children,
-}: {
-  readonly roles: readonly string[];
-  readonly memberships?: readonly RoleAwareNavMembership[];
-  readonly workspaceMode?: AppShellWorkspaceMode;
-  readonly userDisplayName?: string;
-  readonly children?: ReactNode;
-}) {
+}: WorkspaceSessionNavProviderProps) {
+  const value = useMemo<WorkspaceSessionNavContext>(
+    () => ({
+      roles,
+      memberships,
+      workspaceMode,
+      userDisplayName,
+    }),
+    [roles, memberships, workspaceMode, userDisplayName],
+  );
+
   return (
-    <WorkspaceSessionNavContext.Provider
-      value={{ roles, memberships, workspaceMode, userDisplayName }}
-    >
+    <WorkspaceSessionNavReactContext.Provider value={value}>
       <OnboardingProvider userKey={userDisplayName} roles={roles}>
-        {children}
+        <CompanionProvider activePath="/app">
+          {children}
+        </CompanionProvider>
       </OnboardingProvider>
-    </WorkspaceSessionNavContext.Provider>
+    </WorkspaceSessionNavReactContext.Provider>
   );
 }
 
-const MOBILE_QUICK_ITEMS: ReadonlyArray<{
+export interface MobileQuickTabItem {
   readonly href: string;
   readonly label: string;
   readonly iconId: WorkspaceIconId;
-}> = [
-  { href: '/app', label: 'Today', iconId: 'home' },
+  readonly exact?: boolean;
+}
+
+export const MOBILE_QUICK_TABS: readonly MobileQuickTabItem[] = [
+  { href: '/app', label: 'Today', iconId: 'home', exact: true },
   { href: '/app/planner', label: 'Planner', iconId: 'calendar' },
   { href: '/app/exams', label: 'Exams', iconId: 'timer' },
   { href: '/app/progress', label: 'Progress', iconId: 'chart' },
-] as const;
-
-const GROUP_META_MAP = new Map(
-  WORKSPACE_NAV_GROUPS.map((group) => [group.id, group]),
-);
+];
 
 export interface AppShellProps {
-  readonly navItems?: readonly AppShellNavItem[];
-  readonly sessionNav?: RoleAwareNavSession;
-  readonly workspaceMode?: AppShellWorkspaceMode;
-  readonly activePath?: string;
-  readonly headerActions?: ReactNode;
   readonly contextLabel?: string;
+  readonly workspaceLabel?: string;
   readonly navLabel?: string;
-  readonly roles?: readonly string[];
+  readonly workspaceMode?: 'default' | 'learner';
+  readonly sessionNav?: WorkspaceSessionNavContext;
+  readonly navItems?: readonly AppShellNavItem[];
+  readonly activePath?: string;
   readonly userDisplayName?: string;
-  readonly workspaceBadge?: string;
-  readonly hideMobileBottomBar?: boolean;
+  readonly user?: {
+    readonly displayName: string;
+    readonly activeContextLabel?: string;
+    readonly roles?: readonly string[];
+  };
+  readonly headerActions?: ReactNode;
   readonly mainTag?: 'main' | 'div';
-  readonly mainId?: string;
   readonly showSkipLink?: boolean;
-  readonly children?: ReactNode;
   readonly className?: string;
+  readonly children?: ReactNode;
 }
 
-export function AppShell(props: AppShellProps) {
-  const existingOnboarding = useOptionalOnboarding();
-  const existingCompanion = useOptionalCompanion();
-  const contextSession = useContext(WorkspaceSessionNavContext);
-  const pathname = usePathname();
-  const resolvedRoles = props.roles ?? props.sessionNav?.roles ?? contextSession?.roles;
-  const resolvedDisplayName =
-    props.userDisplayName ??
-    props.sessionNav?.userDisplayName ??
-    contextSession?.userDisplayName;
-  const resolvedActivePath = props.activePath ?? pathname ?? '/app';
-
-  let content: ReactNode = <AppShellContent {...props} />;
-
-  if (!existingCompanion) {
-    content = (
-      <CompanionProvider activePath={resolvedActivePath}>
-        {content}
-      </CompanionProvider>
-    );
-  }
-
-  if (!existingOnboarding) {
-    content = (
-      <OnboardingProvider userKey={resolvedDisplayName} roles={resolvedRoles}>
-        {content}
-      </OnboardingProvider>
-    );
-  }
-
-  return content;
-}
-
-function AppShellContent({
-  navItems,
-  sessionNav,
-  workspaceMode,
-  activePath,
-  headerActions,
+function AppShellInner({
   contextLabel,
-  navLabel = 'Primary navigation',
-  roles,
+  workspaceLabel,
+  navLabel,
+  workspaceMode,
+  sessionNav,
+  navItems: explicitNavItems,
+  activePath,
   userDisplayName,
-  workspaceBadge,
-  hideMobileBottomBar = false,
-  mainTag = 'main',
-  mainId = 'main-content',
-  showSkipLink,
-  children,
+  user,
+  headerActions,
+  mainTag: MainTag = 'main',
+  showSkipLink = true,
   className,
+  children,
 }: AppShellProps) {
-  const onboarding = useOptionalOnboarding();
-  const companion = useOptionalCompanion();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [guideDrawerOpen, setGuideDrawerOpen] = useState(false);
-  const [toggledGroups, setToggledGroups] = useState<
-    Partial<Record<WorkspaceNavGroupId, boolean>>
-  >({});
-  const paletteTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  const desktopCollapsed = useSyncExternalStore(
-    subscribeSidebarCollapsed,
-    readSidebarCollapsed,
-    getServerSidebarCollapsed,
-  );
-
+  const pathnameFromHook = usePathname();
+  const pathname = activePath ?? pathnameFromHook ?? '/app';
+  const inheritedSession = useContext(WorkspaceSessionNavReactContext);
   const themeCtx = useOptionalTheme();
-  const contextSession = useContext(WorkspaceSessionNavContext);
-  const pathname = usePathname();
+  const onboardingCtx = useOptionalOnboarding();
+  const companionCtx = useOptionalCompanion();
 
-  const effectiveSession = sessionNav ?? contextSession;
-  const effectiveWorkspaceMode =
+  const demoModeEnabled =
+    process.env.NEXT_PUBLIC_STUDY_BUDDY_DEMO_MODE === 'true';
+
+  const effectiveMode =
     workspaceMode ??
     sessionNav?.workspaceMode ??
-    contextSession?.workspaceMode ??
+    inheritedSession?.workspaceMode ??
     'default';
-  const resolvedRoles = roles ?? effectiveSession?.roles;
-  const resolvedDisplayName =
-    userDisplayName ??
-    effectiveSession?.userDisplayName ??
-    contextSession?.userDisplayName;
-  const resolvedActivePath = activePath ?? pathname ?? undefined;
 
-  const resolvedNavItems: readonly AppShellNavItem[] =
-    navItems ??
-    (effectiveSession
-      ? effectiveWorkspaceMode === 'learner'
-        ? buildLearnerWorkspaceNav(effectiveSession, resolvedActivePath)
-        : buildRoleAwareWorkspaceNav(effectiveSession, resolvedActivePath)
-      : []);
-
-  const navGroups = groupWorkspaceNavItems(resolvedNavItems);
-  const activeGroupId = inferGroupForPath(resolvedActivePath);
-  const defaultExpanded = new Set(
-    getDefaultExpandedGroups(resolvedActivePath ?? '', resolvedRoles),
+  const effectiveRoles = useMemo(
+    () =>
+      sessionNav?.roles ??
+      user?.roles ??
+      inheritedSession?.roles ??
+      ['independent_learner'],
+    [sessionNav?.roles, user?.roles, inheritedSession?.roles],
   );
 
-  const activeNavItem =
-    resolvedNavItems.find((item) => item.active) ??
-    resolvedNavItems.find((item) => item.href === resolvedActivePath);
-  const activeGroupLabel =
-    GROUP_META_MAP.get(activeNavItem?.group ?? activeGroupId)?.label ??
-    'Workspace';
-  const activePageLabel = activeNavItem?.label ?? contextLabel ?? 'Workspace';
+  const effectiveMemberships = useMemo(
+    () => sessionNav?.memberships ?? inheritedSession?.memberships ?? [],
+    [sessionNav?.memberships, inheritedSession?.memberships],
+  );
 
-  const isDark = Boolean(themeCtx?.mounted && themeCtx.resolvedMode === 'dark');
+  const initialDisplayName =
+    userDisplayName ??
+    user?.displayName ??
+    sessionNav?.userDisplayName ??
+    inheritedSession?.userDisplayName;
+
+  const [demoPersonaOverride, setDemoPersonaOverride] = useState<{
+    readonly displayName: string;
+    readonly roles: readonly string[];
+  } | null>(null);
+
+  const resolvedDisplayName =
+    demoPersonaOverride?.displayName ?? initialDisplayName;
+  const resolvedRoles = demoPersonaOverride?.roles ?? effectiveRoles;
 
   useEffect(() => {
-    if (typeof document === 'undefined') {
-      return;
-    }
+    if (!demoModeEnabled) return;
+    let cancelled = false;
+    fetch('/api/demo/persona', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            data?: { activeRole?: string | null; activePersonaId?: string | null };
+            activePersonaId?: string | null;
+          } | null,
+        ) => {
+          const personaId =
+            json?.data?.activePersonaId ??
+            json?.activePersonaId ??
+            json?.data?.activeRole;
+          if (cancelled || !personaId) return;
+          const persona = PUBLIC_DEMO_PERSONA_LIST.find(
+            (item) => item.id === personaId,
+          );
+          if (!persona) return;
+          setDemoPersonaOverride({
+            displayName: persona.displayName,
+            roles: [persona.id],
+          });
+        },
+      )
+      .catch(() => {
+        // Keep server-rendered summary on fetch failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoModeEnabled, pathname]);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
+  const resolvedNavItems = useMemo<readonly AppShellNavItem[]>(() => {
+    if (explicitNavItems && explicitNavItems.length > 0) {
+      return explicitNavItems;
+    }
+    const navContext: WorkspaceSessionNavContext = {
+      roles: resolvedRoles,
+      memberships: effectiveMemberships,
+      workspaceMode: effectiveMode,
+    };
+    if (effectiveMode === 'learner') {
+      return buildLearnerWorkspaceNav(navContext, pathname);
+    }
+    return buildRoleAwareWorkspaceNav(navContext, pathname);
+  }, [
+    explicitNavItems,
+    resolvedRoles,
+    effectiveMemberships,
+    effectiveMode,
+    pathname,
+  ]);
+
+  const primaryHrefs = useMemo(
+    () => getRolePrimaryNavHrefs(resolvedRoles),
+    [resolvedRoles],
+  );
+
+  const primaryNavItems = useMemo(() => {
+    const byHref = new Map(resolvedNavItems.map((item) => [item.href, item]));
+    const picked: AppShellNavItem[] = [];
+    for (const href of primaryHrefs) {
+      const match = byHref.get(href);
+      if (match) {
+        picked.push(match);
+      }
+    }
+    if (picked.length > 0) {
+      return picked;
+    }
+    return resolvedNavItems.slice(0, 6);
+  }, [resolvedNavItems, primaryHrefs]);
+
+  const groupedNav = useMemo(
+    () => groupWorkspaceNavItems(resolvedNavItems),
+    [resolvedNavItems],
+  );
+
+  const isCurrentRouteInPrimary = useMemo(
+    () => primaryNavItems.some((item) => isNavItemActive(item, pathname)),
+    [primaryNavItems, pathname],
+  );
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [moreToolsOpen, setMoreToolsOpen] = useState<boolean>(
+    !isCurrentRouteInPrimary,
+  );
+
+  const [expandedGroups, setExpandedGroups] = useState<
+    Record<WorkspaceNavGroupId, boolean>
+  >(() => {
+    const defaults = new Set(getDefaultExpandedGroups(pathname, resolvedRoles));
+    return {
+      learning: true,
+      assessments: defaults.has('assessments'),
+      marketplace: defaults.has('marketplace'),
+      institution: defaults.has('institution'),
+      platform: defaults.has('platform'),
+    };
+  });
+
+  useEffect(() => {
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        const activeModal = document.querySelector(
-          '[role="dialog"][aria-modal="true"]',
-        );
-        if (activeModal && !paletteOpen) {
-          return;
-        }
         event.preventDefault();
-        setPaletteOpen((prev) => !prev);
+        setCommandPaletteOpen((prev) => !prev);
       }
     };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [paletteOpen]);
-
-  function isGroupExpanded(groupId: WorkspaceNavGroupId): boolean {
-    if (groupId === activeGroupId) {
-      return toggledGroups[groupId] ?? true;
-    }
-    return toggledGroups[groupId] ?? defaultExpanded.has(groupId);
-  }
-
-  function handleToggleGroup(groupId: WorkspaceNavGroupId) {
-    setToggledGroups((prev) => ({
+  const toggleGroup = (groupId: WorkspaceNavGroupId) => {
+    setExpandedGroups((prev) => ({
       ...prev,
-      [groupId]: !isGroupExpanded(groupId),
+      [groupId]: !prev[groupId],
     }));
-  }
+  };
 
-  function handleToggleTheme() {
-    if (!themeCtx) {
-      return;
+  const openCompanionDrawer = (
+    mode?: 'external_copilot' | 'integrated_tutor',
+  ) => {
+    if (companionCtx) {
+      companionCtx.openCompanion(mode);
     }
-    themeCtx.setMode(isDark ? 'light' : 'dark');
-  }
+  };
 
-  const shouldShowSkipLink = showSkipLink ?? mainTag === 'main';
-  const MainContainer = mainTag;
-  const demoModeEnabled = isPublicDemoModeEnabled();
-  const roleChipLabel =
-    workspaceBadge ?? contextLabel ?? (resolvedRoles?.[0] ? 'Account' : null);
+  const effectiveWorkspaceLabel =
+    contextLabel ?? workspaceLabel ?? 'Personal Learner';
+
+  const accountMenuItems: DropdownMenuItem[] = useMemo(() => {
+    const items: DropdownMenuItem[] = [
+      {
+        id: 'account-preferences',
+        label: 'Account & roles',
+        onSelect: () => {
+          if (typeof window !== 'undefined') {
+            window.location.assign('/app/account');
+          }
+        },
+      },
+      {
+        id: 'theme-studio',
+        label: 'Theme Studio',
+        onSelect: () => {
+          if (typeof window !== 'undefined') {
+            window.location.assign('/theme');
+          }
+        },
+      },
+    ];
+    if (demoModeEnabled) {
+      items.push({
+        id: 'switch-demo-role',
+        label: 'Switch Role',
+        onSelect: () => {
+          if (typeof window !== 'undefined') {
+            window.location.assign('/auth/sign-in');
+          }
+        },
+      });
+    }
+    items.push({
+      id: 'sign-out',
+      label: 'Sign out',
+      destructive: true,
+      onSelect: async () => {
+        try {
+          await fetch('/api/auth/session', {
+            method: 'DELETE',
+            credentials: 'same-origin',
+          });
+          if (demoModeEnabled) {
+            await fetch('/api/demo/persona', {
+              method: 'DELETE',
+              credentials: 'same-origin',
+            }).catch(() => null);
+          }
+        } finally {
+          if (typeof window !== 'undefined') {
+            window.location.assign('/auth/sign-in');
+          }
+        }
+      },
+    });
+    return items;
+  }, [demoModeEnabled]);
+
+  const userInitials = useMemo(() => {
+    const name = resolvedDisplayName?.trim() || 'SB';
+    const parts = name.split(/\s+/);
+    if (parts.length >= 2) {
+      return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  }, [resolvedDisplayName]);
+
+  const renderNavLink = (
+    item: AppShellNavItem,
+    onNavigate?: () => void,
+    useShortRoleLabel = false,
+  ) => {
+    const isActive = isNavItemActive(item, pathname);
+    const displayLabel = useShortRoleLabel
+      ? (ROLE_PRIMARY_SHORT_LABELS[item.href] ?? item.label)
+      : item.label;
+
+    return (
+      <Link
+        key={`${useShortRoleLabel ? 'primary' : 'group'}-${item.href}`}
+        href={item.href}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={onNavigate}
+        className={cn(
+          'group flex min-h-10 items-center justify-between gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+          isActive
+            ? 'bg-[var(--color-brand-primary)] text-[var(--color-brand-primary-fg)] shadow-[var(--shadow-xs)]'
+            : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <WorkspaceIcon
+            id={item.iconId ?? 'home'}
+            size={16}
+            className={cn(
+              'shrink-0 transition-colors',
+              isActive
+                ? 'text-[var(--color-brand-primary-fg)]'
+                : 'text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]',
+            )}
+          />
+          <span className="truncate">{displayLabel}</span>
+        </span>
+        {item.badge ? (
+          <span
+            className={cn(
+              'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+              isActive
+                ? 'bg-[var(--color-surface)]/20 text-[var(--color-brand-primary-fg)]'
+                : 'bg-[var(--color-brand-secondary-subtle)] text-[var(--color-brand-secondary-ink)]',
+            )}
+          >
+            {item.badge}
+          </span>
+        ) : null}
+      </Link>
+    );
+  };
+
+  const renderSidebarNavigation = (onNavigate?: () => void) => (
+    <div className="space-y-4">
+      {/* Role-First Primary Navigation (<= 6 top-level links) */}
+      <section aria-label="Main spaces">
+        <p className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase">
+          Main spaces
+        </p>
+        <div className="space-y-0.5">
+          {primaryNavItems.map((item) => renderNavLink(item, onNavigate, true))}
+        </div>
+      </section>
+
+      {/* Progressive Disclosure: Collapsed-by-default "More tools" */}
+      <section
+        aria-label="More tools"
+        className="border-t border-[var(--color-divider)] pt-3"
+      >
+        <button
+          type="button"
+          onClick={() => setMoreToolsOpen((prev) => !prev)}
+          aria-expanded={moreToolsOpen}
+          className="flex min-h-10 w-full items-center justify-between rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+        >
+          <span>More tools</span>
+          <WorkspaceIcon
+            id="chevron-down"
+            size={15}
+            className={cn(
+              'transition-transform duration-150',
+              moreToolsOpen ? 'rotate-180' : 'rotate-0',
+            )}
+          />
+        </button>
+
+        <div className={cn('mt-2 space-y-3', !moreToolsOpen && 'hidden')}>
+          {groupedNav.map(({ meta, items }) => {
+            const isExpanded =
+              !meta.collapsible || expandedGroups[meta.id] !== false;
+            return (
+              <div key={meta.id} className="space-y-1">
+                {meta.collapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(meta.id)}
+                    aria-expanded={isExpanded}
+                    className="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1 text-left text-[11px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    <span>{meta.label}</span>
+                    <WorkspaceIcon
+                      id="chevron-down"
+                      size={14}
+                      className={cn(
+                        'transition-transform duration-150',
+                        isExpanded ? 'rotate-180' : 'rotate-0',
+                      )}
+                    />
+                  </button>
+                ) : (
+                  <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase">
+                    {meta.label}
+                  </p>
+                )}
+
+                <div className={cn('space-y-0.5', !isExpanded && 'hidden')}>
+                  {items.map((item) => renderNavLink(item, onNavigate, false))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
 
   return (
     <div
@@ -335,486 +522,334 @@ function AppShellContent({
         className,
       )}
     >
-      {shouldShowSkipLink ? (
-        <a href={`#${mainId}`} className="sb-skip-link">
+      {showSkipLink ? (
+        <a href="#main-content" className="sb-skip-link">
           Skip to main content
         </a>
       ) : null}
 
-      {/* Sticky Workspace Topbar */}
-      <header className="sb-safe-top sticky top-0 z-[var(--z-sticky)] border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
-        <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-expanded={mobileNavOpen}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:hidden motion-reduce:transition-none"
+              aria-controls="sb-mobile-nav"
+              aria-label={
+                mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'
+              }
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
             >
               <WorkspaceIcon id="menu" size={18} />
             </button>
 
-            <button
-              type="button"
-              onClick={() => writeSidebarCollapsed(!desktopCollapsed)}
-              aria-label={
-                desktopCollapsed
-                  ? 'Expand sidebar navigation'
-                  : 'Collapse sidebar navigation'
-              }
-              aria-expanded={!desktopCollapsed}
-              title={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:inline-flex motion-reduce:transition-none"
-            >
-              <WorkspaceIcon
-                id={desktopCollapsed ? 'panel-expand' : 'panel-collapse'}
-                size={18}
-              />
-            </button>
-
             <Link
-              href="/"
+              href="/app"
               aria-label="Study Buddy home"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-md)] px-1 text-sm font-semibold text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:hidden"
+              className="flex items-center gap-2 rounded-[var(--radius-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <StudyBuddyLogo size={24} className="sm:hidden" />
-              <StudyBuddyLogo
-                size={24}
-                showWordmark
-                className="hidden sm:inline-flex"
-              />
+              <StudyBuddyLogo size={28} showWordmark />
             </Link>
 
-            <span className="hidden max-w-44 truncate text-xs font-semibold text-[var(--color-text-muted)] md:inline-block lg:hidden">
-              {activePageLabel}
+            <span className="hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)] xl:inline-block">
+              {effectiveWorkspaceLabel}
             </span>
-
-            <nav
-              aria-label="Workspace breadcrumb"
-              className="hidden min-w-0 items-center gap-1.5 text-xs lg:flex"
-            >
-              <span className="truncate font-medium text-[var(--color-text-muted)]">
-                {activeGroupLabel}
-              </span>
-              <span className="text-[var(--color-border)]" aria-hidden="true">
-                /
-              </span>
-              <span className="truncate font-semibold text-[var(--color-text)]">
-                {activePageLabel}
-              </span>
-            </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Command Palette Trigger */}
+          {/* Right Global Controls: Search, Study Buddy, Guide, Theme, Single Account Menu */}
+          <div className="flex items-center gap-2">
             <button
-              ref={paletteTriggerRef}
               type="button"
-              data-tour="command-palette-trigger"
-              onClick={() => setPaletteOpen(true)}
+              onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open quick navigation and commands"
-              aria-keyshortcuts="Control+K Meta+K"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] sm:w-52 sm:justify-between md:w-60 motion-reduce:transition-none"
+              data-tour="command-palette-trigger"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-xs text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <span className="inline-flex items-center gap-2">
-                <WorkspaceIcon id="search" size={16} />
-                <span className="hidden sm:inline">Search workspaces...</span>
-              </span>
-              <kbd className="hidden rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-muted)] sm:inline-block">
+              <WorkspaceIcon id="search" size={15} />
+              <span className="hidden sm:inline">Search...</span>
+              <kbd className="hidden rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-text-muted)] md:inline-block">
                 ⌘K
               </kbd>
             </button>
 
-            <OnboardingGuideMenu
-              onOpenPageGuide={() => setGuideDrawerOpen(true)}
-            />
+            <button
+              type="button"
+              onClick={() => openCompanionDrawer()}
+              aria-label="Open Study Buddy AI Companion"
+              data-tour="ai-companion-trigger"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-brand-primary)]/40 bg-[var(--color-brand-primary-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-brand-primary-ink)] transition-colors hover:bg-[var(--color-brand-primary)] hover:text-[var(--color-brand-primary-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <WorkspaceIcon id="companion" size={16} />
+              <span className="hidden md:inline">Study Buddy</span>
+            </button>
 
-            {companion ? (
-              <button
-                type="button"
-                data-tour="ai-companion-trigger"
-                onClick={() => companion.openCompanion()}
-                aria-label="Open Study Buddy AI Companion"
-                aria-expanded={companion.isOpen}
-                title="Study Buddy AI Companion"
-                className={cn(
-                  'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-                  companion.isOpen
-                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]',
-                )}
-              >
-                <WorkspaceIcon
-                  id="companion"
-                  size={16}
-                  className="text-[var(--color-brand-primary-ink)]"
-                />
-                <span className="hidden sm:inline">Companion</span>
-              </button>
-            ) : null}
+            <OnboardingGuideMenu onOpenPageGuide={() => setGuideOpen(true)} />
 
             {themeCtx ? (
               <button
                 type="button"
-                onClick={handleToggleTheme}
-                aria-label={
-                  isDark ? 'Switch to light theme' : 'Switch to dark theme'
+                onClick={() =>
+                  themeCtx.setMode(
+                    themeCtx.resolvedMode === 'dark' ? 'light' : 'dark',
+                  )
                 }
-                aria-pressed={isDark}
-                title={isDark ? 'Light mode' : 'Dark mode'}
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none"
+                aria-label={
+                  themeCtx.resolvedMode === 'dark'
+                    ? 'Switch to light theme'
+                    : 'Switch to dark theme'
+                }
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
-                <WorkspaceIcon id={isDark ? 'sun' : 'moon'} size={17} />
+                <WorkspaceIcon
+                  id={themeCtx.resolvedMode === 'dark' ? 'sun' : 'moon'}
+                  size={16}
+                />
               </button>
             ) : null}
 
-            {resolvedDisplayName || roleChipLabel ? (
-              <Link
-                href="/app/account"
-                className="hidden min-h-11 max-w-44 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:inline-flex motion-reduce:transition-none"
-              >
-                <WorkspaceIcon
-                  id="user"
-                  size={15}
-                  className="text-[var(--color-brand-primary-ink)]"
-                />
-                <span className="truncate">
-                  {resolvedDisplayName ?? roleChipLabel}
-                </span>
-              </Link>
-            ) : null}
-
-            {demoModeEnabled ? (
-              <Link
-                href="/auth/sign-in"
-                title="Switch interactive demo persona"
-                className="hidden min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] lg:inline-flex motion-reduce:transition-none"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Switch Role</span>
-              </Link>
-            ) : null}
+            {/* Single Sleek Account Avatar / Menu */}
+            <DropdownMenu
+              align="end"
+              ariaLabel="Account menu"
+              items={accountMenuItems}
+              trigger={({ open, toggle, ariaProps }) => (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-label={
+                    resolvedDisplayName
+                      ? `Account menu for ${resolvedDisplayName}`
+                      : 'Account menu'
+                  }
+                  className={cn(
+                    'inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1 text-left transition-colors',
+                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
+                    open
+                      ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:border-[var(--color-brand-primary)]',
+                  )}
+                  {...ariaProps}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-primary)] text-[11px] font-bold text-[var(--color-brand-primary-fg)]"
+                  >
+                    {userInitials}
+                  </span>
+                  {resolvedDisplayName ? (
+                    <span className="hidden max-w-[9rem] truncate text-xs font-semibold text-[var(--color-text)] sm:inline">
+                      {resolvedDisplayName}
+                    </span>
+                  ) : null}
+                  <WorkspaceIcon
+                    id="chevron-down"
+                    size={14}
+                    className="text-[var(--color-text-muted)]"
+                  />
+                </button>
+              )}
+            />
 
             {headerActions ? (
-              <div className="flex shrink-0 items-center gap-1.5">
-                {headerActions}
-              </div>
+              <div className="hidden">{headerActions}</div>
             ) : null}
           </div>
         </div>
       </header>
 
-      <div className="flex min-w-0 flex-1">
-        {/* Desktop Collapsible / Compact-Rail Sidebar */}
+      {/* Main Layout Grid */}
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1">
+        {/* Desktop Role-First Slim Sidebar */}
         <aside
           aria-label="Workspace sidebar"
-          data-tour="workspace-nav"
-          className={cn(
-            'hidden shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] duration-150 lg:sticky lg:top-14 lg:flex lg:h-[calc(100dvh-3.5rem)] motion-reduce:transition-none',
-            desktopCollapsed ? 'w-[68px]' : 'w-64',
-          )}
+          data-tour="sidebar-nav"
+          className="hidden w-60 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-4 lg:block"
         >
-          {/* Sidebar Brand Header */}
-          <div
-            className={cn(
-              'flex h-12 shrink-0 items-center border-b border-[var(--color-divider)] px-3',
-              desktopCollapsed ? 'justify-center' : 'justify-between',
-            )}
-          >
-            <Link
-              href="/app"
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-1 text-sm font-semibold text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              title="Study Buddy"
-            >
-              <StudyBuddyLogo
-                size={24}
-                showWordmark={!desktopCollapsed}
-              />
-            </Link>
-          </div>
-
-          {/* Scrollable Grouped Navigation */}
           <nav
-            aria-label={navLabel}
-            className="sb-scroll-surface flex-1 overflow-y-auto px-2.5 py-3"
+            aria-label={navLabel ?? `${effectiveWorkspaceLabel} navigation`}
+            className="sticky top-18 max-h-[calc(100dvh-5.5rem)] overflow-y-auto pr-1"
           >
-            {desktopCollapsed ? (
-              <div className="flex flex-col items-center gap-1">
-                {resolvedNavItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={item.active ? 'page' : undefined}
-                    aria-label={item.label}
-                    title={item.label}
-                    className={cn(
-                      'inline-flex min-h-11 w-11 items-center justify-center rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-                      item.active
-                        ? 'bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)]'
-                        : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
-                    )}
-                  >
-                    <WorkspaceIcon id={item.iconId ?? 'compass'} size={18} />
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {navGroups.map((section) => {
-                  const expanded = isGroupExpanded(section.meta.id);
-                  const groupListId = `sb-nav-group-${section.meta.id}`;
-                  return (
-                    <div key={section.meta.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleGroup(section.meta.id)}
-                        aria-expanded={expanded}
-                        aria-controls={groupListId}
-                        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2 py-1 text-left text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none"
-                      >
-                        <span className="truncate">{section.meta.label}</span>
-                        <span className="inline-flex shrink-0 items-center gap-1.5">
-                          {!expanded ? (
-                            <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-                              {section.items.length}
-                            </span>
-                          ) : null}
-                          <WorkspaceIcon
-                            id={expanded ? 'chevron-down' : 'chevron-right'}
-                            size={14}
-                          />
-                        </span>
-                      </button>
+            {renderSidebarNavigation()}
 
-                      {expanded ? (
-                        <ul id={groupListId} className="mt-1 space-y-0.5">
-                          {section.items.map((item) => (
-                            <li key={item.href}>
-                              <Link
-                                href={item.href}
-                                aria-current={item.active ? 'page' : undefined}
-                                className={cn(
-                                  'group relative flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-                                  item.active
-                                    ? 'bg-[var(--color-brand-primary-subtle)] font-semibold text-[var(--color-brand-primary-ink)]'
-                                    : 'font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
-                                )}
-                              >
-                                {item.active ? (
-                                  <span
-                                    aria-hidden="true"
-                                    className="absolute inset-y-1.5 left-0 w-0.5 rounded-r bg-[var(--color-brand-primary)]"
-                                  />
-                                ) : null}
-                                <span className="flex min-w-0 items-center gap-2.5">
-                                  <WorkspaceIcon
-                                    id={item.iconId ?? 'compass'}
-                                    size={17}
-                                    className={
-                                      item.active
-                                        ? 'text-[var(--color-brand-primary-ink)]'
-                                        : 'text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]'
-                                    }
-                                  />
-                                  <span className="truncate">{item.label}</span>
-                                </span>
-                                {item.badge ? (
-                                  <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-brand-secondary-ink)]">
-                                    {item.badge}
-                                  </span>
-                                ) : null}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  );
-                })}
+            {/* Compact Sidebar Footer */}
+            <div className="mt-5 border-t border-[var(--color-divider)] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-[var(--color-text-muted)]">
+                <Link
+                  href="/app/account"
+                  className="font-medium hover:text-[var(--color-text)]"
+                >
+                  Account
+                </Link>
+                <span>·</span>
+                <Link
+                  href="/theme"
+                  className="font-medium hover:text-[var(--color-text)]"
+                >
+                  Theme
+                </Link>
+                {demoModeEnabled ? (
+                  <>
+                    <span>·</span>
+                    <Link
+                      href="/auth/sign-in"
+                      className="font-semibold text-[var(--color-brand-primary-ink)] hover:underline"
+                    >
+                      Switch Role
+                    </Link>
+                  </>
+                ) : null}
               </div>
-            )}
-          </nav>
-
-          {/* Discreet Sidebar Footer */}
-          {!desktopCollapsed ? (
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--color-divider)] px-3 py-2 text-xs">
-              <Link
-                href="/theme"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1 font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                <WorkspaceIcon id="palette" size={14} />
-                <span>Appearance</span>
-              </Link>
-              <Link
-                href="/"
-                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] px-2 py-1 font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                Public Home
-              </Link>
             </div>
-          ) : null}
+          </nav>
         </aside>
 
-        {/* Main Workspace Content */}
-        <MainContainer
-          id={mainTag === 'main' ? mainId : undefined}
-          tabIndex={mainTag === 'main' ? -1 : undefined}
-          className={cn(
-            'min-w-0 flex-1 focus-visible:outline-none',
-            !hideMobileBottomBar && 'pb-20 lg:pb-8',
-          )}
+        {/* Mobile Slide-Over Navigation Drawer */}
+        {mobileNavOpen ? (
+          <div
+            className="fixed inset-0 z-[var(--z-modal)] flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile workspace navigation"
+          >
+            <div
+              className="fixed inset-0 bg-[var(--color-text)]/45 backdrop-blur-[1px]"
+              onClick={() => setMobileNavOpen(false)}
+              aria-hidden="true"
+            />
+            <nav
+              id="sb-mobile-nav"
+              aria-label="Mobile workspace directory"
+              className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-overlay)]"
+            >
+              <div className="overflow-y-auto pr-1">
+                <div className="mb-3 flex items-center justify-between border-b border-[var(--color-divider)] pb-2.5">
+                  <span className="text-xs font-semibold tracking-wider text-[var(--color-text-muted)] uppercase">
+                    {effectiveWorkspaceLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)]"
+                  >
+                    Close
+                  </button>
+                </div>
+                {renderSidebarNavigation(() => setMobileNavOpen(false))}
+              </div>
+            </nav>
+          </div>
+        ) : null}
+
+        {/* Main Content Landmark */}
+        <MainTag
+          id={MainTag === 'main' ? 'main-content' : undefined}
+          tabIndex={MainTag === 'main' ? -1 : undefined}
+          className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 pb-20 lg:pb-8 focus:outline-none"
         >
           {children}
-        </MainContainer>
+        </MainTag>
       </div>
 
-      {/* Mobile Bottom Quick-Bar (< lg) */}
-      {!hideMobileBottomBar ? (
-        <nav
-          aria-label="Mobile quick navigation"
-          data-tour="workspace-nav"
-          className="sb-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur lg:hidden"
-        >
-          <div className="grid grid-cols-5 gap-0.5 px-1 py-1">
-            {MOBILE_QUICK_ITEMS.map((item) => {
-              const active = resolvedActivePath === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-md)] px-1 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-                    active
-                      ? 'bg-[var(--color-brand-primary-subtle)] font-semibold text-[var(--color-brand-primary-ink)]'
-                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
-                  )}
-                >
-                  <WorkspaceIcon id={item.iconId} size={18} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-expanded={mobileNavOpen}
-              className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-md)] px-1 py-1 text-[11px] font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none"
-            >
-              <WorkspaceIcon id="more" size={18} />
-              <span>More</span>
-            </button>
-          </div>
-        </nav>
-      ) : null}
-
-      {/* Mobile Full Grouped Navigation Drawer */}
-      <Drawer
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        side="left"
-        title="Workspaces"
-        description={contextLabel ?? 'Navigate Study Buddy'}
+      {/* Mobile Primary Quick Navigation Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="fixed right-0 bottom-0 left-0 z-[var(--z-sticky)] border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md lg:hidden"
       >
-        <nav aria-label={`${navLabel} mobile`} className="space-y-4">
-          {navGroups.map((section) => (
-            <div key={section.meta.id}>
-              <p className="px-2 text-xs font-semibold text-[var(--color-text-muted)]">
-                {section.meta.label}
-              </p>
-              <ul className="mt-1.5 space-y-1">
-                {section.items.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={item.active ? 'page' : undefined}
-                      onClick={() => setMobileNavOpen(false)}
-                      className={cn(
-                        'flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
-                        item.active
-                          ? 'bg-[var(--color-brand-primary-subtle)] font-semibold text-[var(--color-brand-primary-ink)]'
-                          : 'font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]',
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <WorkspaceIcon
-                          id={item.iconId ?? 'compass'}
-                          size={18}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.badge ? (
-                        <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-          <div className="border-t border-[var(--color-divider)] pt-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto grid h-14 max-w-md grid-cols-5 items-center px-2">
+          {MOBILE_QUICK_TABS.map((tab) => {
+            const isActive = tab.exact
+              ? pathname === tab.href
+              : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+            return (
               <Link
-                href="/theme"
-                onClick={() => setMobileNavOpen(false)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
+                key={tab.href}
+                href={tab.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-0.5 rounded-[var(--radius-md)] py-1 text-[11px] font-medium transition-colors',
+                  isActive
+                    ? 'font-semibold text-[var(--color-brand-primary-ink)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
+                )}
               >
-                <WorkspaceIcon id="palette" size={16} />
-                <span>Appearance</span>
+                <WorkspaceIcon id={tab.iconId} size={16} />
+                <span className="truncate">{tab.label}</span>
               </Link>
-              {demoModeEnabled ? (
-                <Link
-                  href="/auth/sign-in"
-                  onClick={() => setMobileNavOpen(false)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-                >
-                  <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Switch Role</span>
-                </Link>
-              ) : null}
-              <Link
-                href="/"
-                onClick={() => setMobileNavOpen(false)}
-                className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)]"
-              >
-                Public Home
-              </Link>
-            </div>
-          </div>
-        </nav>
-      </Drawer>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open full workspace directory"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-[var(--radius-md)] py-1 text-[11px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+          >
+            <WorkspaceIcon id="more" size={16} />
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
 
-      {/* Global Cmd/Ctrl+K Command Palette */}
+      {/* Command Palette (Cmd/Ctrl + K) */}
       <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
         navItems={resolvedNavItems}
-        onToggleTheme={themeCtx ? handleToggleTheme : undefined}
-        onOpenWizard={onboarding?.openWizard}
-        onStartTour={onboarding ? () => onboarding.startTour() : undefined}
-        onOpenPageGuide={() => setGuideDrawerOpen(true)}
-        onOpenCompanion={companion ? (mode) => companion.openCompanion(mode) : undefined}
-        activeTourLabel={onboarding?.routeTour?.title ?? 'Today Hub Tour'}
-        isDark={isDark}
+        onToggleTheme={
+          themeCtx
+            ? () =>
+                themeCtx.setMode(
+                  themeCtx.resolvedMode === 'dark' ? 'light' : 'dark',
+                )
+            : undefined
+        }
+        isDark={themeCtx?.resolvedMode === 'dark'}
+        onOpenWizard={onboardingCtx ? () => onboardingCtx.openWizard() : undefined}
+        onStartTour={onboardingCtx ? () => onboardingCtx.startTour() : undefined}
+        onOpenPageGuide={() => setGuideOpen(true)}
+        onOpenCompanion={(mode) => openCompanionDrawer(mode)}
+        activeTourLabel={onboardingCtx?.routeTour?.title}
         demoModeEnabled={demoModeEnabled}
-        triggerRef={paletteTriggerRef}
       />
 
-      {/* Contextual ? Page Guide Drawer */}
+      {/* Contextual Page Guide Drawer */}
       <ContextualGuideDrawer
-        open={guideDrawerOpen}
-        onClose={() => setGuideDrawerOpen(false)}
-        pathname={resolvedActivePath}
-        onStartTour={onboarding ? (tourId) => onboarding.startTour(tourId) : undefined}
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        pathname={pathname}
       />
 
-      {/* Persistent Study Buddy AI Companion Slide-Over */}
+      {/* Companion Drawer */}
       <StudyBuddyCompanionDrawer />
     </div>
   );
+}
+
+export function AppShell(props: AppShellProps) {
+  const onboardingCtx = useOptionalOnboarding();
+  const companionCtx = useOptionalCompanion();
+
+  let content = <AppShellInner {...props} />;
+
+  if (!companionCtx) {
+    content = (
+      <CompanionProvider activePath={props.activePath ?? '/app'}>
+        {content}
+      </CompanionProvider>
+    );
+  }
+
+  if (!onboardingCtx) {
+    content = (
+      <OnboardingProvider
+        userKey={props.userDisplayName ?? props.user?.displayName}
+        roles={props.sessionNav?.roles ?? props.user?.roles}
+      >
+        {content}
+      </OnboardingProvider>
+    );
+  }
+
+  return content;
 }

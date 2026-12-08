@@ -35,6 +35,7 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -54,11 +55,11 @@ import {
   type CalendarSyncConflictStatusView,
   type ErrorNotebookCategoryView,
   type ErrorNotebookEntryView,
-  type PersonalPlanInstanceView,
   type PlanVisibilityView,
   type RecurrencePatternView,
   type ScheduleActivityItemView,
   type ScheduleItemStatusView,
+  type SchedulePlanInstanceView,
   type StudyPlanSourceView,
   type SyncedCalendarBindingView,
 } from './plannerClientTypes';
@@ -68,7 +69,7 @@ const CSRF_HEADER_VALUE = '1';
 
 export interface LearningPlannerViewProps {
   readonly initialPlans: readonly StudyPlanSourceView[] | null;
-  readonly initialInstances: readonly PersonalPlanInstanceView[] | null;
+  readonly initialInstances: readonly SchedulePlanInstanceView[] | null;
   readonly initialCalendarBindings?: readonly SyncedCalendarBindingView[];
   readonly calendarProviderConfigured?: boolean;
   readonly initialErrorEntries?: readonly ErrorNotebookEntryView[];
@@ -169,7 +170,7 @@ export function LearningPlannerView({
     initialPlans,
   );
   const [instances, setInstances] = useState<
-    readonly PersonalPlanInstanceView[] | null
+    readonly SchedulePlanInstanceView[] | null
   >(initialInstances);
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(
     initialInstances && initialInstances.length > 0
@@ -397,7 +398,7 @@ export function LearningPlannerView({
     [errorEntries],
   );
 
-  function replaceInstanceInState(updated: PersonalPlanInstanceView) {
+  function replaceInstanceInState(updated: SchedulePlanInstanceView) {
     setInstances((prev) => {
       if (!prev) return [updated];
       const exists = prev.some((item) => item.id === updated.id);
@@ -433,7 +434,7 @@ export function LearningPlannerView({
       });
       const payload = (await response.json().catch(() => ({}))) as {
         plans?: StudyPlanSourceView[];
-        instances?: PersonalPlanInstanceView[];
+        instances?: SchedulePlanInstanceView[];
       } & ApiErrorPayload;
 
       if (!response.ok || !payload.plans || !payload.instances) {
@@ -545,7 +546,7 @@ export function LearningPlannerView({
       });
 
       const adoptPayload = (await adoptResponse.json().catch(() => ({}))) as {
-        instance?: PersonalPlanInstanceView;
+        instance?: SchedulePlanInstanceView;
       } & ApiErrorPayload;
 
       if (!adoptResponse.ok || !adoptPayload.instance) {
@@ -597,7 +598,7 @@ export function LearningPlannerView({
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
-        instance?: PersonalPlanInstanceView;
+        instance?: SchedulePlanInstanceView;
       } & ApiErrorPayload;
 
       if (!response.ok || !payload.instance) {
@@ -648,7 +649,7 @@ export function LearningPlannerView({
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
-        instance?: PersonalPlanInstanceView;
+        instance?: SchedulePlanInstanceView;
       } & ApiErrorPayload;
 
       if (!response.ok || !payload.instance) {
@@ -725,7 +726,7 @@ export function LearningPlannerView({
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
-        instance?: PersonalPlanInstanceView;
+        instance?: SchedulePlanInstanceView;
       } & ApiErrorPayload;
 
       if (!response.ok || !payload.instance) {
@@ -826,7 +827,7 @@ export function LearningPlannerView({
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
-        instance?: PersonalPlanInstanceView;
+        instance?: SchedulePlanInstanceView;
         coveragePercent?: number;
       } & ApiErrorPayload;
 
@@ -1122,7 +1123,7 @@ export function LearningPlannerView({
 
       const payload = (await response.json().catch(() => ({}))) as {
         proposal?: AdaptivePlanningProposalView;
-        instance?: PersonalPlanInstanceView | null;
+        instance?: SchedulePlanInstanceView | null;
       } & ApiErrorPayload;
 
       if (!response.ok || !payload.proposal) {
@@ -1714,6 +1715,37 @@ export function LearningPlannerView({
                               >
                                 {isEditing ? 'Close' : 'Log Progress'}
                               </Button>
+                              <CardActionMenu
+                                ariaLabel={`Actions for ${item.title}`}
+                                items={[
+                                  {
+                                    id: `edit-${item.itemId}`,
+                                    label: isEditing ? 'Close Editor' : 'Edit & Reschedule',
+                                    onSelect: () =>
+                                      isEditing
+                                        ? setEditingItemId(null)
+                                        : openProgressEditor(item),
+                                  },
+                                  {
+                                    id: `complete-${item.itemId}`,
+                                    label: 'Mark Complete',
+                                    disabled: item.status === 'completed',
+                                    onSelect: () =>
+                                      void handleSaveProgress(
+                                        selectedInstance.id,
+                                        item.itemId,
+                                        {
+                                          status: 'completed',
+                                          completionPercent: 100,
+                                          actualMinutesSpent:
+                                            item.actualMinutesSpent > 0
+                                              ? item.actualMinutesSpent
+                                              : item.durationMinutes,
+                                        },
+                                      ),
+                                  },
+                                ]}
+                              />
                             </div>
                           </div>
 
@@ -2129,7 +2161,7 @@ export function LearningPlannerView({
           <span>
             {isCalendarAdapterConfigured
               ? 'Google Calendar Adapter Configured'
-              : 'Unconfigured — fail-closed'}
+              : 'Not connected — calendar sync paused'}
           </span>
         </span>
       </div>
@@ -2265,7 +2297,12 @@ export function LearningPlannerView({
       <WorkspacePageHeader
         groupLabel="My Learning"
         title="Study Planner & Schedule"
-        subtitle="Manage derived personal schedules, review source plan diffs safely, and reconcile Error Notebook revision proposals."
+        subtitle="Manage your personal study schedules, review course plan updates safely, and approve revision suggestions."
+        infoPopover={{
+          label: 'Your schedule stays yours — updates ask before changing anything',
+          title: 'Personal schedule protection',
+          body: 'Your schedule is a personal copy. Course or source plan updates appear as optional suggestions and never silently overwrite your sessions.',
+        }}
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2274,19 +2311,6 @@ export function LearningPlannerView({
         }
         actions={
           <div data-tour="planner-actions" className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleRefreshPlanner}
-              disabled={isRefreshing}
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
-            </Button>
             <Button
               type="button"
               variant="secondary"
@@ -2314,6 +2338,21 @@ export function LearningPlannerView({
             </Button>
           </div>
         }
+        secondaryActions={[
+          {
+            id: 'new-study-plan',
+            label: 'New Study Plan',
+            onSelect: () => {
+              setCreatePlanError(null);
+              setIsCreatePlanDrawerOpen(true);
+            },
+          },
+          {
+            id: 'check-plan-updates',
+            label: isRefreshing ? 'Checking...' : 'Check Plan Updates',
+            onSelect: () => void handleRefreshPlanner(),
+          },
+        ]}
       />
 
       {isOffline ? (

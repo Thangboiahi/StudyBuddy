@@ -3979,7 +3979,7 @@ describe('Phase 17 — DD-oodle & Coaching Integrations Resilience & Security Ma
     expect(connectionsHtml).toContain('DD-oodle Active Pilot');
     expect(connectionsHtml).toContain('Coaching LMS Paused');
     expect(connectionsHtml).toContain('Legacy Portal Revoked');
-    expect(connectionsHtml).toContain('Pilot Mode (v1.0-pilot)');
+    expect(connectionsHtml).toContain('Pilot (v1.0-pilot)');
     expect(connectionsHtml).toContain('Paused');
     expect(connectionsHtml).toContain('Revoked');
     expect(connectionsHtml).toContain('Disconnect &amp; Revoke All Tokens');

@@ -221,7 +221,7 @@ describe('Phase 24 (P24-02): Persistent Study Buddy AI Companion UI, Dual-Mode S
     expect(html).toContain('39 / 40 credits left');
     expect(html).toContain('CSAT Reasoning (35% mastery)');
     expect(html).toContain('Suggested Plan Action');
-    expect(html).toContain('Approval Required');
+    expect(html).toContain('Preview — won&#x27;t change your plan until you approve');
     expect(html).toContain('/app/planner');
     expect(html).toContain(formatCompanionUtcTime('2026-12-07T05:31:00.000Z'));
     expect(html).toContain('Ask Study Buddy');
@@ -276,7 +276,7 @@ describe('Phase 24 (P24-02): Persistent Study Buddy AI Companion UI, Dual-Mode S
       ),
     );
 
-    expect(html).toContain('Graded Examination Lockout Active');
+    expect(html).toContain('Study Buddy is paused during your exam');
     expect(html).toContain('UPSC Prelims Polity &amp; CSAT Mock #1');
     expect(html).toContain('Refresh Lockout Status');
     expect(html).not.toContain('Generate Grounded Prompt');

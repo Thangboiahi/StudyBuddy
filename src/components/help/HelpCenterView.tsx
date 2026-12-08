@@ -538,10 +538,10 @@ export function HelpCenterView({
         <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
           <div className="space-y-1.5">
             <h3 className="text-sm font-bold text-[var(--color-text)]">
-              Account Identity, Active Roles &amp; Privacy Boundary
+              Account, Roles &amp; Privacy Settings
             </h3>
             <p className="text-sm leading-6 text-[var(--color-text-muted)]">
-              Inspect your server-verified role grants, institutional memberships, theme sync, and guardian supervision fail-closed status.
+              Manage your active roles, school memberships, theme preferences, and parent or guardian access settings.
             </p>
           </div>
           <div>

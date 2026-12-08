@@ -571,7 +571,7 @@ describe('Phase 22 P22-04 operations, integrations, developer, live, institution
     expect(html).toContain('Publish Notice');
     expect(html).toContain('Institutions');
     expect(html).toContain('Active Roles');
-    expect(html).toContain('Personal vs. Institutional Boundary');
+    expect(html).toContain('Your personal data stays yours');
 
     const emptyHtml = renderWithToast(
       createElement(InstitutionWorkspaceView, {
@@ -595,7 +595,7 @@ describe('Phase 22 P22-04 operations, integrations, developer, live, institution
         persistenceConfigured: true,
       }),
     );
-    expect(html).toContain('Personal Schedule Protected');
+    expect(html).toContain('Your study plan stays yours');
     expect(html).toContain('New Assignment');
     expect(html).toContain('Distribute');
     expect(html).toContain('Active Assignments');
@@ -623,9 +623,9 @@ describe('Phase 22 P22-04 operations, integrations, developer, live, institution
         persistenceConfigured: true,
       }),
     );
-    expect(html).toContain('Schedule Live Session');
+    expect(html).toContain('Schedule Session');
     expect(html).toContain('Live Now');
-    expect(html).toContain('LIVE_PROVIDER_NOT_CONFIGURED');
+    expect(html).toContain('External meeting links active');
     expect(html).toContain('2026-12-05 14:00 UTC');
 
     const emptyHtml = renderWithToast(
@@ -812,7 +812,7 @@ describe('Phase 22 P22-04 operations, integrations, developer, live, institution
     expect(html).toContain('Account &amp; Security');
     expect(html).toContain('href="/theme"');
     expect(html).toContain('Active Roles');
-    expect(html).toContain('Institution Links');
+    expect(html).toContain('Connected Institutions');
     expect(html).toContain('Sign out current session');
     expect(html).toContain('Revoke all devices');
     expect(html).toContain('2026-12-04 15:45 UTC');

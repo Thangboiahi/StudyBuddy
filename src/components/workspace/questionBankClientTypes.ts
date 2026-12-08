@@ -341,3 +341,6 @@ export interface ClientImmutableQuestionSnapshot {
   readonly sourceAttribution: string;
   readonly capturedAt: string;
 }
+
+export type ClientLockedQuestionVersion = ClientImmutableQuestionSnapshot;
+

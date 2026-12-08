@@ -9,46 +9,40 @@ export const TOUR_DEFINITIONS: readonly TourDefinition[] = [
     matchPaths: ['/app'],
     steps: [
       {
-        id: 'today-nav',
-        targetSelector: '[data-tour="workspace-nav"]',
-        title: 'Role-Adaptive Workspace Navigation',
+        id: 'today-command-bar',
+        targetSelector: '[data-tour="command-palette-trigger"]',
+        title: 'Quick Search & Commands (Cmd / Ctrl + K)',
         description:
-          'Navigation groups adapt to your active roles—independent learner, student, teacher, creator, or operator—while keeping personal tools clearly separated.',
-        tip: 'Collapse the desktop sidebar to a compact icon rail anytime, or tap More on mobile for the full workspace index.',
+          'Jump straight to any workspace, search syllabus topics, or switch themes without hunting through menus.',
+        tip: 'Press Cmd+K (or Ctrl+K) from any screen to open instant search.',
+        placement: 'bottom',
+      },
+      {
+        id: 'today-sidebar-nav',
+        targetSelector: '[data-tour="sidebar-nav"]',
+        title: 'Role-First Main Spaces',
+        description:
+          'Your sidebar highlights the 5–6 spaces you use most for your active role, while keeping every other tool one click away under "More tools".',
+        tip: 'One account works across self-study, school classes, teaching, and course creation.',
         placement: 'right',
       },
       {
-        id: 'today-pulse',
-        targetSelector: '[data-tour="today-kpi-pulse"]',
-        title: "Today's Learning Pulse",
+        id: 'today-companion-trigger',
+        targetSelector: '[data-tour="ai-companion-trigger"]',
+        title: 'Study Buddy AI Companion',
         description:
-          'Track your daily focus blocks, active personal goals, private notes count, and upcoming deadlines at a calm glance without clutter.',
-        tip: 'Schedule coverage stays strictly separate from measured assessment mastery so completion never overstates exam readiness.',
+          'Open the Study Buddy drawer anytime to generate free prompts for ChatGPT/Claude/Gemini (0 Credits) or ask the built-in AI Tutor.',
+        tip: 'AI help automatically pauses during graded exams to keep testing fair.',
         placement: 'bottom',
       },
       {
-        id: 'today-actions',
-        targetSelector: '[data-tour="today-quick-actions"]',
-        title: 'Quick Actions & Core Study Loop',
+        id: 'today-main-content',
+        targetSelector: '#main-content',
+        title: 'Focused Daily Study Queue',
         description:
-          'Move seamlessly through Study Planner, Progress & Mastery, zero-credit Prompt Studio, and Timed Exams from one focused action grid.',
-        placement: 'top',
-      },
-      {
-        id: 'today-notes',
-        targetSelector: '[data-tour="today-personal-notes"]',
-        title: 'Private Personal Notes & Bookmarks',
-        description:
-          'Personal space — never visible to institutions or guardians. Your goals, study notes, and bookmarks stay yours even if you leave an institution.',
-        placement: 'left',
-      },
-      {
-        id: 'today-cmdk',
-        targetSelector: '[data-tour="command-palette-trigger"]',
-        title: 'Instant Jump with Cmd/Ctrl+K',
-        description:
-          'Press Cmd+K (Mac) or Ctrl+K (Windows/Linux) on any screen to jump across workspaces, switch themes, or replay this guide.',
-        placement: 'bottom',
+          'Review due study blocks, upcoming tests, and your active study streak in one calm daily view.',
+        tip: 'Click any task to start studying or open the guide menu (?) for screen-specific tips.',
+        placement: 'center',
       },
     ],
   },
@@ -60,142 +54,140 @@ export const TOUR_DEFINITIONS: readonly TourDefinition[] = [
     matchPaths: ['/app/planner'],
     steps: [
       {
-        id: 'planner-coverage',
-        targetSelector: '[data-tour="planner-coverage-strip"]',
-        title: 'Schedule Coverage vs. Measured Mastery',
+        id: 'planner-personal-copy',
+        targetSelector: '#main-content',
+        title: 'Your Schedule Stays Yours',
         description:
-          'Your schedule completion ring measures planned study tasks only, while Subject Mastery stays anchored to released assessment results.',
-        placement: 'bottom',
+          'Whether you build a plan from scratch or adopt a shared template from a teacher or creator, you get your own personal schedule.',
+        tip: 'If a template author publishes an update, you decide whether to merge changes or keep your schedule as-is.',
+        placement: 'center',
       },
       {
-        id: 'planner-drawers',
-        targetSelector: '[data-tour="planner-actions"]',
+        id: 'planner-progressive-drawers',
+        targetSelector: '#main-content',
         title: 'Progressive Authoring Drawers',
         description:
-          'Use New Study Plan and Add Task to stage new schedules or sessions inside calm slide-over drawers without losing your place.',
-        placement: 'bottom',
+          'Create plans, add study tasks, or adjust recurrence in slide-over drawers so your calendar and task list stay uncluttered.',
+        tip: 'Press Escape anytime to close a drawer without losing your place.',
+        placement: 'center',
       },
       {
-        id: 'planner-source-protection',
-        targetSelector: '[data-tour="planner-tabs"]',
-        title: 'Personal Copies & Source Update Protection',
+        id: 'planner-adaptive-proposals',
+        targetSelector: '#main-content',
+        title: 'Preview Revision Suggestions Safely',
         description:
-          'Every adopted plan creates your own derived copy. When a source template changes, Study Buddy prompts you to merge or keep your schedule—zero silent overwrites.',
-        placement: 'top',
+          'When practice tests reveal weak topics, Study Buddy suggests revision blocks as a preview—nothing changes on your calendar until you approve.',
+        placement: 'center',
       },
       {
-        id: 'planner-error-notebook',
-        targetSelector: '[data-tour="planner-tabs"]',
-        title: 'Error Notebook & Approval-Gated Revisions',
+        id: 'planner-calendar-sync',
+        targetSelector: '[data-tour="sidebar-nav"]',
+        title: 'Optional Google Calendar Sync',
         description:
-          'Open the Error Notebook & Proposals tab to log conceptual gaps and explicitly accept or reject weak-topic recovery sessions before they touch your agenda.',
-        placement: 'top',
+          'Keep Study Buddy as your primary study schedule and optionally sync focus blocks to Google Calendar from Integrations.',
+        placement: 'right',
       },
     ],
   },
   {
     id: 'assessment_mastery',
-    title: 'Assessments & Mastery Tour',
-    shortLabel: 'Mastery & Exams',
+    title: 'Assessment & Mastery Tour',
+    shortLabel: 'Exams & Progress',
     entryPath: '/app/progress',
-    matchPaths: ['/app/progress', '/app/exams'],
+    matchPaths: ['/app/progress', '/app/exams', '/app/tests', '/app/results'],
     steps: [
       {
-        id: 'mastery-rings',
-        targetSelector: '[data-tour="progress-dual-rings"]',
-        title: 'Spot the Coverage-to-Mastery Gap',
+        id: 'assessment-fair-questions',
+        targetSelector: '#main-content',
+        title: 'Fair, Locked-In Exam Questions',
         description:
-          'Compare Self-Reported Schedule Coverage side by side against Measured Assessment Mastery derived strictly from released evaluations.',
-        placement: 'bottom',
+          'Once a test is published, its questions and grading rules stay fixed for every attempt so scoring is always fair.',
+        placement: 'center',
       },
       {
-        id: 'mastery-weak-topics',
-        targetSelector: '[data-tour="progress-mastery-list"]',
-        title: 'Filter Weak Topics Below 70%',
+        id: 'assessment-exam-modes',
+        targetSelector: '#main-content',
+        title: 'Practice Mode vs. Timed Exams',
         description:
-          'Open the Topic Mastery & Sync tab to filter weak topics (< 70%), inspect Practice vs. Exam accuracy, and stage approval-gated revision blocks.',
-        placement: 'top',
+          'Use Practice Mode for immediate explanations, or Examination Mode for a realistic timer, automatic saving, and paused AI tools.',
+        tip: 'Your first eligible attempt counts toward official rankings; repeat attempts stay open for personal practice.',
+        placement: 'center',
       },
       {
-        id: 'mastery-exams-integrity',
-        targetSelector: '[data-tour="exams-directory"]',
-        title: 'Timed Exam Integrity vs. Practice Feedback',
+        id: 'assessment-mistake-journal',
+        targetSelector: '#main-content',
+        title: 'Turn Mistakes into Daily Revision',
         description:
-          'On Exams & Practice, Examination mode enforces server-authoritative clocks and keeps answer keys sealed until official release; Practice mode provides immediate feedback.',
-        tip: 'Your first eligible examination attempt governs official rankings, while later runs stay open for personal practice.',
-        placement: 'top',
+          'Log missed questions in your Error Notebook and track measured topic mastery alongside schedule completion.',
+        placement: 'center',
       },
       {
-        id: 'mastery-cmdk',
-        targetSelector: '[data-tour="command-palette-trigger"]',
-        title: 'Switch Across the Learning Loop',
+        id: 'assessment-revision-loop',
+        targetSelector: '[data-tour="ai-companion-trigger"]',
+        title: '1-Click Revision Prompts',
         description:
-          'Use Cmd/Ctrl+K anytime to move quickly between Exams & Practice, Results & Rankings, Progress & Loop, and Study Planner.',
+          'Use the Study Buddy button to turn your weak topics into targeted practice questions or flashcards.',
         placement: 'bottom',
       },
     ],
   },
   {
     id: 'prompt_studio',
-    title: 'Prompt Studio Tour',
+    title: '0-Credit Prompt Studio Tour',
     shortLabel: 'Prompt Studio',
     entryPath: '/app/prompt-studio',
-    matchPaths: ['/app/prompt-studio'],
+    matchPaths: ['/app/prompt-studio', '/app/imports'],
     steps: [
       {
-        id: 'prompt-zero-credits',
-        targetSelector: '[data-tour="prompt-zero-credit"]',
-        title: '0 Study Buddy AI Credits Required',
+        id: 'prompt-zero-credit',
+        targetSelector: '#main-content',
+        title: 'Use Your Own AI Tools for Free (0 Credits)',
         description:
-          'Prompt Studio formats structured prompts for your own external ChatGPT, Gemini, or Claude sessions—never spending Study Buddy AI credits.',
-        placement: 'bottom',
+          'Generate structured prompts for ChatGPT, Claude, or Gemini using your syllabus topics—without spending any Study Buddy AI credits.',
+        placement: 'center',
       },
       {
-        id: 'prompt-builder',
-        targetSelector: '[data-tour="prompt-workbench"]',
-        title: 'Structured Task & Context Builder',
+        id: 'prompt-honest-sources',
+        targetSelector: '#main-content',
+        title: 'Honest Citations & Clear Formatting',
         description:
-          'Select a task kind, supply subject, book edition, or source notes, and embed schema v1.0.0 provenance safeguards automatically.',
-        placement: 'top',
+          'Every prompt includes clear JSON formatting rules and reminds external AI tools never to invent fake textbook page numbers.',
+        placement: 'center',
       },
       {
-        id: 'prompt-export',
-        targetSelector: '[data-tour="prompt-workbench"]',
-        title: 'Copy, Download & Review Safety Checklists',
+        id: 'prompt-import-preview',
+        targetSelector: '[data-tour="sidebar-nav"]',
+        title: 'Preview Before Saving in Import Centre',
         description:
-          'Copy the generated prompt or download it as UTF-8 text, and open Workflow Guides for printable batching and verification checklists.',
-        placement: 'top',
+          'Paste the JSON reply from your external AI into Import Centre to check every field and preview the draft before saving.',
+        placement: 'right',
       },
       {
-        id: 'prompt-import-handoff',
-        targetSelector: '[data-tour="command-palette-trigger"]',
-        title: 'Validate JSON Safely in Import Centre',
+        id: 'prompt-companion-shortcut',
+        targetSelector: '[data-tour="ai-companion-trigger"]',
+        title: 'Available From Any Screen',
         description:
-          'Once your external AI returns JSON, open Import Centre (/app/imports) via header link or Cmd/Ctrl+K to validate against schema v1.0.0 before saving drafts.',
+          'You can also generate free external prompts directly from the Study Buddy drawer in the top bar without leaving your current page.',
         placement: 'bottom',
       },
     ],
   },
-] as const;
-
-const TOUR_BY_ID: ReadonlyMap<TourId, TourDefinition> = new Map(
-  TOUR_DEFINITIONS.map((tour) => [tour.id, tour]),
-);
+];
 
 export function getAllTours(): readonly TourDefinition[] {
   return TOUR_DEFINITIONS;
 }
 
-export function getTourById(id: TourId): TourDefinition | null {
-  return TOUR_BY_ID.get(id) ?? null;
+export function getTourById(id: TourId | string | null | undefined): TourDefinition | null {
+  if (!id) {
+    return null;
+  }
+  return TOUR_DEFINITIONS.find((tour) => tour.id === id) ?? null;
 }
 
 export function getTourForPathname(pathname: string): TourDefinition | null {
-  const cleanPath = pathname.split('?')[0] ?? pathname;
-  for (const tour of TOUR_DEFINITIONS) {
-    if (tour.matchPaths.includes(cleanPath)) {
-      return tour;
-    }
-  }
-  return null;
+  const clean = (pathname.split('?')[0] ?? pathname).replace(/\/+$/, '') || '/';
+  return (
+    TOUR_DEFINITIONS.find((tour) => tour.matchPaths.includes(clean)) ?? null
+  );
 }

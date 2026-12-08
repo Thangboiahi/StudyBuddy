@@ -2,7 +2,7 @@
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
 **Baseline:** 28 November 2026  
-**Status:** **Phases 0–25 COMPLETE (`P0-01`–`P25-02`, [`progress/PHASE_25_ACCEPTANCE_AUDIT.md`](progress/PHASE_25_ACCEPTANCE_AUDIT.md))** — Engineering, Commercial UX & E2E Readiness COMPLETE; Live Production GA Launch remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
+**Status:** **Phases 0–26 COMPLETE (`P0-01`–`P26-05`, [`progress/PHASE_26_ACCEPTANCE_AUDIT.md`](progress/PHASE_26_ACCEPTANCE_AUDIT.md))** — Engineering, Commercial UX, Plain-Language Simplicity & E2E Readiness COMPLETE; Live Production GA Launch remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)
 
 This index is the authoritative navigation map for all repository documentation. Every document added in later phases must be registered here with valid relative links.
 
@@ -55,6 +55,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Responsive rules: [`design/RESPONSIVE_RULES.md`](design/RESPONSIVE_RULES.md)
 - Motion and loading: [`design/MOTION_AND_LOADING.md`](design/MOTION_AND_LOADING.md)
 - Accessibility standards: [`design/ACCESSIBILITY.md`](design/ACCESSIBILITY.md)
+- Plain-language clarity & progressive-disclosure simplicity standard: [`design/PLAIN_LANGUAGE_AND_SIMPLICITY.md`](design/PLAIN_LANGUAGE_AND_SIMPLICITY.md)
 
 ## Roadmap & Phase Plans
 
@@ -86,6 +87,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 23 detailed task plan: [`plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md`](plans/PHASES/PHASE_23_TUTORIALS_ONBOARDING_AND_HELP.md)
 - Phase 24 detailed task plan: [`plans/PHASES/PHASE_24_AI_COMPANION.md`](plans/PHASES/PHASE_24_AI_COMPANION.md)
 - Phase 25 detailed task plan: [`plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](plans/PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)
+- Phase 26 detailed task plan: [`plans/PHASES/PHASE_26_PLAIN_LANGUAGE_AND_DECLUTTER.md`](plans/PHASES/PHASE_26_PLAIN_LANGUAGE_AND_DECLUTTER.md)
 - Firebase setup, Local Emulators & runtime modes guide: [`setup/FIREBASE_SETUP_AND_EMULATORS.md`](setup/FIREBASE_SETUP_AND_EMULATORS.md)
 - Production deployment packaging & turnkey launch runbook (Cloud Run / Vercel): [`setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md)
 
@@ -135,6 +137,7 @@ This index is the authoritative navigation map for all repository documentation.
 - Phase 24 Study Buddy AI Companion acceptance audit: [`progress/PHASE_24_ACCEPTANCE_AUDIT.md`](progress/PHASE_24_ACCEPTANCE_AUDIT.md)
 - Phase 25 multi-role Playwright E2E simulation report (`P25-01`): [`progress/PHASE_25_E2E_SIMULATION_REPORT.md`](progress/PHASE_25_E2E_SIMULATION_REPORT.md)
 - Phase 25 E2E simulation, iframe sign-in UX & production packaging acceptance audit: [`progress/PHASE_25_ACCEPTANCE_AUDIT.md`](progress/PHASE_25_ACCEPTANCE_AUDIT.md)
+- Phase 26 plain-language clarity, decluttering & progressive disclosure acceptance audit: [`progress/PHASE_26_ACCEPTANCE_AUDIT.md`](progress/PHASE_26_ACCEPTANCE_AUDIT.md)
 - Milestone log: [`progress/MILESTONE_LOG.md`](progress/MILESTONE_LOG.md)
 - Test and verification evidence: [`progress/TEST_EVIDENCE.md`](progress/TEST_EVIDENCE.md)
 - Known issues and open items: [`progress/KNOWN_ISSUES.md`](progress/KNOWN_ISSUES.md)

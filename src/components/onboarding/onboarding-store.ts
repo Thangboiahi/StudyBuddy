@@ -38,7 +38,7 @@ export const ONBOARDING_GOAL_OPTIONS: readonly OnboardingGoalOption[] = [
     id: 'teaching_cohorts',
     title: 'Teaching & Cohort Delivery',
     description:
-      'Distribute selective assignments, author immutable tests, grade descriptive answers fairly, and coordinate live cohort sessions.',
+      'Distribute selective assignments, build fair practice tests, grade descriptive answers clearly, and coordinate live cohort sessions.',
     audienceHint: 'Teachers, evaluators & institution admins',
     iconId: 'building',
   },
@@ -147,9 +147,9 @@ const STARTER_TRACKS_BY_GOAL: Record<
     },
     {
       id: 'tc-tests',
-      title: 'Build an Immutable Test Snapshot',
+      title: 'Build a Fair Practice Test',
       description:
-        'Configure sections, timing modes, and release policies before publishing candidate-safe snapshots.',
+        'Configure sections, timing modes, and release policies before publishing locked-in exam papers.',
       href: '/app/tests',
       routeLabel: 'Test Builder',
       iconId: 'sliders',
@@ -169,7 +169,7 @@ const STARTER_TRACKS_BY_GOAL: Record<
       id: 'cp-creator',
       title: 'Open Creator Workspace',
       description:
-        'Publish study packs, configure marketplace visibility, and inspect zero-PII storefront analytics.',
+        'Publish study packs, configure marketplace visibility, and inspect privacy-safe storefront analytics.',
       href: '/app/creator',
       routeLabel: 'Creator Workspace',
       iconId: 'layers',
@@ -216,7 +216,7 @@ const STARTER_TRACKS_BY_GOAL: Record<
       id: 'pi-ops',
       title: 'Check SLOs & Release Readiness',
       description:
-        'Review service burn rates, kill switches, residency policies, and fail-closed readiness gates.',
+        'Review service burn rates, kill switches, residency policies, and release readiness checks.',
       href: '/app/platform-ops',
       routeLabel: 'Platform Ops',
       iconId: 'shield',

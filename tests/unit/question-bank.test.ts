@@ -1040,9 +1040,7 @@ describe('Phase 8 P8-02 — Question Bank API Routes & /app/question-bank Author
     );
     expect(populatedHtml).toContain('SSR Verification Bank');
     expect(populatedHtml).toContain('What is NewtonSecond Law of Motion?');
-    expect(populatedHtml).toContain(
-      'Prompt Studio JSON Draft Import (0 AI Credits)',
-    );
+    expect(populatedHtml).toContain('Import JSON Draft (0 Credits)');
     expect(populatedHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
     const emptyHtml = renderToStaticMarkup(

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { StudyBuddyLogo } from '@/components/brand/StudyBuddyLogo';
 import { DemoLaunchButton } from '@/components/demo/DemoLaunchButton';
-import { useTheme } from '@/components/theme/ThemeProvider';
+import { useOptionalTheme } from '@/components/theme/ThemeProvider';
 import { Drawer } from '@/components/ui/Drawer';
 import { cn } from '@/lib/cn';
 import { isPublicDemoModeEnabled } from '@/lib/env/public';
@@ -21,14 +21,16 @@ const PRIMARY_NAV_LINKS = [
 
 export function PublicHeader() {
   const pathname = usePathname() ?? '/';
-  const { resolvedMode, mounted, setMode } = useTheme();
+  const theme = useOptionalTheme();
+  const resolvedMode = theme?.resolvedMode ?? 'light';
+  const mounted = theme?.mounted ?? false;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const demoEnabled = isPublicDemoModeEnabled();
   const isDark = mounted && resolvedMode === 'dark';
 
   function handleToggleTheme() {
-    setMode(isDark ? 'light' : 'dark');
+    theme?.setMode(isDark ? 'light' : 'dark');
   }
 
   function isRouteActive(href: string): boolean {

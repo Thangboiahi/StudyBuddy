@@ -273,12 +273,12 @@ export function DemoSignInSwitcher() {
     <div className="space-y-4">
       <div className="space-y-1">
         <p className="text-sm font-medium text-[var(--color-text)]">
-          Choose a role to explore Study Buddy immediately
+          Choose a role to try Study Buddy right away
         </p>
         <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-          Each persona uses realistic seeded data with server-enforced role,
-          privacy, and entitlement boundaries. Switch roles anytime from the
-          workspace topbar or Command Palette.
+          Each demo profile is pre-loaded with realistic data so you can explore
+          the exact screens for that role. Switch roles anytime from your
+          account menu or Command Palette.
         </p>
       </div>
 
@@ -331,7 +331,7 @@ export function DemoSignInSwitcher() {
       <div
         role="list"
         aria-label="Interactive demo personas"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
       >
         {personas.map((persona) => {
           const isCurrent = persona.id === activePersonaId;
@@ -342,13 +342,13 @@ export function DemoSignInSwitcher() {
               key={persona.id}
               role="listitem"
               className={cn(
-                'flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-4 transition-colors motion-reduce:transition-none',
+                'flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border p-3.5 transition-colors motion-reduce:transition-none',
                 isCurrent
                   ? 'border-[var(--color-brand-primary)] bg-[var(--color-surface-raised)]'
                   : 'border-[var(--color-border)] bg-[var(--color-surface)]',
               )}
             >
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-brand-primary-ink)]">
@@ -371,21 +371,18 @@ export function DemoSignInSwitcher() {
                   ) : null}
                 </div>
 
-                <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+                <p className="line-clamp-2 text-xs leading-5 text-[var(--color-text-muted)]">
                   {persona.description}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-[var(--color-divider)] pt-3">
-                <span className="truncate font-mono text-xs text-[var(--color-text-muted)]">
-                  {persona.defaultRoute}
-                </span>
+              <div className="flex items-center justify-end pt-1">
                 <button
                   type="button"
                   disabled={isAnyBusy}
                   onClick={() => handleSelectPersona(persona)}
                   className={cn(
-                    'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
+                    'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] motion-reduce:transition-none',
                     isCurrent
                       ? 'border border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)] text-[var(--color-brand-primary-ink)] hover:opacity-95'
                       : 'bg-[var(--color-brand-primary)] text-[var(--color-brand-primary-fg)] hover:opacity-95',

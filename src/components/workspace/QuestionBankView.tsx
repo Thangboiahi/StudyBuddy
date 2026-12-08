@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Edit3,
-  FileCode2,
   Image as ImageIcon,
   Lock,
   Plus,
@@ -35,7 +34,7 @@ import {
   CLIENT_EVALUATION_METHOD_LABELS,
   CLIENT_QUESTION_TYPE_OPTIONS,
   CLIENT_VERIFICATION_STATUS_LABELS,
-  type ClientImmutableQuestionSnapshot,
+  type ClientLockedQuestionVersion,
   type ClientQuestionBankRecord,
   type ClientQuestionBankScope,
   type ClientQuestionDifficulty,
@@ -193,7 +192,7 @@ export function QuestionBankView({
   const [mediaCaption, setMediaCaption] = useState<string>('');
   const [mediaAltText, setMediaAltText] = useState<string>('');
   const [lastCapturedSnapshot, setLastCapturedSnapshot] =
-    useState<ClientImmutableQuestionSnapshot | null>(null);
+    useState<ClientLockedQuestionVersion | null>(null);
 
   // Progressive-disclosure drawers
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
@@ -619,7 +618,7 @@ export function QuestionBankView({
 
       const payload = (await response.json()) as {
         question?: ClientQuestionRecord;
-        snapshot?: ClientImmutableQuestionSnapshot;
+        snapshot?: ClientLockedQuestionVersion;
         error?: { message?: string };
       };
 
@@ -772,7 +771,7 @@ export function QuestionBankView({
           variant="error"
           badgeLabel="Persistence Not Configured (503)"
           title="Question Bank persistence is not configured"
-          description="Question Bank storage is currently unavailable in this environment (fail-closed 503). Configure Firebase Admin credentials or use an active workspace repository to create banks, author questions, and stage Prompt Studio JSON drafts."
+          description="Question Bank storage is currently unavailable in this environment. Configure Firebase Admin credentials or use an active workspace repository to create banks, author questions, and stage Prompt Studio JSON drafts."
         />
       </div>
     );
@@ -783,7 +782,13 @@ export function QuestionBankView({
       <WorkspacePageHeader
         groupLabel="Assessments & Mastery"
         title="Question Bank & Authoring"
-        subtitle="Organize personal, institutional, community, and verified banks across 15 extensible question types. Supports Prompt Studio JSON Draft Import (0 AI Credits), Principle 15 provenance tracking, and snapshot-safe question versioning."
+        subtitle="Organize personal, institutional, community, and verified banks across 15 question types. Import external AI JSON drafts using 0 Study Buddy AI credits, with automatic version tracking that keeps active tests unchanged."
+        infoPopover={{
+          label: 'Edits never change active tests · 0-credit JSON import',
+          title: 'How Question Bank versions & imports work',
+          children:
+            'Updating a question saves a new version while published tests keep their locked question copy. Importing external AI JSON drafts into your bank uses 0 Study Buddy AI credits.',
+        }}
         badges={
           <>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
@@ -791,7 +796,7 @@ export function QuestionBankView({
                 className="h-3.5 w-3.5 text-[var(--color-success-ink)]"
                 aria-hidden="true"
               />
-              <span>15 Question Types · Immutable Snapshots</span>
+              <span>15 Question Types · Version-Protected</span>
             </span>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-brand-secondary-ink)]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -800,36 +805,35 @@ export function QuestionBankView({
           </>
         }
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsBankDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Bank</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsImportDrawerOpen(true)}
-            >
-              <FileCode2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Import JSON Draft (0 Credits)</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                resetQuestionForm();
-                setIsQuestionDrawerOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Question</span>
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              resetQuestionForm();
+              setIsQuestionDrawerOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Question</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'new-bank',
+            label: 'New Bank',
+            onSelect: () => setIsBankDrawerOpen(true),
+          },
+          {
+            id: 'import-json-draft',
+            label: 'Import JSON Draft (0 Credits)',
+            onSelect: () => setIsImportDrawerOpen(true),
+          },
+          {
+            id: 'open-test-builder',
+            label: 'Test Builder',
+            href: '/app/tests',
+          },
+        ]}
       />
 
       {/* Crisp KPI Strip */}
@@ -965,7 +969,7 @@ export function QuestionBankView({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">
-              Immutable Snapshot Preview Captured:{' '}
+              Locked Question Version Captured:{' '}
               <code className="font-mono">{lastCapturedSnapshot.snapshotId}</code>{' '}
               (Source v{lastCapturedSnapshot.sourceVersionNumber})
             </span>
@@ -1433,9 +1437,8 @@ export function QuestionBankView({
               <span>Snapshot History &amp; Immutability</span>
             </p>
             <p className="mt-1">
-              Revising this question increments its version without mutating any{' '}
-              <code className="font-mono">ImmutableQuestionSnapshot</code>{' '}
-              already frozen inside published tests.
+              Revising this question increments its version without changing any
+              locked question copy already frozen inside published tests.
             </p>
           </div>
         ) : null}
@@ -1715,7 +1718,7 @@ export function QuestionBankView({
         />
 
         <p className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
-          <strong>Principle 15 Provenance Guard:</strong> User-created or
+          <strong>Source Verification Guard:</strong> User-created or
           AI-imported questions cannot self-assert{' '}
           <code className="font-mono">officially_verified</code> status without
           verified curator evidence.

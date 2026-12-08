@@ -208,8 +208,7 @@ export function AccountPreferencesPanel({
       pushToast({
         variant: 'success',
         title: 'Profile updated',
-        description:
-          'Saved to your personal Universal Account record (workspaceScope: personal).',
+        description: 'Saved to your personal Study Buddy account.',
       });
     } catch (error) {
       const message =
@@ -300,14 +299,24 @@ export function AccountPreferencesPanel({
   return (
     <div className="space-y-6">
       <WorkspacePageHeader
-        groupLabel="Universal Account"
+        groupLabel="Account & Privacy"
         title="Account & Security"
-        subtitle="Manage your personal Universal Account profile, cross-device three-channel theme sync, active multi-role grants, and session security controls."
+        subtitle="Manage your personal Study Buddy profile, synced theme colors, active roles, and session security from one universal account."
+        infoPopover={{
+          label: 'Your account & privacy',
+          title: 'Your universal account',
+          body: 'Your universal account — personal notes, goals, and study history stay private to you. Joining or leaving an institution never changes or deletes your personal records.',
+        }}
+        secondaryActions={[
+          { id: 'theme-studio', label: 'Theme Studio', href: '/theme' },
+          { id: 'privacy-export', label: 'Privacy & Data Export', href: '/app/platform-ops' },
+          { id: 'help-center', label: 'Help Center', href: '/app/help' },
+        ]}
         badges={
           <>
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-primary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-primary-ink)]">
               <UserCog className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>workspaceScope: {profile.workspaceScope}</span>
+              <span>Personal Account</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
               <CheckCircle2
@@ -320,15 +329,6 @@ export function AccountPreferencesPanel({
             </span>
           </>
         }
-        actions={
-          <Link
-            href="/theme"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <Palette className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Open Theme Studio</span>
-          </Link>
-        }
       />
 
       <section
@@ -336,8 +336,8 @@ export function AccountPreferencesPanel({
         className="grid gap-3 sm:grid-cols-3"
       >
         <MetricStatTile
-          label="Account Scope"
-          value={profile.workspaceScope}
+          label="Account Type"
+          value="Personal"
           caption={profile.email ?? 'No email linked'}
           icon={<WorkspaceIcon id="user" size={16} />}
           tone="primary"
@@ -345,14 +345,14 @@ export function AccountPreferencesPanel({
         <MetricStatTile
           label="Active Roles"
           value={distinctRoles.length}
-          caption="Concurrent universal grants"
+          caption="Active roles on one account"
           icon={<WorkspaceIcon id="shield" size={16} />}
           tone="secondary"
         />
         <MetricStatTile
-          label="Institution Links"
+          label="Connected Institutions"
           value={memberships.length}
-          caption="Isolated tenant memberships"
+          caption="Schools & coaching centers"
           icon={<WorkspaceIcon id="building" size={16} />}
           tone="accent"
         />
@@ -414,11 +414,7 @@ export function AccountPreferencesPanel({
                   Personal Account &amp; Preferences
                 </h2>
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  Owned exclusively by your personal Universal Account (
-                  <code className="font-mono text-[var(--color-text)]">
-                    {profile.userId}
-                  </code>
-                  ).
+                  Saved privately to your personal Study Buddy account.
                 </p>
               </div>
               <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
@@ -490,17 +486,17 @@ export function AccountPreferencesPanel({
               <div className="min-w-0 space-y-1.5">
                 <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
                   <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Personal Theme Sync (ADR-0005)</span>
+                  <span>Personal Theme Sync</span>
                 </p>
                 <h2
                   id="theme-sync-heading"
                   className="text-lg font-semibold tracking-tight text-[var(--color-text)]"
                 >
-                  Three-Channel Theme Persistence
+                  Cross-Device Theme Sync
                 </h2>
                 <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-                  Sync your active browser theme across devices under your personal
-                  account record without affecting any institution workspace.
+                  Sync your light, dark, or custom colors across devices under
+                  your personal account without changing any school workspace.
                 </p>
               </div>
 
@@ -614,16 +610,13 @@ export function AccountPreferencesPanel({
                 id="account-ownership-heading"
                 className="text-sm font-semibold text-[var(--color-text)]"
               >
-                Independent Ownership Guarantee
+                Your Account Stays Yours
               </h2>
               <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-                Your Universal Account record (
-                <code className="font-mono text-[var(--color-text)]">
-                  ownerUserId: {profile.ownerUserId}
-                </code>
-                ) works without any school or institution membership. Joining or
-                leaving an institution never modifies or deletes your personal
-                profile or saved preferences.
+                Your Study Buddy account works with or without a school or
+                institution membership. Joining or leaving an institution never
+                modifies or deletes your personal profile, notes, or saved
+                preferences.
               </p>
             </div>
           </section>
@@ -641,20 +634,20 @@ export function AccountPreferencesPanel({
                 id="active-roles-heading"
                 className="text-sm font-semibold text-[var(--color-text)]"
               >
-                Active Roles &amp; Concurrent Grants
+                Active Roles &amp; Connected Institutions
               </h2>
             </div>
             <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-              Hold multiple roles on one Universal Account without splitting logins or
-              exposing private notes to institutions.
+              Hold multiple roles on one Study Buddy account without separate
+              logins or exposing private notes to institutions.
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {distinctRoles.map((role) => (
                 <span
                   key={role}
-                  className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--color-text)]"
+                  className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]"
                 >
-                  {role}
+                  {role.replace(/_/g, ' ')}
                 </span>
               ))}
             </div>
@@ -665,11 +658,13 @@ export function AccountPreferencesPanel({
                     key={membership.institutionId}
                     className="flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <span className="font-mono text-[var(--color-text)]">
+                    <span className="font-medium text-[var(--color-text)]">
                       {membership.institutionId}
                     </span>
                     <span className="text-[var(--color-text-muted)]">
-                      {membership.roles?.join(', ') ??
+                      {membership.roles
+                        ?.map((r) => r.replace(/_/g, ' '))
+                        .join(', ') ??
                         membership.membershipStatus ??
                         'active'}
                     </span>
@@ -678,7 +673,7 @@ export function AccountPreferencesPanel({
               </ul>
             ) : (
               <p className="mt-3 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
-                No institutional tenant links active.
+                No connected institutions yet.
               </p>
             )}
           </section>

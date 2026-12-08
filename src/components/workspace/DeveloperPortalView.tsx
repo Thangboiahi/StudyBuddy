@@ -40,6 +40,8 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import {
@@ -1026,7 +1028,7 @@ export function DeveloperPortalView({
             aria-labelledby="registered-apps-directory-heading"
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
           >
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-3">
               <div>
                 <h2
                   id="registered-apps-directory-heading"
@@ -1039,17 +1041,21 @@ export function DeveloperPortalView({
                   monthly usage meters.
                 </p>
               </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="w-56">
-                  <Input
-                    label="Filter applications"
-                    name="appSearchQuery"
-                    placeholder="Search name or app ID"
-                    value={appSearchQuery}
-                    onChange={(e) => setAppSearchQuery(e.target.value)}
-                  />
-                </div>
-                <div className="w-44">
+              <CompactFilterBar
+                searchAriaLabel="Filter applications"
+                searchPlaceholder="Search name or app ID"
+                searchValue={appSearchQuery}
+                onSearchChange={setAppSearchQuery}
+                activeAdvancedFilterCount={appEnvFilter !== 'all' ? 1 : 0}
+                onReset={
+                  appSearchQuery.trim().length > 0 || appEnvFilter !== 'all'
+                    ? () => {
+                        setAppSearchQuery('');
+                        setAppEnvFilter('all');
+                      }
+                    : undefined
+                }
+                advancedFilterContent={
                   <Select
                     label="Environment filter"
                     value={appEnvFilter}
@@ -1064,21 +1070,8 @@ export function DeveloperPortalView({
                       { value: 'production', label: 'Production only' },
                     ]}
                   />
-                </div>
-                {(appSearchQuery.trim().length > 0 || appEnvFilter !== 'all') ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setAppSearchQuery('');
-                      setAppEnvFilter('all');
-                    }}
-                  >
-                    Reset filters
-                  </Button>
-                ) : null}
-              </div>
+                }
+              />
             </div>
 
             {filteredApps.length === 0 ? (
@@ -1253,7 +1246,7 @@ export function DeveloperPortalView({
                     </div>
 
                     {cred.status === 'active' ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <Button
                           size="sm"
                           variant="secondary"
@@ -1267,17 +1260,22 @@ export function DeveloperPortalView({
                           />
                           <span>Rotate</span>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => setRevokeConfirmCredential(cred)}
-                        >
-                          <Trash2
-                            className="h-3.5 w-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>Revoke</span>
-                        </Button>
+                        <CardActionMenu
+                          ariaLabel={`Actions for credential ${cred.id}`}
+                          items={[
+                            {
+                              id: 'rotate-key',
+                              label: 'Rotate Key',
+                              onSelect: () => void handleRotateCredential(cred.id),
+                            },
+                            {
+                              id: 'revoke-key',
+                              label: 'Revoke',
+                              destructive: true,
+                              onSelect: () => setRevokeConfirmCredential(cred),
+                            },
+                          ]}
+                        />
                       </div>
                     ) : null}
                   </li>
@@ -1408,7 +1406,7 @@ export function DeveloperPortalView({
             aria-labelledby="webhook-deliveries-heading"
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
           >
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-3">
               <h2
                 id="webhook-deliveries-heading"
                 className="text-base font-semibold text-[var(--color-text)]"
@@ -1418,17 +1416,24 @@ export function DeveloperPortalView({
               </h2>
 
               {activeDeliveries.length > 0 ? (
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="w-52">
-                    <Input
-                      label="Search deliveries"
-                      name="deliverySearchQuery"
-                      placeholder="Event or error text"
-                      value={deliverySearchQuery}
-                      onChange={(e) => setDeliverySearchQuery(e.target.value)}
-                    />
-                  </div>
-                  <div className="w-44">
+                <CompactFilterBar
+                  searchAriaLabel="Search deliveries"
+                  searchPlaceholder="Event or error text"
+                  searchValue={deliverySearchQuery}
+                  onSearchChange={setDeliverySearchQuery}
+                  activeAdvancedFilterCount={
+                    deliveryStatusFilter !== 'all' ? 1 : 0
+                  }
+                  onReset={
+                    deliverySearchQuery.trim().length > 0 ||
+                    deliveryStatusFilter !== 'all'
+                      ? () => {
+                          setDeliverySearchQuery('');
+                          setDeliveryStatusFilter('all');
+                        }
+                      : undefined
+                  }
+                  advancedFilterContent={
                     <Select
                       label="Delivery status"
                       value={deliveryStatusFilter}
@@ -1447,8 +1452,8 @@ export function DeveloperPortalView({
                         { value: 'dead_letter', label: 'Dead Letter' },
                       ]}
                     />
-                  </div>
-                </div>
+                  }
+                />
               ) : null}
             </div>
 
@@ -1741,58 +1746,48 @@ export function DeveloperPortalView({
       <WorkspacePageHeader
         groupLabel="Developer Platform"
         title="Developer Platform & Public REST API v1"
-        subtitle={`Manage Sandbox and Production applications with restricted non-admin scopes for account ${userId}, SHA-256 hashed credentials, PKCE S256 OAuth flows, HMAC-SHA256 webhooks, and OpenAPI 3.1.0 SDK integrations.`}
+        subtitle={`Manage Sandbox and Production OAuth apps (${userId}), SHA-256 credentials, HMAC-SHA256 webhooks, and OpenAPI 3.1.0 SDK integrations.`}
+        infoPopover={{
+          label: 'OAuth 2.0, API keys & signed webhooks',
+          title: 'Developer API v1 security model',
+          body: 'Sandbox and production apps use SHA-256 hashed credentials, OAuth 2.0 PKCE S256 or client_credentials flows, HMAC-SHA256 webhook signatures, and non-admin restricted scopes.',
+        }}
+        secondaryActions={[
+          ...(selectedApp
+            ? [
+                {
+                  id: 'add-webhook',
+                  label: 'Add Webhook',
+                  onSelect: () => setAddWebhookDrawerOpen(true),
+                },
+              ]
+            : []),
+          {
+            id: 'oauth-guide',
+            label: 'OAuth 2.0 PKCE Guide',
+            onSelect: () => setOauthGuideDrawerOpen(true),
+          },
+          {
+            id: 'openapi-spec',
+            label: 'OpenAPI 3.1.0 Spec',
+            href: '/api/v1/openapi',
+          },
+          {
+            id: 'refresh',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh',
+            onSelect: () => void handleRefreshPortal(),
+          },
+        ]}
         actions={
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              onClick={() => setRegisterAppDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Register App</span>
-            </Button>
-            {selectedApp ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => setAddWebhookDrawerOpen(true)}
-              >
-                <Webhook className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Add Webhook</span>
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setOauthGuideDrawerOpen(true)}
-            >
-              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>OAuth 2.0 PKCE Guide</span>
-            </Button>
-            <a
-              href="/api/v1/openapi"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>OpenAPI 3.1.0</span>
-            </a>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshPortal()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-          </>
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            onClick={() => setRegisterAppDrawerOpen(true)}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Register App</span>
+          </Button>
         }
       />
 

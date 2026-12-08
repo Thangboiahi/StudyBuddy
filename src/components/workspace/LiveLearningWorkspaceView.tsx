@@ -42,6 +42,8 @@ import {
 } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
+  CompactFilterBar,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -926,7 +928,7 @@ export function LiveLearningWorkspaceView({
         variant: 'success',
         title: 'Recording published',
         description:
-          'Recording is gated according to its configured visibility and ADR-0009 entitlements.',
+          'Recording is available based on its visibility settings and learner access.',
       });
       await loadSessionAccessView(selectedSessionId);
     } catch (error) {
@@ -1055,49 +1057,37 @@ export function LiveLearningWorkspaceView({
     );
   }
 
+  const activeFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) + (scopeFilter !== 'all' ? 1 : 0);
+
   const sessionsTabContent = (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Input
-            label="Search sessions"
-            name="liveSessionSearch"
-            placeholder="Title, topic, kind, or session ID"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <Select
-            label="Status"
-            name="liveStatusFilter"
-            options={STATUS_FILTER_OPTIONS}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          />
-          <Select
-            label="Workspace scope"
-            name="liveScopeFilter"
-            options={SCOPE_FILTER_OPTIONS}
-            value={scopeFilter}
-            onChange={(e) => setScopeFilter(e.target.value)}
-          />
-          <div className="flex items-end gap-2">
-            {hasActiveFilters ? (
-              <Button variant="secondary" onClick={resetFilters}>
-                Reset filters
-              </Button>
-            ) : null}
-            <Button
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void refreshDirectory()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
+      <CompactFilterBar
+        searchAriaLabel="Search live sessions"
+        searchPlaceholder="Search by title, topic, or class kind..."
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        activeAdvancedFilterCount={activeFilterCount}
+        onReset={hasActiveFilters ? resetFilters : undefined}
+        advancedFilterContent={
+          <div className="space-y-3">
+            <Select
+              label="Status"
+              name="liveStatusFilter"
+              options={STATUS_FILTER_OPTIONS}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            />
+            <Select
+              label="Class space"
+              name="liveScopeFilter"
+              options={SCOPE_FILTER_OPTIONS}
+              value={scopeFilter}
+              onChange={(e) => setScopeFilter(e.target.value)}
+            />
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {sessions.length === 0 ? (
         <StateSurface
@@ -1138,17 +1128,20 @@ export function LiveLearningWorkspaceView({
               {filteredSessions.map((item) => {
                 const isSelected = item.session.id === selectedSessionId;
                 return (
-                  <li key={item.session.id}>
+                  <li
+                    key={item.session.id}
+                    className={cn(
+                      'flex items-start gap-2 rounded-[var(--radius-md)] border p-3.5 transition-colors',
+                      isSelected
+                        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)]',
+                    )}
+                  >
                     <button
                       type="button"
                       onClick={() => void loadSessionAccessView(item.session.id)}
                       aria-current={isSelected ? 'true' : undefined}
-                      className={cn(
-                        'w-full rounded-[var(--radius-md)] border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]',
-                        isSelected
-                          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-subtle)]'
-                          : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface)]',
-                      )}
+                      className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-[var(--color-text)]">
@@ -1172,6 +1165,24 @@ export function LiveLearningWorkspaceView({
                         </span>
                       </div>
                     </button>
+                    <CardActionMenu
+                      ariaLabel={`Actions for ${item.session.title}`}
+                      items={[
+                        {
+                          id: 'inspect-session',
+                          label: 'Inspect Session & Replays',
+                          onSelect: () => void loadSessionAccessView(item.session.id),
+                        },
+                        {
+                          id: 'view-attendance',
+                          label: 'View Attendance',
+                          onSelect: () => {
+                            setActiveTab('attendance');
+                            void loadAttendanceSummary(item.session.id);
+                          },
+                        },
+                      ]}
+                    />
                   </li>
                 );
               })}
@@ -1184,15 +1195,15 @@ export function LiveLearningWorkspaceView({
           >
             {isLoadingAccessView ? (
               <p className="text-sm text-[var(--color-text-muted)]">
-                Evaluating session access and entitlements...
+                Checking session access and recordings...
               </p>
             ) : !accessView ? (
               <StateSurface
                 compact
                 variant="empty"
                 badgeLabel="Select a session"
-                title="Choose a live session to inspect join access and recordings"
-                description="Join links and recordings are strictly resolved per session after verifying targeting and ADR-0009 entitlements."
+                title="Choose a live session to view join access and recordings"
+                description="Join links and recordings unlock automatically based on your class membership or active enrollment."
               />
             ) : (
               <>
@@ -1412,7 +1423,7 @@ export function LiveLearningWorkspaceView({
                       variant="empty"
                       badgeLabel="No recordings"
                       title="No authorised recordings available for this session"
-                      description="Recordings appear only after a host publishes an HTTPS replay link and your targeting or ADR-0009 entitlement passes."
+                      description="Recordings appear only after a host publishes a replay link and your class or enrollment access is active."
                       actionLabel={
                         selectedIsHostOrStaff
                           ? 'Publish Recording'
@@ -1601,9 +1612,9 @@ export function LiveLearningWorkspaceView({
                   Publish Session Recording
                 </h3>
                 <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  Recordings require an HTTPS URL and enforce participant,
-                  institutional, or ADR-0009 entitlement gating. Revoking a
-                  recording immediately removes playback access.
+                  Recordings require an HTTPS link and unlock only for invited
+                  participants or enrolled learners. Revoking a recording
+                  immediately removes playback access.
                 </p>
               </div>
               <Button
@@ -1667,7 +1678,7 @@ export function LiveLearningWorkspaceView({
               id="attendance-summary-heading"
               className="text-base font-semibold text-[var(--color-text)]"
             >
-              Attendance &amp; Host Zero-PII Summary
+              Attendance &amp; Host Summary
             </h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
               Host, co-host, and authorised institutional staff can inspect
@@ -1851,42 +1862,32 @@ export function LiveLearningWorkspaceView({
       <WorkspacePageHeader
         groupLabel="Live Learning"
         title="Live Classes, Doubt Clearing & Recordings"
-        subtitle="Join selectively targeted institutional classes or entitled workshops, manage host lifecycles and attendance, and access gated session recordings without modifying your personal study plans."
+        subtitle="Join live classes and workshops, manage host sessions and attendance, and watch replays without changing your personal study plan."
+        infoPopover={{
+          label: 'How class access & replays work',
+          title: 'Live classes & recordings unlock based on your active access',
+          body: 'Live classes and recordings unlock based on your active class membership or enrollment. Joining a class or watching a replay never overwrites your personal study plan.',
+        }}
+        secondaryActions={[
+          { id: 'institutions', label: 'Institutions', href: '/app/institutions' },
+          { id: 'assignments', label: 'Assignments', href: '/app/assignments' },
+          { id: 'discover', label: 'Discover', href: '/app/discover' },
+          {
+            id: 'refresh',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh',
+            onSelect: () => void refreshDirectory(),
+          },
+        ]}
         actions={
-          <>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => setScheduleDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Schedule Live Session</span>
-            </Button>
-            <Link
-              href="/app/institutions"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Institutions</span>
-            </Link>
-            <Link
-              href="/app/assignments"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <ClipboardCheck
-                className="h-3.5 w-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              <span>Assignments</span>
-            </Link>
-            <Link
-              href="/app/discover"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-brand-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <span>Discover</span>
-            </Link>
-          </>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setScheduleDrawerOpen(true)}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Schedule Session</span>
+          </Button>
         }
       />
 
@@ -1895,38 +1896,38 @@ export function LiveLearningWorkspaceView({
         <MetricStatTile
           label="Live Now"
           value={liveNowCount}
-          caption="Active rooms open for authorised join"
+          caption="Active rooms ready to join"
           icon={<WorkspaceIcon id="radio" size={16} />}
           tone="success"
         />
         <MetricStatTile
           label="Upcoming"
           value={upcomingCount}
-          caption="Scheduled personal or cohort sessions"
+          caption="Scheduled personal or class sessions"
           icon={<WorkspaceIcon id="calendar" size={16} />}
           tone="primary"
         />
         <MetricStatTile
           label="Recorded"
           value={recordedCount}
-          caption="Entitlement-gated session replays"
+          caption="Available class replays"
           icon={<WorkspaceIcon id="history" size={16} />}
           tone="secondary"
         />
         <MetricStatTile
           label="Attendance Records"
           value={attendanceRecordsCount}
-          caption="Zero-PII host & join attendance logs"
+          caption="Session attendance logs"
           icon={<WorkspaceIcon id="clipboard" size={16} />}
           tone="accent"
         />
       </div>
 
-      {/* Provider Readiness Notice (ADR-0012) */}
+      {/* External Video Link Notice */}
       {!providerConfigured ? (
         <div
           role="status"
-          aria-label="Live video provider readiness notice"
+          aria-label="Live video room setup notice"
           className="flex items-start gap-3 rounded-xl border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-4 text-xs"
         >
           <ShieldAlert
@@ -1935,17 +1936,12 @@ export function LiveLearningWorkspaceView({
           />
           <div className="min-w-0 space-y-0.5">
             <p className="font-semibold text-[var(--color-warning-ink)]">
-              Live Video Provider Adapter Not Configured (ADR-0012 Readiness Gate)
+              External meeting links active
             </p>
             <p className="text-[var(--color-text)]">
-              Provider-managed room provisioning (
-              <code className="font-mono">provider_managed</code>
-              ) fails closed with{' '}
-              <code className="font-mono">LIVE_PROVIDER_NOT_CONFIGURED</code>{' '}
-              until external video provider credentials and readiness approvals are
-              configured. Sessions using verified{' '}
-              <code className="font-mono">external_https_link</code> rooms remain
-              supported.
+              Built-in video rooms are not connected in this environment yet.
+              Schedule and host classes anytime using a verified HTTPS meeting
+              link.
             </p>
           </div>
         </div>
@@ -2258,7 +2254,7 @@ export function LiveLearningWorkspaceView({
         open={recordingDrawerOpen}
         onClose={() => setRecordingDrawerOpen(false)}
         title="Publish Session Recording"
-        description="Recordings require HTTPS URLs and respect session participant, institutional, or ADR-0009 entitlements."
+        description="Recordings require HTTPS links and unlock only for people with active session or class access."
         submitLabel="Publish Recording"
         isSubmitting={isPublishingRecording}
         submitDisabled={!selectedSessionId}

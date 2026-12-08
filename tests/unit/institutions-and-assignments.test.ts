@@ -2158,12 +2158,9 @@ describe('Phase 15 — Institution & Assignment API Routes and UI (P15-02 & P15-
       ),
     );
     expect(populatedInstHtml).toContain('Institutions, Roles &amp; Cohorts');
-    expect(populatedInstHtml).toContain(
-      'Universal Account — Personal &amp; Institutional Data Separated',
-    );
+    expect(populatedInstHtml).toContain('Your personal data stays yours');
     expect(populatedInstHtml).toContain('Aurora Science Academy');
     expect(populatedInstHtml).toContain('Harbor Conservatory');
-    expect(populatedInstHtml).toContain('membership !== admin');
     expect(populatedInstHtml).toContain(
       'Your unsaved inputs and active selections have been preserved.',
     );
@@ -2187,7 +2184,7 @@ describe('Phase 15 — Institution & Assignment API Routes and UI (P15-02 & P15-
       ),
     );
     expect(nonAdminMembershipsHtml).toContain('Institution admin role required');
-    expect(nonAdminMembershipsHtml).toContain('membership !== admin');
+    expect(nonAdminMembershipsHtml).toContain('Your personal data stays yours');
     expect(nonAdminMembershipsHtml).toContain('/app/assignments');
     expect(nonAdminMembershipsHtml).toContain('/app');
     expect(nonAdminMembershipsHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
@@ -2231,7 +2228,7 @@ describe('Phase 15 — Institution & Assignment API Routes and UI (P15-02 & P15-
     );
     expect(consentsRevokedAndLeaveHtml).toContain('Shared (active)');
     expect(consentsRevokedAndLeaveHtml).toContain('Private (revoked)');
-    expect(consentsRevokedAndLeaveHtml).toContain('Non-Destructive Institution Exit');
+    expect(consentsRevokedAndLeaveHtml).toContain('Leave Institution Safely');
     expect(consentsRevokedAndLeaveHtml).toContain('Leave Institution');
     expect(consentsRevokedAndLeaveHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
@@ -2295,12 +2292,9 @@ describe('Phase 15 — Institution & Assignment API Routes and UI (P15-02 & P15-
         }),
       ),
     );
-    expect(populatedAsgnHtml).toContain('Academic Assignments &amp; Selective Notices');
+    expect(populatedAsgnHtml).toContain('Academic Assignments &amp; Notices');
     expect(populatedAsgnHtml).toContain('Kinematics Lab Report');
-    expect(populatedAsgnHtml).toContain(
-      'Universal Account — Personal &amp; Institutional Data Separated',
-    );
-    expect(populatedAsgnHtml).toContain('membership !== admin');
+    expect(populatedAsgnHtml).toContain('Your study plan stays yours');
     expect(populatedAsgnHtml).toContain('Strict due-date cutoff');
     expect(populatedAsgnHtml).toContain(
       'Your unsaved responses, evaluation drafts, and active filters remain intact.',

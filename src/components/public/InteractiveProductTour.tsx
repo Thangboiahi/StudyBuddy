@@ -96,16 +96,16 @@ const TOUR_STEPS: readonly TourStep[] = [
     id: 'timed-exams',
     stepNumber: '03',
     shortTitle: 'Tests & Errors',
-    title: 'Take Immutable Timed Tests & Capture Errors',
+    title: 'Take Fair Timed Tests & Capture Mistakes',
     summary:
-      'Deliver timed examinations and cohort drills against locked test snapshots. Every missed concept flows straight into your Error Notebook to schedule targeted revision.',
+      'Deliver timed examinations and cohort drills with locked-in questions. Every missed concept flows straight into your Error Notebook to schedule targeted revision.',
     bullets: [
-      'Server-authoritative timer and locked exam snapshot integrity',
+      'Official exam timer and locked-in question fairness',
       'Practice and Revision modes for immediate self-testing',
       'Mistakes convert into actionable spaced-revision blocks',
     ],
     previewHeader: 'Arjun Verma · Exams & Error Notebook',
-    previewBadge: 'Snapshot locked',
+    previewBadge: 'Questions locked in',
     previewRows: [
       { label: 'Active Assessment', value: 'Electrostatics & Gauss Law' },
       { label: 'Private Notes', value: 'Isolated from teachers & guardians' },
@@ -150,11 +150,11 @@ const TOUR_STEPS: readonly TourStep[] = [
     shortTitle: 'Publish & Scale',
     title: 'Publish Marketplace Bundles & Operate at Scale',
     summary:
-      'Edu-creators package verified syllabuses and test series with per-item entitlement isolation, while platform operators monitor SLOs, residency, and release readiness gates.',
+      'Edu-creators package verified syllabuses and test series with individual item access controls, while platform operators monitor reliability, residency, and release readiness.',
     bullets: [
-      'Strict per-item access boundaries on free vs paid creator bundles',
+      'Individual item access protection on free vs paid creator bundles',
       'Balanced creator payout ledger and transparent revenue history',
-      'Regional data residency, kill switches, and release readiness checks',
+      'Regional data residency, feature controls, and release readiness checks',
     ],
     previewHeader: 'Devika Nair & Aarav Kapoor · Studio & Ops',
     previewBadge: 'Entitlement & SRE ready',

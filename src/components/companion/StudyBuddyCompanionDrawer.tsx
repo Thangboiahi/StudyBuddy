@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceIcon } from '@/components/layout/WorkspaceIcons';
 import { Button } from '@/components/ui/Button';
+import { InfoChipPopover } from '@/components/workspace/WorkspaceChrome';
 import { MasteryBar } from '@/components/ui/DataViz';
 import { Drawer } from '@/components/ui/Drawer';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
@@ -54,7 +55,6 @@ export function StudyBuddyCompanionDrawer() {
   const [isUpdatingConsent, setIsUpdatingConsent] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [isClearingHistory, setIsClearingHistory] = useState(false);
-  const [showPrivacyNote, setShowPrivacyNote] = useState(false);
 
   if (!companion) {
     return null;
@@ -217,82 +217,39 @@ export function StudyBuddyCompanionDrawer() {
       }
     >
       <div className="space-y-4">
-        {/* A. Grounded Context & Privacy Header */}
+        {/* A. Compact 1-Line Grounded Context Strip */}
         <section
           aria-label="Grounded workspace context"
-          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-brand-primary-ink)]">
-                <WorkspaceIcon id="companion" size={13} />
-                <span>{runtimeLabel}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <InfoChipPopover
+              label="Using your syllabus, today's plan & weak topics — private to you"
+              title={`Your private study context · ${runtimeLabel}`}
+              body={
+                context?.privacyBoundaryNote ??
+                "Study Buddy uses only your personal syllabus, today's plan, weak topics, and mistake journal. Nothing from your private notes is shared."
+              }
+            />
+            {context ? (
+              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-muted)]">
+                {context.activeSyllabuses.length} syllabus · {context.todayTasks.length} today ·{' '}
+                {context.weakTopics.length} weak
               </span>
-              <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-text-muted)]">
-                {context?.activeRoute ?? activePath}
-              </span>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              isLoading={isLoadingContext}
-              onClick={() => void refreshContext(activePath)}
-              aria-label="Refresh companion context"
-              className="min-h-9 px-2.5 text-xs"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
+            ) : null}
           </div>
 
-          {context ? (
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2">
-                <p className="text-[11px] text-[var(--color-text-muted)]">Syllabuses</p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--color-text)]">
-                  {context.activeSyllabuses.length}
-                </p>
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2">
-                <p className="text-[11px] text-[var(--color-text-muted)]">Today Tasks</p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--color-text)]">
-                  {context.todayTasks.length}
-                </p>
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2">
-                <p className="text-[11px] text-[var(--color-text-muted)]">Weak Topics</p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--color-text)]">
-                  {context.weakTopics.length}
-                </p>
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2">
-                <p className="text-[11px] text-[var(--color-text-muted)]">Errors Open</p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--color-text)]">
-                  {context.unresolvedErrors.length}
-                </p>
-              </div>
-            </div>
-          ) : null}
-
-          {context?.privacyBoundaryNote ? (
-            <div className="mt-2.5">
-              <button
-                type="button"
-                onClick={() => setShowPrivacyNote((prev) => !prev)}
-                aria-expanded={showPrivacyNote}
-                className="inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                <WorkspaceIcon id="shield" size={13} />
-                <span>Personal Privacy Scope</span>
-              </button>
-              {showPrivacyNote ? (
-                <p className="mt-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs leading-5 text-[var(--color-text-muted)]">
-                  {context.privacyBoundaryNote}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            isLoading={isLoadingContext}
+            onClick={() => void refreshContext(activePath)}
+            aria-label="Refresh companion context"
+            className="min-h-9 px-2.5 text-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Refresh</span>
+          </Button>
         </section>
 
         {/* Context Fetch Error */}
@@ -327,11 +284,11 @@ export function StudyBuddyCompanionDrawer() {
           </div>
         ) : null}
 
-        {/* B. Server-Authoritative Graded Exam Lockout Shield */}
+        {/* B. Graded Exam Pause Shield */}
         {isLocked && context ? (
           <section
             role="status"
-            aria-label="Graded examination lockout active"
+            aria-label="Study Buddy is paused during your exam"
             className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-warning)]/50 bg-[var(--color-warning-subtle)] p-4 text-[var(--color-warning-ink)]"
           >
             <div className="flex items-start gap-3">
@@ -340,25 +297,15 @@ export function StudyBuddyCompanionDrawer() {
               </span>
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wide">
-                  Graded Examination Lockout Active
+                  Study Buddy is paused during your exam
                 </p>
                 <h3 className="text-base font-bold text-[var(--color-text)]">
                   {context.examLockout.testTitle ?? 'Active Graded Examination'}
                 </h3>
                 <p className="text-xs leading-5 text-[var(--color-text)]">
-                  {context.examLockout.lockedReason ??
-                    'Both Integrated Tutor and Zero-Credit External Copilot are server-locked while your graded examination attempt is in progress.'}
+                  To keep graded exams fair, AI help turns back on automatically as soon as you submit.
                 </p>
               </div>
-            </div>
-
-            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs leading-5 text-[var(--color-text-muted)]">
-              <p className="font-semibold text-[var(--color-text)]">
-                Assessment Integrity Guard
-              </p>
-              <p className="mt-1">
-                Lockout applies strictly to live graded examination attempts. Practice and revision sessions remain unlocked, and companion access resumes automatically once you submit your exam.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -400,7 +347,7 @@ export function StudyBuddyCompanionDrawer() {
                 )}
               >
                 <WorkspaceIcon id="sparkles" size={14} />
-                <span>External Copilot</span>
+                <span>Free Prompt Helper</span>
                 <span className="rounded-[var(--radius-sm)] bg-[var(--color-brand-secondary-subtle)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-brand-secondary-ink)]">
                   0 Credits
                 </span>
@@ -419,9 +366,9 @@ export function StudyBuddyCompanionDrawer() {
                 )}
               >
                 <WorkspaceIcon id="companion" size={14} />
-                <span>Integrated Tutor</span>
+                <span>AI Tutor</span>
                 <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
-                  Metered
+                  1 Credit
                 </span>
               </button>
             </div>
@@ -757,7 +704,7 @@ export function StudyBuddyCompanionDrawer() {
                                       Suggested Plan Action
                                     </span>
                                     <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-text)]">
-                                      Approval Required — Personal Schedule Never Overwritten
+                                      Preview — won&apos;t change your plan until you approve
                                     </span>
                                   </div>
                                   <p className="mt-1.5 font-semibold text-[var(--color-text)]">

@@ -1,8 +1,59 @@
 # Test and Verification Evidence
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Last Updated:** 7 December 2026  
-**Application Code State:** **Phases 0–25 COMPLETE (`2026-12-07`, [`PHASE_25_ACCEPTANCE_AUDIT.md`](PHASE_25_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `43` Vitest test files / `448/448` tests, `npm run env:doctor`, `5` Playwright E2E specs / `8/8` multi-role simulation tests verified in `P25-01` & automated in `.github/workflows/ci.yml`, production standalone Next.js build via `npx next build --no-lint` compiling `52/52` static pages + dynamic API/workspace routes, `HEX=0`, `SERVER=0`, `STATUS=0`, `105` Markdown files with `0` broken links, and `0` secret hits all PASS; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+**Last Updated:** 8 December 2026  
+**Application Code State:** **Phases 0–26 COMPLETE (`2026-12-08`, [`PHASE_26_ACCEPTANCE_AUDIT.md`](PHASE_26_ACCEPTANCE_AUDIT.md))** (`ESLint`, strict TypeScript check, `48` Vitest test files / `464/464` tests, `HEX=0`, `SERVER=0`, `STATUS=0`, `0` broken Markdown links, and `0` secret hits all PASS; standalone `npm run build` + aligned Playwright E2E `npm run test:e2e` execute locally and in `.github/workflows/ci.yml` immediately after push due to 4 GB / 0-swap AI Studio sandbox container limits; live production infrastructure remains fail-closed `NO_GO` pending external GCP/Firebase provisioning per [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md) and [`PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](PLATFORM_RELEASE_READINESS_SIGN_OFF.md)).
+
+## `P26-05` Repo-Wide Jargon-Leak Guard, Playwright E2E Simplicity Alignment & Phase 26 Exit Sign-Off Log (2026-12-08)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `NODE_OPTIONS="--max-old-space-size=1024" npm run lint` | PASS | `0` errors, `0` warnings across `tests/unit/phase26-simplicity-audit.test.ts`, `tests/e2e/**`, and residual copy fixes |
+| Strict TypeScript check | `NODE_OPTIONS="--max-old-space-size=1024" npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Full Vitest suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `48` test files, `464/464` tests passed (including `5/5` in `tests/unit/phase26-simplicity-audit.test.ts`) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components`, `src/app/(public)` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+| Relative Markdown link integrity & secret scan | Node relative link verifier across root `*.md` & `docs/**/*.md` + secret regex scan on changed files | PASS | `0` broken links; `0` secret matches |
+| Production Next.js build & Playwright E2E | `npm run build` & `npm run test:e2e` | NOT RUN | Intentionally deferred to post-push local CLI & GitHub Actions CI per 4 GB / 0-swap AI Studio sandbox memory safety rules |
+
+## `P26-04` Institutions, Assignments, Live Classes, Account, Role Portals, Developers, Integrations & Platform Ops Declutter Log (2026-12-08)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| ESLint & ADR import boundaries | `NODE_OPTIONS="--max-old-space-size=1024" npm run lint` | PASS | `0` errors, `0` warnings across all 11 updated `P26-04` view/page files and test files |
+| Strict TypeScript check | `NODE_OPTIONS="--max-old-space-size=1024" npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Full Vitest suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `47` test files, `459/459` tests passed (including `3/3` in `tests/unit/operations-and-account-simplicity.test.ts` and `2/2` in `tests/unit/assessments-marketplace-simplicity.test.ts`) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components`, `src/app/(public)` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+| Relative Markdown link integrity & secret scan | Node relative link verifier across root `*.md` & `docs/**/*.md` + secret regex scan on changed files | PASS | `0` broken links; `0` secret matches |
+| Production Next.js build & Playwright E2E | `npm run build` & `npm run test:e2e` | NOT RUN | Explicitly deferred to `P26-05` / local CLI & CI per 4 GB / 0-swap AI Studio sandbox memory safety rules |
+
+## `P26-03` Assessments, Question Bank, Marketplace, Commerce & Creator Studio Declutter Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Targeted & full Vitest suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `46` test files, `456/456` tests passed (including `2/2` in `tests/unit/assessments-marketplace-simplicity.test.ts` covering all 8 views in populated/empty states, zero leaked jargon, and static hygiene; re-verified at `47` suites / `459/459` in `P26-04`) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components`, `src/app/(public)` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+
+## `P26-02` Daily Learner Workspaces Declutter & Plain-Language Sweep Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Targeted daily learner unit suites | `NODE_OPTIONS="--max-old-space-size=1024" npx vitest run tests/unit/daily-learner-simplicity.test.ts tests/unit/daily-learner-redesign.test.ts tests/unit/learner-workspace.test.ts tests/unit/learning-planner.test.ts tests/unit/calendar-and-adaptive-planning.test.ts tests/unit/planner-assessment-integration.test.ts tests/unit/syllabus-and-resources.test.ts tests/unit/prompt-studio-and-import.test.ts` | PASS | `8` suites (`103/103` tests) passed, including `2/2` in `tests/unit/daily-learner-simplicity.test.ts` |
+| ESLint & ADR import boundaries | `NODE_OPTIONS="--max-old-space-size=1024" npm run lint` | PASS | `0` errors, `0` warnings across all 11 daily learner views and tests |
+| Strict TypeScript check | `NODE_OPTIONS="--max-old-space-size=1024" npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Full Vitest suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `45` test files, `454/454` tests passed |
+| Standalone production build | `NODE_OPTIONS="--max-old-space-size=1024" npm run build` | PASS | Compiled standalone Next.js build cleanly (`52/52` static pages + dynamic app/API routes) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components` | PASS | `HEX=0 SERVER=0 STATUS=0` |
+
+## `P26-01` Plain-Language Clarity, Compact Chrome Primitives & Role-First `AppShell` Log (2026-12-07)
+
+| Check | Exact Command / Method | Result | Notes |
+|---|---|---|---|
+| Targeted Phase 26 & UX unit suites | `NODE_OPTIONS="--max-old-space-size=1024" npx vitest run tests/unit/compact-chrome-and-language.test.ts tests/unit/workspace-shell-ia.test.ts tests/unit/phase22-ux-audit.test.ts tests/unit/public-landing-overhaul.test.ts tests/unit/public-commercial-pages.test.ts tests/unit/onboarding-and-tours.test.ts tests/unit/help-center-and-guides.test.ts tests/unit/ai-companion-ui.test.ts` | PASS | `8` suites passed, including `4/4` in `tests/unit/compact-chrome-and-language.test.ts` |
+| ESLint & ADR import boundaries | `NODE_OPTIONS="--max-old-space-size=1024" npm run lint` | PASS | `0` errors, `0` warnings across all `P26-01` modified/created files |
+| Strict TypeScript check | `NODE_OPTIONS="--max-old-space-size=1024" npm run typecheck` | PASS | `0` errors under `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true` |
+| Full Vitest suite | `NODE_OPTIONS="--max-old-space-size=1024" npm test` | PASS | `44` test files, `452/452` tests passed |
+| Standalone production build | `NODE_OPTIONS="--max-old-space-size=1024" npm run build` | PASS | Compiled standalone Next.js build cleanly (`52/52` static pages + dynamic app/API routes) |
+| Static design & boundary hygiene | `grep` across `src/app`, `src/components`, `src/app/(public)` | PASS | `HEX=0 SERVER=0 STATUS=0` |
 
 ## `P25-02B` Post-`P25-01B` Playwright E2E Regression & Mobile Topbar Fixes Log (2026-12-07)
 

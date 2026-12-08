@@ -146,7 +146,7 @@ export const PROMPT_STUDIO_GUIDANCE_LIBRARY: readonly GuidanceGuide[] = [
       '',
       '1. **Zero Study Buddy AI Credits:** Copy prompts from Prompt Studio and run them inside your own ChatGPT, Claude, or Gemini session.',
       '2. **Source Fidelity:** Only include units, topics, subtopics, and objectives explicitly present in the source text you paste.',
-      '3. **Principle 15 Verification Guard:** AI-generated or imported syllabuses MUST keep `"verification_status": "ai_generated_unverified"` unless verified non-AI official evidence is attached.',
+      '3. **Source Verification Rule:** AI-generated or imported syllabuses MUST keep `"verification_status": "ai_generated_unverified"` unless verified non-AI official evidence is attached.',
       '4. **Required Envelope:** Keep `"schema_version": "1.0.0"`, `"artifact_type": "syllabus"`, and a non-empty `"subjects"` array.',
     ].join('\n'),
   },

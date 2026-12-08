@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/DataViz';
 import {
   ActionDrawerForm,
+  CardActionMenu,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -1643,21 +1644,12 @@ export function PlatformOpsWorkspaceView({
                         }
                         label={job.region}
                       />
-                      {job.preserveUniversalPersonalAccount ? (
-                        <StatusBadge
-                          tone="success"
-                          icon={
-                            <ShieldCheck
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          }
-                          label="Personal Account Preserved"
-                        />
-                      ) : null}
                     </div>
                     <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
                       {job.summaryNote || 'No summary note provided.'}
+                      {job.preserveUniversalPersonalAccount
+                        ? ' · Personal Account Preserved'
+                        : ''}
                     </p>
                     <p className="mt-1 break-all font-mono text-xs text-[var(--color-text-muted)]">
                       ID: {job.id} · Created: {formatIsoTimestamp(job.createdAt)}
@@ -2353,7 +2345,7 @@ export function PlatformOpsWorkspaceView({
                     {flag.description}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex items-center gap-1.5">
                   {flag.killSwitchActive ? (
                     <Button
                       type="button"
@@ -2374,6 +2366,29 @@ export function PlatformOpsWorkspaceView({
                       Engage Kill Switch
                     </Button>
                   )}
+                  <CardActionMenu
+                    ariaLabel={`Actions for flag ${flag.key}`}
+                    items={[
+                      {
+                        id: 'evaluate-flag',
+                        label: 'Evaluate Flag',
+                        onSelect: () => void handleEvaluateFlag(flag.key),
+                      },
+                      flag.killSwitchActive
+                        ? {
+                            id: 'clear-kill-switch',
+                            label: 'Clear Kill Switch',
+                            onSelect: () =>
+                              void handleToggleKillSwitch(flag, false),
+                          }
+                        : {
+                            id: 'engage-kill-switch',
+                            label: 'Engage Kill Switch',
+                            destructive: true,
+                            onSelect: () => setKillSwitchConfirmFlag(flag),
+                          },
+                    ]}
+                  />
                 </div>
               </li>
             ))}
@@ -2679,7 +2694,51 @@ export function PlatformOpsWorkspaceView({
       <WorkspacePageHeader
         groupLabel="Operations & Governance"
         title="Platform Operations, Privacy & Release Readiness"
-        subtitle="Manage your personal data export and erasure rights, configure regional data residency policies, inspect non-leaking platform health readiness, and govern SLOs, kill switches, DR drills, and production release gates."
+        subtitle="Manage personal data exports, regional residency policies, non-leaking platform health readiness, and operator SLOs, kill switches, DR drills, and release gates."
+        infoPopover={{
+          label: 'Release readiness, SLOs & privacy lifecycle',
+          title: 'Platform operations & ADR-0013 boundary',
+          body: 'Personal data export and erasure tools are available to every user, while SLOs, fail-closed kill switches, incidents, and DR drills remain strictly operator-gated under ADR-0013.',
+        }}
+        secondaryActions={[
+          ...(isOperator
+            ? [
+                {
+                  id: 'log-incident',
+                  label: 'Log Incident',
+                  onSelect: () => {
+                    setActiveTab('governance');
+                    setIncidentDrawerOpen(true);
+                  },
+                },
+                {
+                  id: 'record-dr-drill',
+                  label: 'Record DR Drill',
+                  onSelect: () => {
+                    setActiveTab('governance');
+                    setDrDrawerOpen(true);
+                  },
+                },
+                {
+                  id: 'save-slo',
+                  label: 'Save SLO',
+                  onSelect: () => {
+                    setActiveTab('governance');
+                    setSloDrawerOpen(true);
+                  },
+                },
+                {
+                  id: 'refresh-telemetry',
+                  label: 'Refresh Telemetry',
+                  onSelect: () => void refreshOverviewAndLifecycle(),
+                },
+              ]
+            : []),
+          { id: 'learner-overview', label: 'Learner Overview', href: '/app' },
+          { id: 'institutions', label: 'Institutions', href: '/app/institutions' },
+          { id: 'integrations', label: 'Integrations', href: '/app/integrations' },
+          { id: 'live-learning', label: 'Live Learning', href: '/app/live' },
+        ]}
         badges={
           <>
             <StatusBadge
@@ -2698,11 +2757,6 @@ export function PlatformOpsWorkspaceView({
               }
             />
             <StatusBadge
-              tone="success"
-              icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
-              label="ADR-0013 Fail-Closed Boundary"
-            />
-            <StatusBadge
               tone={runtimeMode === 'demo' ? 'info' : 'neutral'}
               icon={<Database className="h-3.5 w-3.5" aria-hidden="true" />}
               label={`Runtime: ${runtimeMode}`}
@@ -2710,10 +2764,22 @@ export function PlatformOpsWorkspaceView({
           </>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          isOperator ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setActiveTab('governance');
+                setFlagDrawerOpen(true);
+              }}
+            >
+              Feature Flag / Kill Switch
+            </Button>
+          ) : (
             <Button
               type="button"
               variant="secondary"
+              size="sm"
               isLoading={busyAction === 'refresh'}
               disabled={!persistenceConfigured}
               onClick={() => void refreshOverviewAndLifecycle()}
@@ -2721,78 +2787,9 @@ export function PlatformOpsWorkspaceView({
               <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
               Refresh Telemetry
             </Button>
-            {isOperator ? (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setActiveTab('governance');
-                    setFlagDrawerOpen(true);
-                  }}
-                >
-                  Feature Flag / Kill Switch
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    setActiveTab('governance');
-                    setIncidentDrawerOpen(true);
-                  }}
-                >
-                  Log Incident
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setActiveTab('governance');
-                    setDrDrawerOpen(true);
-                  }}
-                >
-                  Record DR Drill
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setActiveTab('governance');
-                    setSloDrawerOpen(true);
-                  }}
-                >
-                  Save SLO
-                </Button>
-              </>
-            ) : null}
-          </div>
+          )
         }
       />
-
-      {/* Related Workspace Quick Links */}
-      <nav
-        aria-label="Related operational workspaces"
-        className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-sm)]"
-      >
-        {[
-          { href: '/app', label: 'Learner Overview' },
-          { href: '/app/institutions', label: 'Institutions' },
-          { href: '/app/integrations', label: 'Integrations' },
-          { href: '/app/live', label: 'Live Learning' },
-        ].map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-brand-primary-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-          >
-            <span>{link.label}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        ))}
-      </nav>
 
       {/* Release Readiness & Telemetry Hero */}
       <section

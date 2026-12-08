@@ -6,11 +6,9 @@ import {
   AlertCircle,
   BookOpen,
   CheckCircle2,
-  Compass,
   Eye,
   KeyRound,
   Lock,
-  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
@@ -521,36 +519,40 @@ export function MarketplaceDiscoveryView({
       <WorkspacePageHeader
         groupLabel="Marketplace & Creator"
         title="Discover Community Study Content"
-        subtitle="Explore published tests, study plans, syllabi, question banks, and revision packages. Discoverability is strictly separated from access entitlements and monetisation."
+        subtitle="Explore published tests, study plans, syllabi, question banks, and revision packages shared by teachers and creators."
+        infoPopover={{
+          label: 'Creators keep ownership · Each paid item unlocks separately',
+          title: 'How community sharing & licensing work',
+          children:
+            'Browsing public listings is always free. Enrolling or purchasing gives you personal study access while creators retain full ownership, and each paid test or question bank unlocks separately.',
+        }}
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsUnlistedDrawerOpen(true)}
-            >
-              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Open Share Link</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isLoadingCatalog}
-              loadingLabel="Refreshing..."
-              onClick={() => void fetchDiscoveryCatalog()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-            <Link
-              href="/app/creator"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Creator Workspace</span>
-            </Link>
-          </>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setIsUnlistedDrawerOpen(true)}
+          >
+            <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Open Share Link</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'refresh-catalog',
+            label: isLoadingCatalog ? 'Refreshing...' : 'Refresh Catalog',
+            onSelect: () => void fetchDiscoveryCatalog(),
+          },
+          {
+            id: 'open-creator-workspace',
+            label: 'Creator Workspace',
+            href: '/app/creator',
+          },
+          {
+            id: 'open-checkout',
+            label: 'Commerce & Subscriptions',
+            href: '/app/checkout',
+          },
+        ]}
       />
 
       {/* Compact Discovery Filter Strip */}
@@ -832,23 +834,24 @@ export function MarketplaceDiscoveryView({
       )}
 
       <Collapsible
-        title="Marketplace Access & Ownership Boundaries (ADR-0009)"
-        description="How discovery, licensing, and entitlements interact in Phase 13."
+        title="Marketplace Access & Ownership Boundaries"
+        description="How discovery, licensing, and access permissions work across shared study content."
       >
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-5 text-[var(--color-text-muted)]">
           <li>
             Visibility (<code className="font-mono">public_discoverable</code>,{' '}
             <code className="font-mono">unlisted</code>,{' '}
             <code className="font-mono">private</code>,{' '}
-            <code className="font-mono">invite_only</code>) is strictly separate
-            from access model and paid entitlements.
+            <code className="font-mono">invite_only</code>) is separate from
+            whether an item is free, invite-only, or paid.
           </li>
           <li>
-            Enrolling or receiving an invitation grants scoped usage rights only
-            — creator ownership and redistribution restrictions remain intact.
+            Enrolling or receiving an invitation grants personal study access
+            only — creator ownership and redistribution restrictions remain
+            intact.
           </li>
           <li>
-            Access grants are non-transitive: adopting or unlocking a study plan
+            Each item unlocks separately: adopting or unlocking a study plan
             never automatically unlocks referenced paid tests or question banks.
           </li>
         </ul>

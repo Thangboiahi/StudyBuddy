@@ -1839,8 +1839,8 @@ describe('Phase 18 — Live Learning API Routes & /app/live UI Integration (P18-
     );
 
     expect(populatedHtml).toContain('Electrostatics Doubt Clearing');
-    expect(populatedHtml).toContain('LIVE_PROVIDER_NOT_CONFIGURED');
-    expect(populatedHtml).toContain('Personal Study Plans Never Overwritten');
+    expect(populatedHtml).toContain('External meeting links active');
+    expect(populatedHtml).toContain('How class access &amp; replays work');
     expect(populatedHtml).toContain('Join Live Session');
     expect(populatedHtml).toContain('Batch 1 Replay');
     expect(populatedHtml).toContain('Gauss Law Worksheet');
@@ -2670,7 +2670,7 @@ describe('Phase 18 — Live Learning Resilience, Security Matrix & Multi-Tab SSR
       initialError: 'Temporary network outage while refreshing sessions.',
       initialActionError: 'Recording publish rejected by server validation.',
     });
-    expect(sessionsErrorHtml).toContain('LIVE_PROVIDER_NOT_CONFIGURED');
+    expect(sessionsErrorHtml).toContain('External meeting links active');
     expect(sessionsErrorHtml).toContain('No study attachments linked to this session yet');
     expect(sessionsErrorHtml).toContain('No authorised recordings available for this session');
     expect(sessionsErrorHtml).toContain('Temporary network outage while refreshing sessions.');
@@ -2702,7 +2702,7 @@ describe('Phase 18 — Live Learning Resilience, Security Matrix & Multi-Tab SSR
 
     // 4. Attendance tab: zero-PII boundaryNotice + all 5 attendance statuses
     const attendanceHtml = renderView({ initialActiveTab: 'attendance' });
-    expect(attendanceHtml).toContain('Attendance &amp; Host Zero-PII Summary');
+    expect(attendanceHtml).toContain('Attendance &amp; Host Summary');
     expect(attendanceHtml).toContain('strictly isolated from private personal study plans');
     for (const label of ['Registered', 'Joined', 'Attended', 'Absent', 'Excused']) {
       expect(attendanceHtml).toContain(label);

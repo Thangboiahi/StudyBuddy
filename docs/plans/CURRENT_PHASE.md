@@ -1,17 +1,27 @@
 # Current Phase
 
 **Project:** Study Buddy (by DD oodle) — Greenfield V1.0 (`CHG-001`)  
-**Baseline:** 7 December 2026  
-**Active Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch (**COMPLETE — Phases 0–25 Engineering, UX & E2E Readiness COMPLETE**)
+**Baseline:** 8 December 2026  
+**Active Phase:** Phase 26 — Plain-Language Clarity, Decluttering & Sleek Progressive Disclosure (**COMPLETE — `P26-01`–`P26-05` COMPLETE, [`../progress/PHASE_26_ACCEPTANCE_AUDIT.md`](../progress/PHASE_26_ACCEPTANCE_AUDIT.md)**)
 **Roadmap Parent:** [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md)  
-**Detailed Phase Plan:** [`PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)  
-**Exit Audit & Sign-Off:** [`../progress/PHASE_25_ACCEPTANCE_AUDIT.md`](../progress/PHASE_25_ACCEPTANCE_AUDIT.md) | [`../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md`](../progress/PLATFORM_RELEASE_READINESS_SIGN_OFF.md)  
-**Previous Phase:** Phase 24 — Study Buddy AI Companion & Conversational Assistant ([`PHASES/PHASE_24_AI_COMPANION.md`](PHASES/PHASE_24_AI_COMPANION.md)) — **COMPLETE (`2026-12-07`, `P24-01`–`P24-02`, [`../progress/PHASE_24_ACCEPTANCE_AUDIT.md`](../progress/PHASE_24_ACCEPTANCE_AUDIT.md))**  
-**Status:** **Phases 0–25 COMPLETE (`2026-12-07`)** (`43` Vitest suites / `448/448` tests, `5` Playwright E2E specs / `8/8` multi-role & 4-viewport Light/Dark simulation tests verified in `P25-01`, Cloud Run/Vercel packaging + hardened CI + turnkey [`../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../setup/PRODUCTION_DEPLOYMENT_RUNBOOK.md)). Live Production Infrastructure remains **FAIL-CLOSED `NO_GO`** pending owner GitHub push, local/CI E2E confirmation, and live GCP/Firebase provisioning (`G-01`–`G-06`).
+**Detailed Phase Plan:** [`PHASES/PHASE_26_PLAIN_LANGUAGE_AND_DECLUTTER.md`](PHASES/PHASE_26_PLAIN_LANGUAGE_AND_DECLUTTER.md)  
+**Design Standard:** [`../design/PLAIN_LANGUAGE_AND_SIMPLICITY.md`](../design/PLAIN_LANGUAGE_AND_SIMPLICITY.md)  
+**Previous Phase:** Phase 25 — Multi-Role End-to-End Browser Simulation, Visual UX Audit & Production Launch ([`PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md`](PHASES/PHASE_25_E2E_SIMULATION_AND_LAUNCH.md)) — **COMPLETE (`2026-12-07`, `P25-01`, `P25-01B`, `P25-02`, [`../progress/PHASE_25_ACCEPTANCE_AUDIT.md`](../progress/PHASE_25_ACCEPTANCE_AUDIT.md))**  
+**Status:** **Phases 0–26 COMPLETE (`2026-12-08`)** (`48` Vitest suites / `464/464` tests, ESLint + TypeScript clean, Playwright E2E specs aligned; `npm run build` + `npm run test:e2e` run locally and in CI immediately after push). Live Production Infrastructure remains **FAIL-CLOSED `NO_GO`** pending owner GitHub push and live GCP/Firebase provisioning (`G-01`–`G-06`).
 
 ## Active Phase Objective
 
-All Phase 25 engineering, UX, E2E simulation, and production deployment packaging tasks (`P25-01`, `P25-01B`, `P25-02`) are complete. The repository is ready for GitHub sync and live cloud provisioning (Phase 26+).
+Make Study Buddy feel sleek, calm, and effortless for everyday learners, parents, teachers, creators, and school directors using progressive-disclosure primitives (`InfoChipPopover`, `CompactFilterBar`, `CardActionMenu`), role-first navigation (`getRolePrimaryNavHrefs`), and plain everyday language—without removing a single feature, route, or security/privacy invariant.
+
+## Phase 26 Task Tracker (`COMPLETE`)
+
+| Task ID | Objective | Status |
+|---|---|---|
+| `P26-01` | Foundation Primitives (`WorkspaceChrome.tsx`), Plain-Language Standard (`PLAIN_LANGUAGE_AND_SIMPLICITY.md`), Role-First `AppShell` (`<= 6` primary routes + collapsed `More tools`), Plain-Language `WorkspaceAccessBoundary`, Global Overlays (`StudyBuddyCompanionDrawer`, `tour-definitions`, `help-content`), `/auth/sign-in`, Public Site (`/`, `/features`, `/for-institutions`, `/for-creators`, `/pricing`, `/tour`), and `tests/unit/compact-chrome-and-language.test.ts` | **COMPLETE** (`2026-12-07`, `44` suites / `452/452` Vitest tests, `52/52` static pages build) |
+| `P26-02` | Daily Learner Workspaces Declutter & Plain-Language Sweep across all 11 learner views (`/app`, `/app/planner`, `/app/progress`, `/app/syllabus`, `/app/resources`, `/app/prompt-studio`, `/app/imports`, `/app/notes`, `/app/bookmarks`, `/app/goals`, `/app/history`) + `tests/unit/daily-learner-simplicity.test.ts` | **COMPLETE** (`2026-12-07`, `45` suites / `454/454` Vitest tests, `52/52` static pages build) |
+| `P26-03` | Assessment, Question Bank, Marketplace, Commerce & Creator Studio Declutter across all 8 views (`/app/exams`, `/app/results`, `/app/question-bank`, `/app/tests`, `/app/discover`, `/app/checkout`, `/app/creator`, `/app/creator/payouts`) + `tests/unit/assessments-marketplace-simplicity.test.ts` | **COMPLETE** (`2026-12-07`, `46` suites / `456/456` Vitest tests) |
+| `P26-04` | Institutions, Assignments, Live Classes, Account, Role Portals (`/institution`, `/creator`, `/admin`), and Compulsory Technical Zones (`/app/developers`, `/app/integrations`, `/app/platform-ops`) Declutter & Plain-Language Sweep + `tests/unit/operations-and-account-simplicity.test.ts` | **COMPLETE** (`2026-12-08`, `47` suites / `459/459` Vitest tests, ESLint + TypeScript clean) |
+| `P26-05` | Repo-Wide Jargon-Leak Guard (`tests/unit/phase26-simplicity-audit.test.ts`), residual UI jargon cleanup, Playwright E2E Simplicity Alignment (`tests/e2e/01`–`05` + `helpers/demo-session.ts`), and Phase 26 Exit Sign-Off ([`../progress/PHASE_26_ACCEPTANCE_AUDIT.md`](../progress/PHASE_26_ACCEPTANCE_AUDIT.md)) | **COMPLETE** (`2026-12-08`, `48` suites / `464/464` Vitest tests, ESLint + TypeScript clean) |
 
 ## Phase 25 Task Tracker (`COMPLETE`)
 

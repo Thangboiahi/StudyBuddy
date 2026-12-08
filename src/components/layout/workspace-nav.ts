@@ -7,156 +7,362 @@ export type WorkspaceNavGroupId =
   | 'institution'
   | 'platform';
 
-export interface AppShellNavItem {
-  readonly href: string;
-  readonly label: string;
-  readonly active?: boolean;
-  readonly badge?: string;
-  readonly shortLabel?: string;
-  readonly group?: WorkspaceNavGroupId;
-  readonly iconId?: WorkspaceIconId;
-  readonly keywords?: readonly string[];
-  readonly description?: string;
-}
-
-export interface RoleAwareNavMembership {
-  readonly institutionId: string;
-  readonly membershipStatus: string;
-}
-
-export type AppShellWorkspaceMode = 'default' | 'learner';
-
-export interface RoleAwareNavSession {
-  readonly roles: readonly string[];
-  readonly memberships?: readonly RoleAwareNavMembership[];
-  readonly workspaceMode?: AppShellWorkspaceMode;
-  readonly userDisplayName?: string;
-}
-
 export interface WorkspaceNavGroupMeta {
   readonly id: WorkspaceNavGroupId;
   readonly label: string;
-  readonly shortLabel: string;
+  readonly collapsible: boolean;
 }
 
-export interface WorkspaceNavGroupSection {
-  readonly meta: WorkspaceNavGroupMeta;
-  readonly items: readonly AppShellNavItem[];
-}
+export const WORKSPACE_NAV_GROUP_ORDER: readonly WorkspaceNavGroupId[] = [
+  'learning',
+  'assessments',
+  'marketplace',
+  'institution',
+  'platform',
+];
 
-export interface CommandPaletteEntry {
-  readonly id: string;
-  readonly kind: 'route' | 'action';
+export const WORKSPACE_NAV_GROUP_META: Readonly<
+  Record<WorkspaceNavGroupId, WorkspaceNavGroupMeta>
+> = {
+  learning: {
+    id: 'learning',
+    label: 'My Learning',
+    collapsible: false,
+  },
+  assessments: {
+    id: 'assessments',
+    label: 'Assessments & Mastery',
+    collapsible: true,
+  },
+  marketplace: {
+    id: 'marketplace',
+    label: 'Marketplace & Creator',
+    collapsible: true,
+  },
+  institution: {
+    id: 'institution',
+    label: 'Institution & Live',
+    collapsible: true,
+  },
+  platform: {
+    id: 'platform',
+    label: 'Platform & Account',
+    collapsible: true,
+  },
+};
+
+export interface AppShellNavItem {
+  readonly href: string;
   readonly label: string;
-  readonly groupLabel: string;
-  readonly description: string;
-  readonly href?: string;
-  readonly iconId: WorkspaceIconId;
+  readonly shortLabel?: string;
+  readonly active?: boolean;
   readonly badge?: string;
-  readonly keywords: readonly string[];
-  readonly actionId?:
-    | 'toggle-theme'
-    | 'open-wizard'
-    | 'start-tour'
-    | 'open-page-guide'
-    | 'open-companion'
-    | 'open-copilot';
+  readonly exact?: boolean;
+  readonly group?: WorkspaceNavGroupId;
+  readonly iconId?: WorkspaceIconId;
+  readonly description?: string;
+  readonly keywords?: readonly string[];
 }
 
-export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroupMeta[] = [
-  { id: 'learning', label: 'My Learning', shortLabel: 'Learning' },
-  { id: 'assessments', label: 'Assessments & Mastery', shortLabel: 'Mastery' },
-  { id: 'marketplace', label: 'Marketplace & Creator', shortLabel: 'Creator' },
-  { id: 'institution', label: 'Institution & Live', shortLabel: 'Cohorts' },
-  { id: 'platform', label: 'Platform & Account', shortLabel: 'Platform' },
-] as const;
+export interface WorkspaceSessionNavContext {
+  readonly roles?: readonly string[];
+  readonly memberships?: ReadonlyArray<{
+    readonly institutionId?: string;
+    readonly membershipStatus?: string;
+    readonly status?: string;
+  }>;
+  readonly workspaceMode?: 'default' | 'learner';
+  readonly userDisplayName?: string;
+}
 
-const INSTITUTION_NAV_ROLES = new Set([
+const ROLE_PRIMARY_NAV_MAP: Readonly<Record<string, readonly string[]>> = {
+  independent_learner: [
+    '/app',
+    '/app/planner',
+    '/app/exams',
+    '/app/progress',
+    '/app/syllabus',
+    '/app/discover',
+  ],
+  learner: [
+    '/app',
+    '/app/planner',
+    '/app/exams',
+    '/app/progress',
+    '/app/syllabus',
+    '/app/discover',
+  ],
+  student: [
+    '/app',
+    '/app/planner',
+    '/app/exams',
+    '/app/progress',
+    '/app/syllabus',
+    '/app/discover',
+  ],
+  teacher: [
+    '/app',
+    '/app/assignments',
+    '/app/tests',
+    '/app/question-bank',
+    '/app/results',
+    '/app/live',
+  ],
+  evaluator: [
+    '/app',
+    '/app/assignments',
+    '/app/tests',
+    '/app/question-bank',
+    '/app/results',
+    '/app/live',
+  ],
+  creator: [
+    '/app',
+    '/app/creator',
+    '/app/creator/payouts',
+    '/app/question-bank',
+    '/app/discover',
+  ],
+  institution_admin: [
+    '/app',
+    '/app/institutions',
+    '/app/assignments',
+    '/app/live',
+    '/app/results',
+  ],
+  institution_member: [
+    '/app',
+    '/app/institutions',
+    '/app/assignments',
+    '/app/live',
+    '/app/results',
+  ],
+  developer: [
+    '/app',
+    '/app/developers',
+    '/app/integrations',
+    '/app/discover',
+    '/app/help',
+  ],
+  platform_operator: [
+    '/app',
+    '/app/platform-ops',
+    '/app/institutions',
+    '/app/integrations',
+    '/app/help',
+  ],
+  platform_admin: [
+    '/app',
+    '/app/platform-ops',
+    '/app/institutions',
+    '/app/integrations',
+    '/app/help',
+  ],
+  guardian_observer: ['/app', '/app/results', '/app/account'],
+  guardian: ['/app', '/app/results', '/app/account'],
+};
+
+const ROLE_PRIORITY_ORDER: readonly string[] = [
+  'platform_operator',
+  'platform_admin',
+  'developer',
+  'institution_admin',
   'teacher',
   'evaluator',
+  'creator',
+  'guardian_observer',
+  'guardian',
   'student',
-  'institution_member',
-  'institution_admin',
-  'institution_staff',
-]);
+  'independent_learner',
+  'learner',
+];
+
+const DEFAULT_LEARNER_PRIMARY_HREFS: readonly string[] = [
+  '/app',
+  '/app/planner',
+  '/app/exams',
+  '/app/progress',
+  '/app/syllabus',
+  '/app/discover',
+];
 
 /**
- * Builds role-aware workspace navigation from server-verified session roles & memberships.
- * Server route/API guards remain the sole authorization security authority.
+ * Role-first primary navigation hrefs (always <= 6 routes) tailored to the active role set.
+ * Remaining authorized routes live one click away in the collapsible "More tools" menu.
  */
+export function getRolePrimaryNavHrefs(
+  roles?: readonly string[],
+): readonly string[] {
+  const normalized = (roles ?? [])
+    .map((r) => r.trim().toLowerCase())
+    .filter(Boolean);
+
+  for (const candidate of ROLE_PRIORITY_ORDER) {
+    if (normalized.includes(candidate)) {
+      const matched =
+        ROLE_PRIMARY_NAV_MAP[candidate] ?? DEFAULT_LEARNER_PRIMARY_HREFS;
+      return matched.slice(0, 6);
+    }
+  }
+
+  return DEFAULT_LEARNER_PRIMARY_HREFS.slice(0, 6);
+}
+
+export const ROLE_PRIMARY_SHORT_LABELS: Readonly<Record<string, string>> = {
+  '/app': 'Today',
+  '/app/planner': 'Study Plan',
+  '/app/exams': 'Tests & Exams',
+  '/app/tests': 'Tests',
+  '/app/progress': 'Progress',
+  '/app/syllabus': 'Syllabus & Books',
+  '/app/discover': 'Discover',
+  '/app/prompt-studio': 'Prompt Helper',
+  '/app/imports': 'Import',
+  '/app/help': 'Help',
+  '/app/assignments': 'Assignments',
+  '/app/question-bank': 'Question Bank',
+  '/app/results': 'Results',
+  '/app/live': 'Live Classes',
+  '/app/creator': 'Creator Studio',
+  '/app/creator/payouts': 'Payouts',
+  '/app/institutions': 'Institutions',
+  '/app/integrations': 'Integrations',
+  '/app/developers': 'Developer Portal',
+  '/app/platform-ops': 'Platform Ops',
+  '/app/account': 'Account',
+};
+
+export function inferGroupForPath(href: string): WorkspaceNavGroupId {
+  const clean = href.split('?')[0] ?? href;
+  if (
+    clean === '/app/question-bank' ||
+    clean === '/app/tests' ||
+    clean === '/app/exams' ||
+    clean === '/app/results' ||
+    clean === '/app/progress'
+  ) {
+    return 'assessments';
+  }
+  if (
+    clean === '/app/discover' ||
+    clean === '/app/creator' ||
+    clean === '/app/checkout' ||
+    clean === '/app/creator/payouts' ||
+    clean === '/creator'
+  ) {
+    return 'marketplace';
+  }
+  if (
+    clean === '/app/institutions' ||
+    clean === '/app/assignments' ||
+    clean === '/app/live' ||
+    clean === '/institution'
+  ) {
+    return 'institution';
+  }
+  if (
+    clean === '/app/developers' ||
+    clean === '/app/integrations' ||
+    clean === '/app/platform-ops' ||
+    clean === '/app/account' ||
+    clean === '/app/help' ||
+    clean === '/admin' ||
+    clean === '/theme'
+  ) {
+    return 'platform';
+  }
+  return 'learning';
+}
+
+function hasActiveInstitutionMembership(
+  session?: WorkspaceSessionNavContext,
+): boolean {
+  if (!session?.memberships || session.memberships.length === 0) {
+    return false;
+  }
+  return session.memberships.some((m) => {
+    const st = (m.membershipStatus ?? m.status ?? 'active').toLowerCase();
+    return st === 'active';
+  });
+}
+
 export function buildRoleAwareWorkspaceNav(
-  session: RoleAwareNavSession,
+  session?: WorkspaceSessionNavContext,
   activePath?: string,
 ): AppShellNavItem[] {
+  if (session?.workspaceMode === 'learner') {
+    return buildLearnerWorkspaceNav(session, activePath);
+  }
+
+  const roleSet = new Set((session?.roles ?? []).map((r) => r.toLowerCase()));
+  const hasActiveMembership = hasActiveInstitutionMembership(session);
+  const canAccessInstitution =
+    hasActiveMembership &&
+    (roleSet.has('institution_member') ||
+      roleSet.has('institution_admin') ||
+      roleSet.has('teacher') ||
+      roleSet.has('evaluator') ||
+      roleSet.has('student'));
+
   const items: AppShellNavItem[] = [
     {
       href: '/app',
       label: 'Personal Learner',
       shortLabel: 'LN',
+      active: activePath === '/app',
       group: 'learning',
       iconId: 'home',
-      keywords: ['today', 'home', 'dashboard', 'learner', 'overview'],
-      description: 'Personal goals, daily study focus, and deadlines',
-      active: activePath === '/app',
+      description: 'Personal daily dashboard, goals, and study planner',
+      keywords: ['today', 'dashboard', 'learner', 'home'],
     },
     {
       href: '/app/account',
       label: 'Account & Preferences',
       shortLabel: 'AC',
+      active: activePath === '/app/account',
       group: 'platform',
       iconId: 'user',
-      keywords: ['account', 'profile', 'security', 'privacy', 'guardian', 'theme'],
-      description: 'Profile, privacy preferences, and role memberships',
-      active: activePath === '/app/account',
+      description: 'Profile, active roles, and guardian links',
+      keywords: ['account', 'profile', 'roles', 'settings'],
     },
   ];
 
-  const hasInstitutionRole = session.roles.some((role) =>
-    INSTITUTION_NAV_ROLES.has(role),
-  );
-  const hasActiveMembership =
-    session.memberships === undefined
-      ? true
-      : session.memberships.some(
-          (membership) => membership.membershipStatus === 'active',
-        );
-
-  if (hasInstitutionRole && hasActiveMembership) {
+  if (canAccessInstitution) {
     items.push({
       href: '/institution',
       label: 'Institution Workspace',
       shortLabel: 'IN',
+      active: activePath === '/institution',
       group: 'institution',
       iconId: 'building',
-      keywords: ['institution', 'tenant', 'school', 'academy', 'cohort'],
-      description: 'Tenant-scoped institution overview and rosters',
-      active: activePath === '/institution',
+      description: 'School branch, cohort, and academic distribution space',
+      keywords: ['school', 'institution', 'cohort', 'branch'],
     });
   }
 
-  if (session.roles.includes('creator')) {
+  if (roleSet.has('creator')) {
     items.push({
       href: '/creator',
       label: 'Creator Studio',
       shortLabel: 'CR',
+      active: activePath === '/creator',
       group: 'marketplace',
       iconId: 'layers',
-      keywords: ['creator', 'studio', 'publish', 'bundles'],
-      description: 'Creator studio authoring and bundle management',
-      active: activePath === '/creator',
+      description: 'Creator publishing overview and catalog entitlements',
+      keywords: ['creator', 'studio', 'publish'],
     });
   }
 
-  if (session.roles.includes('platform_admin')) {
+  if (roleSet.has('platform_admin') || roleSet.has('platform_operator')) {
     items.push({
       href: '/admin',
       label: 'Platform Admin',
       shortLabel: 'AD',
+      active: activePath === '/admin',
       group: 'platform',
       iconId: 'admin',
-      keywords: ['admin', 'platform', 'governance'],
-      description: 'Platform administration and governance',
-      active: activePath === '/admin',
+      description: 'Platform administration and governance boundary',
+      keywords: ['admin', 'governance', 'platform'],
     });
   }
 
@@ -164,48 +370,49 @@ export function buildRoleAwareWorkspaceNav(
     href: '/theme',
     label: 'Theme Studio',
     shortLabel: 'TH',
+    active: activePath === '/theme',
     group: 'platform',
     iconId: 'palette',
-    keywords: ['theme', 'appearance', 'colors', 'dark', 'light', 'wcag'],
-    description: 'Three-channel brand colour & contrast editor',
-    active: activePath === '/theme',
+    description: 'Customize 3 brand channels, light/dark mode, and contrast',
+    keywords: ['theme', 'colors', 'dark', 'light', 'appearance'],
   });
 
   return items;
 }
 
-/**
- * Builds learner workspace navigation including personal sub-views while preserving
- * exact route order and role-aware cross-workspace links.
- */
 export function buildLearnerWorkspaceNav(
-  session: RoleAwareNavSession,
+  session?: WorkspaceSessionNavContext,
   activePath?: string,
 ): AppShellNavItem[] {
-  const baseItems = buildRoleAwareWorkspaceNav(session, activePath).filter(
-    (item) => item.href !== '/app' && item.href !== '/app/account',
-  );
+  const roleSet = new Set((session?.roles ?? []).map((r) => r.toLowerCase()));
+  const hasActiveMembership = hasActiveInstitutionMembership(session);
+  const canAccessInstitution =
+    hasActiveMembership &&
+    (roleSet.has('institution_member') ||
+      roleSet.has('institution_admin') ||
+      roleSet.has('teacher') ||
+      roleSet.has('evaluator') ||
+      roleSet.has('student'));
 
-  return [
+  const baseItems: Array<Omit<AppShellNavItem, 'active'>> = [
     {
       href: '/app',
-      label: 'Learner Overview',
-      shortLabel: 'OV',
+      label: 'Today',
+      shortLabel: 'TD',
+      exact: true,
       group: 'learning',
       iconId: 'home',
-      keywords: ['today', 'hub', 'overview', 'dashboard', 'focus', 'daily'],
-      description: 'Today Hub, active goals, focus blocks, and upcoming deadlines',
-      active: activePath === '/app',
+      description: 'Daily study queue, streaks, and quick actions',
+      keywords: ['today', 'home', 'dashboard', 'queue', 'daily'],
     },
     {
       href: '/app/goals',
-      label: 'Personal Goals',
+      label: 'Study Goals',
       shortLabel: 'GL',
       group: 'learning',
       iconId: 'target',
-      keywords: ['goals', 'targets', 'milestones', 'personal'],
-      description: 'Track personal study targets and progress',
-      active: activePath === '/app/goals',
+      description: 'Personal learning targets and milestone progress',
+      keywords: ['goals', 'targets', 'milestones'],
     },
     {
       href: '/app/planner',
@@ -213,16 +420,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'PL',
       group: 'learning',
       iconId: 'calendar',
-      keywords: [
-        'planner',
-        'schedule',
-        'calendar',
-        'reminders',
-        'recurrence',
-        'error notebook',
-      ],
-      description: 'Living study schedule, source diffs, and calendar sync',
-      active: activePath === '/app/planner',
+      description: 'Personal study plans, daily tasks, and revision schedule',
+      keywords: ['planner', 'study plan', 'schedule', 'calendar', 'tasks'],
     },
     {
       href: '/app/syllabus',
@@ -230,19 +429,17 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'SY',
       group: 'learning',
       iconId: 'book',
-      keywords: ['syllabus', 'syllabuses', 'topics', 'curriculum', 'tree'],
-      description: 'Hierarchical syllabuses, verification provenance, and topics',
-      active: activePath === '/app/syllabus',
+      description: 'Structured curriculum trees, chapters, and books',
+      keywords: ['syllabus', 'books', 'curriculum', 'chapters', 'topics'],
     },
     {
       href: '/app/resources',
       label: 'Resource Library',
-      shortLabel: 'RS',
+      shortLabel: 'RL',
       group: 'learning',
       iconId: 'library',
-      keywords: ['resources', 'books', 'pdfs', 'links', 'notes', 'materials'],
-      description: 'Reusable study materials mapped across topics',
-      active: activePath === '/app/resources',
+      description: 'Study materials, PDFs, links, and mapped topic references',
+      keywords: ['resources', 'library', 'materials', 'books', 'files'],
     },
     {
       href: '/app/prompt-studio',
@@ -251,17 +448,18 @@ export function buildLearnerWorkspaceNav(
       badge: '0 Credits',
       group: 'learning',
       iconId: 'sparkles',
+      description: 'Free prompt helper for external AI tools (0 credits)',
       keywords: [
         'prompt',
+        'prompt studio',
+        'prompt helper',
         'ai',
-        'chatgpt',
-        'gemini',
-        'claude',
-        'zero credit',
         'json',
+        '0 credits',
+        'chatgpt',
+        'claude',
+        'gemini',
       ],
-      description: 'Zero-credit structured prompts for external AI tools',
-      active: activePath === '/app/prompt-studio',
     },
     {
       href: '/app/imports',
@@ -269,9 +467,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'IM',
       group: 'learning',
       iconId: 'upload',
-      keywords: ['import', 'json', 'schema', 'validate', 'draft', 'upload'],
-      description: 'Validate and stage JSON drafts safely into your workspace',
-      active: activePath === '/app/imports',
+      description: 'Validate and preview JSON study plans, questions, and flashcards',
+      keywords: ['import', 'import centre', 'json', 'schema', 'upload', 'paste'],
     },
     {
       href: '/app/question-bank',
@@ -279,9 +476,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'QB',
       group: 'assessments',
       iconId: 'database',
-      keywords: ['question', 'bank', 'mcq', 'rubric', 'item', 'author'],
-      description: 'Reusable question banks and versioned item snapshots',
-      active: activePath === '/app/question-bank',
+      description: 'Create, organize, and review reusable practice questions',
+      keywords: ['question bank', 'questions', 'mcq', 'authoring', 'items'],
     },
     {
       href: '/app/tests',
@@ -289,9 +485,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'TB',
       group: 'assessments',
       iconId: 'sliders',
-      keywords: ['test', 'builder', 'publish', 'snapshot', 'sections', 'exam'],
-      description: 'Configure sections, timing rules, and immutable test snapshots',
-      active: activePath === '/app/tests',
+      description: 'Assemble practice tests, sections, and marking schemes',
+      keywords: ['tests', 'test builder', 'paper', 'marking', 'rubric'],
     },
     {
       href: '/app/exams',
@@ -299,26 +494,17 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'EX',
       group: 'assessments',
       iconId: 'timer',
-      keywords: ['exam', 'practice', 'mock', 'timed', 'attempt', 'lobby'],
-      description: 'Timed exam delivery, practice drills, and revision mode',
-      active: activePath === '/app/exams',
+      description: 'Timed exam lobby, practice runner, and attempt autosave',
+      keywords: ['exams', 'practice', 'mock', 'timer', 'attempt'],
     },
     {
       href: '/app/results',
       label: 'Results & Rankings',
-      shortLabel: 'RR',
+      shortLabel: 'RS',
       group: 'assessments',
       iconId: 'award',
-      keywords: [
-        'results',
-        'rankings',
-        'scorecard',
-        'grading',
-        'evaluation',
-        'marks',
-      ],
-      description: 'Scorecards, human-first evaluation, and official standings',
-      active: activePath === '/app/results',
+      description: 'Scorecards, grading feedback, official rankings, and guardian views',
+      keywords: ['results', 'rankings', 'grading', 'scores', 'evaluation', 'marks'],
     },
     {
       href: '/app/progress',
@@ -326,27 +512,25 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'PR',
       group: 'assessments',
       iconId: 'chart',
+      description: 'Topic mastery, Error Notebook mistake journal, and revision ideas',
       keywords: [
         'progress',
-        'mastery',
+        'analytics',
         'error',
-        'weak',
-        'notebook',
-        'coverage',
-        'revision',
+        'error notebook',
+        'mistakes',
+        'mastery',
+        'weak topics',
       ],
-      description: 'Coverage vs mastery, Error Notebook, and weak-topic revision',
-      active: activePath === '/app/progress',
     },
     {
       href: '/app/discover',
       label: 'Discover Community',
-      shortLabel: 'DS',
+      shortLabel: 'DC',
       group: 'marketplace',
       iconId: 'compass',
-      keywords: ['discover', 'marketplace', 'community', 'bundles', 'browse'],
-      description: 'Browse verified syllabuses, mock series, and study packs',
-      active: activePath === '/app/discover',
+      description: 'Browse community syllabuses, study plans, and test series',
+      keywords: ['discover', 'marketplace', 'community', 'catalog', 'courses', 'bundles'],
     },
     {
       href: '/app/creator',
@@ -354,9 +538,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'CW',
       group: 'marketplace',
       iconId: 'layers',
+      description: 'Publish study packs, manage coupons, and respond to reviews',
       keywords: ['creator', 'publish', 'listings', 'storefront'],
-      description: 'Manage creator listings, visibility, and analytics',
-      active: activePath === '/app/creator',
     },
     {
       href: '/app/checkout',
@@ -364,9 +547,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'CO',
       group: 'marketplace',
       iconId: 'bag',
-      keywords: ['checkout', 'plans', 'orders', 'subscriptions', 'purchase'],
-      description: 'Manage bundle unlocks, orders, and subscriptions',
-      active: activePath === '/app/checkout',
+      description: 'Bundle checkout, coupon redemption, and subscription plans',
+      keywords: ['checkout', 'plans', 'billing', 'purchase', 'coupons'],
     },
     {
       href: '/app/creator/payouts',
@@ -374,9 +556,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'PY',
       group: 'marketplace',
       iconId: 'wallet',
-      keywords: ['payouts', 'ledger', 'revenue', 'coupons', 'bundles'],
-      description: 'Creator revenue ledger, coupons, and settlement history',
-      active: activePath === '/app/creator/payouts',
+      description: 'Creator earnings ledger, settlements, and refund tracking',
+      keywords: ['payouts', 'earnings', 'revenue', 'ledger', 'settlement'],
     },
     {
       href: '/app/institutions',
@@ -384,9 +565,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'IN',
       group: 'institution',
       iconId: 'building',
-      keywords: ['institutions', 'cohorts', 'academy', 'school', 'consent'],
-      description: 'Institution memberships, cohorts, and share consents',
-      active: activePath === '/app/institutions',
+      description: 'Manage school branches, cohorts, memberships, and sharing preferences',
+      keywords: ['institutions', 'school', 'cohort', 'branches', 'memberships'],
     },
     {
       href: '/app/assignments',
@@ -394,16 +574,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'AS',
       group: 'institution',
       iconId: 'clipboard',
-      keywords: [
-        'assignments',
-        'homework',
-        'notices',
-        'grading',
-        'faculty',
-        'cohort',
-      ],
-      description: 'Selective cohort assignments, submissions, and grading',
-      active: activePath === '/app/assignments',
+      description: 'Class assignments, student submissions, and teacher grading queues',
+      keywords: ['assignments', 'homework', 'cohort', 'grading', 'submissions'],
     },
     {
       href: '/app/developers',
@@ -411,9 +583,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'DV',
       group: 'platform',
       iconId: 'code',
-      keywords: ['developer', 'api', 'oauth', 'webhook', 'sdk', 'keys'],
-      description: 'API credentials, OAuth2 apps, and signed webhooks',
-      active: activePath === '/app/developers',
+      description: 'OpenAPI v1 reference, OAuth 2.0 apps, and signed webhooks',
+      keywords: ['developers', 'api', 'openapi', 'oauth', 'webhook', 'webhooks', 'sdk'],
     },
     {
       href: '/app/integrations',
@@ -421,9 +592,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'IG',
       group: 'platform',
       iconId: 'link',
-      keywords: ['integrations', 'sso', 'dd-oodle', 'partner', 'webhook'],
-      description: 'DD-oodle & coaching ecosystem SSO and dispatch links',
-      active: activePath === '/app/integrations',
+      description: 'Google Calendar sync, partner SSO links, and webhook deliveries',
+      keywords: ['integrations', 'calendar', 'sso', 'webhook', 'partner', 'sync'],
     },
     {
       href: '/app/live',
@@ -431,9 +601,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'LV',
       group: 'institution',
       iconId: 'radio',
-      keywords: ['live', 'classes', 'sessions', 'attendance', 'recordings'],
-      description: 'Live cohort sessions, attendance, and gated recordings',
-      active: activePath === '/app/live',
+      description: 'Live classes, attendance check-in, polls, and moderated Q&A',
+      keywords: ['live', 'live classes', 'classroom', 'polls', 'attendance', 'qna'],
     },
     {
       href: '/app/platform-ops',
@@ -441,17 +610,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'PO',
       group: 'platform',
       iconId: 'shield',
-      keywords: [
-        'platform',
-        'ops',
-        'sre',
-        'residency',
-        'privacy',
-        'slo',
-        'release',
-      ],
-      description: 'SLOs, feature flags, residency, privacy jobs, and readiness',
-      active: activePath === '/app/platform-ops',
+      description: 'Service health, data residency, privacy requests, and release readiness',
+      keywords: ['platform ops', 'slo', 'residency', 'privacy', 'release', 'incidents'],
     },
     {
       href: '/app/bookmarks',
@@ -459,19 +619,17 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'BM',
       group: 'learning',
       iconId: 'bookmark',
+      description: 'Personal saved topics, notes, and resource references',
       keywords: ['bookmarks', 'saved', 'favorites'],
-      description: 'Saved personal study references and topics',
-      active: activePath === '/app/bookmarks',
     },
     {
       href: '/app/history',
       label: 'Practice History',
-      shortLabel: 'HI',
+      shortLabel: 'HS',
       group: 'learning',
       iconId: 'history',
-      keywords: ['history', 'sessions', 'practice', 'log'],
-      description: 'Personal study and practice session log',
-      active: activePath === '/app/history',
+      description: 'Personal practice session log and time-on-task history',
+      keywords: ['history', 'sessions', 'practice log'],
     },
     {
       href: '/app/notes',
@@ -479,9 +637,8 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'NT',
       group: 'learning',
       iconId: 'notes',
-      keywords: ['notes', 'private', 'reflections', 'personal'],
-      description: 'Private personal study notes isolated from institutions',
-      active: activePath === '/app/notes',
+      description: 'Private personal study notes and reflections',
+      keywords: ['notes', 'study notes', 'journal', 'private'],
     },
     {
       href: '/app/account',
@@ -489,385 +646,303 @@ export function buildLearnerWorkspaceNav(
       shortLabel: 'AC',
       group: 'platform',
       iconId: 'user',
-      keywords: ['account', 'profile', 'security', 'preferences', 'guardian'],
-      description: 'Account identity, theme sync, and role summary',
-      active: activePath === '/app/account',
+      description: 'Profile, active roles, and parent or guardian access controls',
+      keywords: ['account', 'preferences', 'profile', 'roles', 'guardian'],
     },
     {
       href: '/app/help',
       label: 'Help & Tutorials',
-      shortLabel: 'HL',
+      shortLabel: 'HP',
       group: 'platform',
       iconId: 'help',
-      keywords: [
-        'help',
-        'tutorials',
-        'guides',
-        'docs',
-        'templates',
-        'shortcuts',
-        'faq',
-        'onboarding',
-        'markdown',
-        'json',
-      ],
-      description: 'Searchable guides, printable Markdown docs, and sample templates',
-      active: activePath === '/app/help',
+      description: 'Step-by-step guides, interactive tours, and copy-ready sample templates',
+      keywords: ['help', 'tutorials', 'guides', 'templates', 'faq', 'tour'],
     },
-    ...baseItems,
   ];
-}
 
-export function inferGroupForPath(path: string | undefined): WorkspaceNavGroupId {
-  if (!path) {
-    return 'learning';
-  }
-  if (
-    path.startsWith('/app/progress') ||
-    path.startsWith('/app/exams') ||
-    path.startsWith('/app/results') ||
-    path.startsWith('/app/question-bank') ||
-    path.startsWith('/app/tests')
-  ) {
-    return 'assessments';
-  }
-  if (
-    path.startsWith('/app/discover') ||
-    path.startsWith('/app/checkout') ||
-    path.startsWith('/app/creator') ||
-    path.startsWith('/creator')
-  ) {
-    return 'marketplace';
-  }
-  if (
-    path.startsWith('/app/institutions') ||
-    path.startsWith('/app/assignments') ||
-    path.startsWith('/app/live') ||
-    path.startsWith('/institution')
-  ) {
-    return 'institution';
-  }
-  if (
-    path.startsWith('/app/developers') ||
-    path.startsWith('/app/integrations') ||
-    path.startsWith('/app/platform-ops') ||
-    path.startsWith('/app/account') ||
-    path.startsWith('/app/help') ||
-    path.startsWith('/admin') ||
-    path.startsWith('/theme')
-  ) {
-    return 'platform';
-  }
-  return 'learning';
-}
-
-/**
- * Pure UX helper determining which navigation groups start expanded based on
- * active route and user roles. Collapsed state is purely UX — never security.
- */
-export function getDefaultExpandedGroups(
-  activePath: string,
-  roles?: readonly string[],
-): WorkspaceNavGroupId[] {
-  const expanded = new Set<WorkspaceNavGroupId>();
-  expanded.add(inferGroupForPath(activePath));
-
-  const roleSet = new Set(roles ?? []);
-  if (
-    roleSet.size === 0 ||
-    roleSet.has('independent_learner') ||
-    roleSet.has('student') ||
-    roleSet.has('guardian_observer') ||
-    roleSet.has('guardian')
-  ) {
-    expanded.add('learning');
-  }
-
-  if (
-    roleSet.has('teacher') ||
-    roleSet.has('evaluator') ||
-    roleSet.has('institution_admin') ||
-    roleSet.has('institution_staff') ||
-    roleSet.has('institution_member')
-  ) {
-    expanded.add('assessments');
-    expanded.add('institution');
+  if (canAccessInstitution) {
+    baseItems.push({
+      href: '/institution',
+      label: 'Institution Workspace',
+      shortLabel: 'IN',
+      group: 'institution',
+      iconId: 'building',
+      description: 'Dedicated institution portal overview',
+      keywords: ['institution portal', 'school workspace'],
+    });
   }
 
   if (roleSet.has('creator')) {
-    expanded.add('marketplace');
+    baseItems.push({
+      href: '/creator',
+      label: 'Creator Studio',
+      shortLabel: 'CR',
+      group: 'marketplace',
+      iconId: 'layers',
+      description: 'Dedicated creator studio boundary overview',
+      keywords: ['creator studio', 'creator portal'],
+    });
   }
 
+  if (roleSet.has('platform_admin') || roleSet.has('platform_operator')) {
+    baseItems.push({
+      href: '/admin',
+      label: 'Platform Admin',
+      shortLabel: 'AD',
+      group: 'platform',
+      iconId: 'admin',
+      description: 'Dedicated platform administration overview',
+      keywords: ['platform admin', 'admin portal'],
+    });
+  }
+
+  baseItems.push({
+    href: '/theme',
+    label: 'Theme Studio',
+    shortLabel: 'TH',
+    group: 'platform',
+    iconId: 'palette',
+    description: 'Customize 3 brand channels, light/dark mode, and contrast',
+    keywords: ['theme', 'colors', 'dark', 'light', 'appearance'],
+  });
+
+  return baseItems.map((item) => ({
+    ...item,
+    active: activePath ? item.href === activePath : false,
+  }));
+}
+
+export function isNavItemActive(
+  item: AppShellNavItem,
+  pathname: string,
+): boolean {
+  if (typeof item.active === 'boolean') {
+    return item.active;
+  }
+  if (item.exact || item.href === '/app') {
+    return pathname === item.href;
+  }
   if (
-    roleSet.has('developer') ||
+    item.href === '/app/creator' &&
+    pathname.startsWith('/app/creator/payouts')
+  ) {
+    return false;
+  }
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+export function groupWorkspaceNavItems(
+  items: readonly AppShellNavItem[],
+): ReadonlyArray<{
+  readonly meta: WorkspaceNavGroupMeta;
+  readonly items: readonly AppShellNavItem[];
+}> {
+  const bucket = new Map<WorkspaceNavGroupId, AppShellNavItem[]>();
+  for (const groupId of WORKSPACE_NAV_GROUP_ORDER) {
+    bucket.set(groupId, []);
+  }
+  for (const item of items) {
+    const groupId: WorkspaceNavGroupId =
+      item.group ?? inferGroupForPath(item.href);
+    const list = bucket.get(groupId);
+    if (list) {
+      list.push(item);
+    } else {
+      bucket.set(groupId, [item]);
+    }
+  }
+  return WORKSPACE_NAV_GROUP_ORDER.map((groupId) => ({
+    meta: WORKSPACE_NAV_GROUP_META[groupId],
+    items: bucket.get(groupId) ?? [],
+  })).filter((entry) => entry.items.length > 0);
+}
+
+/**
+ * Returns the ordered array of navigation group IDs that should be expanded
+ * by default for a given activePath and user role set.
+ */
+export function getDefaultExpandedGroups(
+  activePath = '/app',
+  roles?: readonly string[],
+): WorkspaceNavGroupId[] {
+  const expanded = new Set<WorkspaceNavGroupId>(['learning']);
+  const roleSet = new Set((roles ?? []).map((r) => r.toLowerCase()));
+
+  if (roleSet.has('teacher') || roleSet.has('evaluator')) {
+    expanded.add('assessments');
+    expanded.add('institution');
+  }
+  if (roleSet.has('institution_admin') || roleSet.has('institution_member')) {
+    expanded.add('institution');
+  }
+  if (roleSet.has('creator')) {
+    expanded.add('marketplace');
+  }
+  if (
     roleSet.has('platform_operator') ||
-    roleSet.has('platform_admin')
+    roleSet.has('platform_admin') ||
+    roleSet.has('developer')
   ) {
     expanded.add('platform');
+  }
+
+  if (activePath) {
+    expanded.add(inferGroupForPath(activePath));
   }
 
   return Array.from(expanded);
 }
 
-const LEARNING_GROUP_ORDER = new Map<string, number>([
-  ['/app', 0],
-  ['/app/planner', 1],
-  ['/app/goals', 2],
-  ['/app/syllabus', 3],
-  ['/app/resources', 4],
-  ['/app/prompt-studio', 5],
-  ['/app/imports', 6],
-  ['/app/notes', 7],
-  ['/app/bookmarks', 8],
-  ['/app/history', 9],
-]);
-
-export function groupWorkspaceNavItems(
-  items: readonly AppShellNavItem[],
-): WorkspaceNavGroupSection[] {
-  const hasExplicitGroups = items.some((item) => item.group !== undefined);
-  if (!hasExplicitGroups) {
-    return items.length > 0
-      ? [
-          {
-            meta: {
-              id: 'learning',
-              label: 'Workspaces',
-              shortLabel: 'Workspaces',
-            },
-            items,
-          },
-        ]
-      : [];
-  }
-
-  // Keep /theme in the discreet sidebar footer when the shell displays full grouped nav
-  const groupedCandidates =
-    items.length > 6 ? items.filter((item) => item.href !== '/theme') : items;
-
-  const sections: WorkspaceNavGroupSection[] = [];
-  for (const meta of WORKSPACE_NAV_GROUPS) {
-    const groupItems = groupedCandidates.filter(
-      (item) => (item.group ?? inferGroupForPath(item.href)) === meta.id,
-    );
-    if (groupItems.length === 0) {
-      continue;
-    }
-
-    const ordered =
-      meta.id === 'learning'
-        ? [...groupItems].sort((a, b) => {
-            const rankA = LEARNING_GROUP_ORDER.get(a.href) ?? 99;
-            const rankB = LEARNING_GROUP_ORDER.get(b.href) ?? 99;
-            return rankA - rankB;
-          })
-        : groupItems;
-
-    sections.push({ meta, items: ordered });
-  }
-
-  return sections;
+export interface CommandPaletteEntry {
+  readonly id: string;
+  readonly kind: 'route' | 'action';
+  readonly label: string;
+  readonly href?: string;
+  readonly actionId?:
+    | 'toggle-theme'
+    | 'open-wizard'
+    | 'start-tour'
+    | 'open-page-guide'
+    | 'open-companion'
+    | 'open-copilot';
+  readonly group?: WorkspaceNavGroupId;
+  readonly groupLabel: string;
+  readonly iconId: WorkspaceIconId;
+  readonly badge?: string;
+  readonly description: string;
+  readonly keywords: readonly string[];
 }
 
-const GROUP_LABEL_BY_ID = new Map<WorkspaceNavGroupId, string>(
-  WORKSPACE_NAV_GROUPS.map((g) => [g.id, g.label]),
-);
+export interface BuildCommandEntriesOptions {
+  readonly canToggleTheme?: boolean;
+  readonly isDark?: boolean;
+  readonly canOpenWizard?: boolean;
+  readonly canStartTour?: boolean;
+  readonly canOpenPageGuide?: boolean;
+  readonly canOpenCompanion?: boolean;
+  readonly activeTourLabel?: string;
+  readonly demoModeEnabled?: boolean;
+}
 
 export function buildCommandEntries(
   navItems: readonly AppShellNavItem[],
-  options: {
-    readonly canToggleTheme: boolean;
-    readonly isDark?: boolean;
-    readonly canOpenWizard?: boolean;
-    readonly canStartTour?: boolean;
-    readonly canOpenPageGuide?: boolean;
-    readonly canOpenCompanion?: boolean;
-    readonly activeTourLabel?: string;
-    readonly demoModeEnabled?: boolean;
-  },
+  options?: BuildCommandEntriesOptions,
 ): CommandPaletteEntry[] {
-  const seenHrefs = new Set<string>();
   const entries: CommandPaletteEntry[] = [];
 
-  for (const item of navItems) {
-    if (seenHrefs.has(item.href)) {
-      continue;
-    }
-    seenHrefs.add(item.href);
-
-    const groupId = item.group ?? inferGroupForPath(item.href);
+  if (options?.canOpenCompanion) {
     entries.push({
-      id: `route:${item.href}`,
-      kind: 'route',
-      label: item.label,
-      groupLabel: GROUP_LABEL_BY_ID.get(groupId) ?? 'Workspaces',
-      description: item.description ?? item.href,
-      href: item.href,
-      iconId: item.iconId ?? 'compass',
-      badge: item.badge,
-      keywords: item.keywords ?? [item.label.toLowerCase(), item.href],
-    });
-  }
-
-  if (options.canOpenCompanion) {
-    entries.push(
-      {
-        id: 'action:open-companion',
-        kind: 'action',
-        actionId: 'open-companion',
-        label: 'Open Study Buddy AI Companion',
-        groupLabel: 'AI Companion',
-        description: 'Open context-grounded Study Tutor & External-AI Copilot',
-        iconId: 'companion',
-        keywords: [
-          'ai',
-          'companion',
-          'chat',
-          'tutor',
-          'assistant',
-          'doubt',
-          'study buddy',
-        ],
-      },
-      {
-        id: 'action:open-copilot',
-        kind: 'action',
-        actionId: 'open-copilot',
-        label: 'Open Zero-Credit External-AI Copilot',
-        groupLabel: 'AI Companion',
-        badge: '0 Credits',
-        description:
-          'Generate grounded JSON prompts for ChatGPT, Gemini, or Claude at 0 credits',
-        iconId: 'sparkles',
-        keywords: [
-          'copilot',
-          'zero credit',
-          'external ai',
-          'prompt',
-          'chatgpt',
-          'gemini',
-          'claude',
-        ],
-      },
-    );
-  }
-
-  if (options.canToggleTheme) {
-    entries.push({
-      id: 'action:toggle-theme',
+      id: 'action-open-companion',
       kind: 'action',
-      actionId: 'toggle-theme',
-      label: options.isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
-      groupLabel: 'Quick Actions',
-      description: 'Toggle workspace light or dark appearance',
-      iconId: options.isDark ? 'sun' : 'moon',
-      keywords: ['theme', 'dark', 'light', 'mode', 'appearance', 'toggle'],
+      actionId: 'open-companion',
+      label: 'Open Study Buddy AI Companion',
+      badge: 'AI',
+      groupLabel: 'Study Buddy Companion',
+      iconId: 'companion',
+      description: 'Open the context-aware AI Tutor or Free Prompt Helper drawer',
+      keywords: ['companion', 'study buddy', 'ai tutor', 'ask', 'chat'],
     });
-  }
-
-  if (options.canOpenWizard) {
     entries.push({
-      id: 'action:open-wizard',
+      id: 'action-open-copilot',
       kind: 'action',
-      actionId: 'open-wizard',
-      label: 'Run 60-Second Setup Wizard',
-      groupLabel: 'Guided Onboarding',
-      description: 'Pick your primary goal, starter tracks, and role walkthrough',
+      actionId: 'open-copilot',
+      label: 'Open Zero-Credit External-AI Copilot',
+      badge: '0 Credits',
+      groupLabel: 'Study Buddy Companion',
       iconId: 'sparkles',
-      keywords: ['onboarding', 'wizard', 'setup', 'start', 'tutorial', 'welcome'],
+      description: 'Generate free prompts for ChatGPT, Claude, or Gemini (0 credits)',
+      keywords: [
+        'copilot',
+        'free prompt helper',
+        '0 credits',
+        'zero credit',
+        'external ai',
+      ],
     });
   }
 
-  if (options.canStartTour) {
+  if (options?.canOpenPageGuide) {
     entries.push({
-      id: 'action:start-tour',
-      kind: 'action',
-      actionId: 'start-tour',
-      label: 'Start Guided Page Tour',
-      groupLabel: 'Guided Onboarding',
-      description: options.activeTourLabel
-        ? `Launch interactive spotlight walkthrough (${options.activeTourLabel})`
-        : 'Launch interactive spotlight walkthrough on this workspace',
-      iconId: 'help',
-      keywords: ['tour', 'walkthrough', 'guide', 'help', 'spotlight'],
-    });
-  }
-
-  if (options.canOpenPageGuide) {
-    entries.push({
-      id: 'action:open-page-guide',
+      id: 'action-open-page-guide',
       kind: 'action',
       actionId: 'open-page-guide',
       label: 'Open Contextual Page Guide',
-      groupLabel: 'Guided Onboarding',
-      description: 'View how this screen works, key privacy rules, and shortcuts',
+      groupLabel: 'Guides & Help',
       iconId: 'book',
-      keywords: ['guide', 'help', 'how', 'page', 'context', 'rules', 'shortcuts'],
+      description: 'View step-by-step instructions and tips for this screen',
+      keywords: ['page guide', 'contextual guide', 'this screen', 'guide'],
     });
   }
 
-  if (!seenHrefs.has('/app/help')) {
+  if (options?.canStartTour) {
     entries.push({
-      id: 'route:/app/help',
-      kind: 'route',
-      label: 'Help & Tutorials',
-      groupLabel: 'Quick Actions',
-      description: 'Searchable guides, printable Markdown docs, and sample templates',
-      href: '/app/help',
-      iconId: 'help',
-      keywords: ['help', 'tutorials', 'guides', 'templates', 'shortcuts'],
+      id: 'action-start-tour',
+      kind: 'action',
+      actionId: 'start-tour',
+      label: 'Start Guided Page Tour',
+      badge: options.activeTourLabel,
+      groupLabel: 'Guides & Help',
+      iconId: 'play',
+      description: 'Launch interactive spotlight walkthrough for this page',
+      keywords: ['tour', 'walkthrough', 'spotlight', 'guided tour'],
     });
   }
 
-  if (!seenHrefs.has('/theme')) {
+  if (options?.canOpenWizard) {
     entries.push({
-      id: 'route:/theme',
-      kind: 'route',
-      label: 'Open Theme Studio',
-      groupLabel: 'Quick Actions',
-      description: 'Customise three primary brand colour channels',
-      href: '/theme',
-      iconId: 'palette',
-      keywords: ['theme', 'studio', 'colors', 'palette', 'appearance'],
+      id: 'action-open-wizard',
+      kind: 'action',
+      actionId: 'open-wizard',
+      label: 'Run 60-Second Setup Wizard',
+      groupLabel: 'Guides & Help',
+      iconId: 'sparkles',
+      description: 'Tailor your starting focus and view recommended starter paths',
+      keywords: ['wizard', 'setup', 'onboarding', '60-second'],
     });
   }
 
-  if (!seenHrefs.has('/app')) {
+  if (options?.canToggleTheme) {
     entries.push({
-      id: 'route:/app',
-      kind: 'route',
-      label: 'Go to Today Hub',
-      groupLabel: 'Quick Actions',
-      description: 'Personal learner dashboard and daily study focus',
-      href: '/app',
-      iconId: 'home',
-      keywords: ['today', 'hub', 'home', 'learner'],
+      id: 'action-toggle-theme',
+      kind: 'action',
+      actionId: 'toggle-theme',
+      label: options.isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+      groupLabel: 'Appearance',
+      iconId: options.isDark ? 'sun' : 'moon',
+      description: 'Toggle between Light and Dark mode',
+      keywords: ['theme', 'dark', 'light', 'mode', 'appearance'],
     });
   }
 
-  if (!seenHrefs.has('/app/account')) {
+  if (options?.demoModeEnabled) {
     entries.push({
-      id: 'route:/app/account',
+      id: 'route-switch-demo-role',
       kind: 'route',
-      label: 'Open Account & Security',
-      groupLabel: 'Quick Actions',
-      description: 'Profile, privacy preferences, and role summary',
-      href: '/app/account',
-      iconId: 'user',
-      keywords: ['account', 'security', 'profile', 'privacy'],
-    });
-  }
-
-  if (options.demoModeEnabled && !seenHrefs.has('/auth/sign-in')) {
-    entries.push({
-      id: 'route:/auth/sign-in',
-      kind: 'route',
-      label: 'Switch Demo Role (Sign In)',
-      groupLabel: 'Quick Actions',
-      description: 'Pick any of the 8 interactive demo personas or reset demo data',
       href: '/auth/sign-in',
+      label: 'Switch Demo Role (Sign In)',
+      badge: 'Demo Mode',
+      group: 'platform',
+      groupLabel: 'Platform & Account',
       iconId: 'user',
-      keywords: ['demo', 'role', 'persona', 'switch', 'sign in'],
+      description: 'Switch between the 8 interactive demo personas or reset demo data',
+      keywords: ['switch role', 'demo', 'persona', 'sign in', 'role'],
+    });
+  }
+
+  for (const item of navItems) {
+    const groupId = item.group ?? inferGroupForPath(item.href);
+    const groupMeta = WORKSPACE_NAV_GROUP_META[groupId];
+    entries.push({
+      id: `route-${item.href.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
+      kind: 'route',
+      href: item.href,
+      label: item.label,
+      group: groupId,
+      groupLabel: groupMeta.label,
+      iconId: item.iconId ?? 'home',
+      badge: item.badge,
+      description: item.description ?? `${item.label} workspace`,
+      keywords: item.keywords ?? [item.label.toLowerCase()],
     });
   }
 
@@ -878,30 +953,38 @@ export function filterCommandEntries(
   entries: readonly CommandPaletteEntry[],
   rawQuery: string,
 ): CommandPaletteEntry[] {
-  const query = rawQuery.trim().toLowerCase();
-  if (!query) {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) {
     return [...entries];
   }
 
-  const tokens = query.split(/\s+/).filter(Boolean);
-  const matched = entries.filter((entry) => {
-    const haystack = [
-      entry.label,
-      entry.groupLabel,
-      entry.description,
-      entry.href ?? '',
-      ...entry.keywords,
-    ]
-      .join(' ')
-      .toLowerCase();
+  const scored: Array<{ entry: CommandPaletteEntry; score: number }> = [];
+  for (const entry of entries) {
+    const labelLower = entry.label.toLowerCase();
+    const groupLower = entry.groupLabel.toLowerCase();
+    const descLower = entry.description.toLowerCase();
+    const keywordsLower = entry.keywords.map((k) => k.toLowerCase());
 
-    return tokens.every((token) => haystack.includes(token));
-  });
+    let score = 0;
+    if (labelLower === q || keywordsLower.includes(q)) {
+      score = 100;
+    } else if (labelLower.startsWith(q)) {
+      score = 85;
+    } else if (keywordsLower.some((k) => k.startsWith(q))) {
+      score = 75;
+    } else if (labelLower.includes(q)) {
+      score = 60;
+    } else if (keywordsLower.some((k) => k.includes(q))) {
+      score = 50;
+    } else if (groupLower.includes(q) || descLower.includes(q)) {
+      score = 30;
+    }
 
-  // Prioritize entries whose label contains the full search phrase cleanly
-  return matched.sort((a, b) => {
-    const aExact = a.label.toLowerCase().includes(query) ? 0 : 1;
-    const bExact = b.label.toLowerCase().includes(query) ? 0 : 1;
-    return aExact - bExact;
-  });
+    if (score > 0) {
+      scored.push({ entry, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((s) => s.entry);
 }

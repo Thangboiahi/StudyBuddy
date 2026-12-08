@@ -202,7 +202,7 @@ export default function ForInstitutionsPage() {
                 Institution Admins
               </h2>
               <p className="mt-2 text-sm leading-6 text-[var(--color-text-muted)]">
-                Enforce role-scoped memberships where joining an institute
+                Manage clear school memberships where joining an institute
                 never grants admin privilege, configure regional data residency
                 rules, and archive graduated cohorts without deleting student
                 accounts.

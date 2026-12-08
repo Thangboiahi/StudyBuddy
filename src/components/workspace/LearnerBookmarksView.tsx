@@ -1,14 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
-  Bookmark,
   Plus,
-  RefreshCw,
-  Search,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
@@ -23,6 +17,11 @@ import {
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  CompactFilterBar,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
 const CSRF_HEADER_VALUE = '1';
@@ -101,6 +100,7 @@ export function LearnerBookmarksView({
 
   const [kindFilter, setKindFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
 
   const [title, setTitle] = useState('');
   const [topicTag, setTopicTag] = useState('');
@@ -233,6 +233,7 @@ export function LearnerBookmarksView({
       setTitle('');
       setTopicTag('');
       setNote('');
+      setIsCreateDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Bookmark saved',
@@ -312,7 +313,7 @@ export function LearnerBookmarksView({
           variant="error"
           badgeLabel="Persistence unavailable"
           title="Personal bookmarks storage is not configured"
-          description="Firebase Admin Firestore credentials are not configured in this environment. Personal bookmarks fail closed until server persistence is connected."
+          description="Cloud database credentials are not configured in this environment. Personal bookmarks are paused until storage is connected."
           actionLabel="Back to Learner Overview"
           actionHref="/app"
         />
@@ -367,9 +368,20 @@ export function LearnerBookmarksView({
           }
           description={
             allBookmarks.length === 0
-              ? 'Save key notes, topics, questions, or guides above to keep quick study references in one private place.'
+              ? 'Save key notes, topics, questions, or guides to keep quick study references in one private place.'
               : 'Try clearing the search input or switching resource kind filters.'
           }
+          actionLabel={
+            allBookmarks.length === 0 ? 'Save your first bookmark' : 'Clear search'
+          }
+          onAction={() => {
+            if (allBookmarks.length === 0) {
+              setIsCreateDrawerOpen(true);
+            } else {
+              setSearchQuery('');
+              setKindFilter('all');
+            }
+          }}
         />
       );
     }
@@ -474,172 +486,64 @@ export function LearnerBookmarksView({
         />
       ) : null}
 
-      <section
-        aria-labelledby="personal-bookmarks-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Back to Learner Overview</span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <Bookmark
-                className="h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-                aria-hidden="true"
-              />
-              <h1
-                id="personal-bookmarks-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-              >
-                Personal Bookmarks
-              </h1>
-            </div>
-
-            <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
-              {allBookmarks.length} saved study reference
-              {allBookmarks.length === 1 ? '' : 's'}
-            </p>
-          </div>
-
+      <WorkspacePageHeader
+        groupLabel="My Learning · Bookmarks"
+        title="Personal Bookmarks"
+        subtitle={`${allBookmarks.length} saved study reference${allBookmarks.length === 1 ? '' : 's'} — PERSONAL WORKSPACE ONLY, private study bookmarks.`}
+        infoPopover={{
+          label: 'Private to your account',
+          title: 'Personal workspace privacy',
+          body: 'Bookmarks and personal notes stay private to your account and are never shared automatically with schools or guardians.',
+        }}
+        actions={
           <Button
             size="sm"
-            variant="secondary"
-            isLoading={isRefreshing}
-            loadingLabel="Refreshing..."
-            onClick={() => void handleRefresh()}
+            variant="primary"
+            onClick={() => setIsCreateDrawerOpen(true)}
           >
-            <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Refresh</span>
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Save Bookmark</span>
           </Button>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Personal bookmarks privacy notice"
-          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-            <strong className="font-semibold text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Private study bookmarks.
-            </strong>{' '}
-            Bookmarks and personal notes stay scoped to your Universal Account (
-            <code className="font-mono text-[var(--color-text)]">
-              workspaceScope: personal
-            </code>
-            ) and are never shared automatically with institutions or guardians.
-          </p>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="add-bookmark-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <h2
-          id="add-bookmark-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Save a Bookmark
-        </h2>
-        <form
-          onSubmit={(event) => void handleAddBookmark(event)}
-          className="mt-4 space-y-4"
-          noValidate
-        >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              label="Title"
-              name="bookmarkTitle"
-              placeholder="e.g., Integration by parts checklist"
-              maxLength={120}
-              value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                if (titleError) {
-                  setTitleError(undefined);
-                }
-              }}
-              error={titleError}
-            />
-            <Input
-              label="Topic tag"
-              name="bookmarkTopicTag"
-              placeholder="e.g., Calculus"
-              maxLength={60}
-              value={topicTag}
-              onChange={(event) => {
-                setTopicTag(event.target.value);
-                if (topicError) {
-                  setTopicError(undefined);
-                }
-              }}
-              error={topicError}
-            />
-            <Select
-              label="Resource kind"
-              name="bookmarkResourceKind"
-              options={RESOURCE_KIND_OPTIONS}
-              value={resourceKind}
-              onChange={(event) =>
-                setResourceKind(
-                  event.target.value as PersonalBookmarkResourceKindView,
-                )
-              }
-            />
-          </div>
-
-          <Textarea
-            label="Personal note (optional)"
-            name="bookmarkNote"
-            rows={2}
-            maxLength={400}
-            placeholder="Capture a brief reminder or why this item matters for revision..."
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isCreating}
-              loadingLabel="Saving..."
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Save Bookmark</span>
-            </Button>
-          </div>
-        </form>
-      </section>
+        }
+        secondaryActions={[
+          {
+            id: 'refresh-bookmarks',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh Bookmarks',
+            onSelect: () => void handleRefresh(),
+          },
+          {
+            id: 'go-overview',
+            label: 'Learner Overview',
+            href: '/app',
+          },
+          {
+            id: 'go-notes',
+            label: 'Study Notes',
+            href: '/app/notes',
+          },
+          {
+            id: 'go-goals',
+            label: 'Personal Goals',
+            href: '/app/goals',
+          },
+        ]}
+      />
 
       <section
         aria-label="Search and filter bookmarks"
         className="space-y-4"
       >
-        <div className="relative max-w-md">
-          <Input
-            label="Filter by keyword or topic"
-            name="bookmarkSearch"
-            type="search"
-            placeholder="Search titles, topic tags, or notes..."
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-          />
-          <Search
-            className="pointer-events-none absolute right-3 top-[2.65rem] h-4 w-4 text-[var(--color-text-muted)]"
-            aria-hidden="true"
-          />
-        </div>
+        <CompactFilterBar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Search titles, topic tags, or notes..."
+          searchAriaLabel="Filter by keyword or topic"
+          activeFilterCount={kindFilter !== 'all' ? 1 : 0}
+          onReset={() => {
+            setSearchQuery('');
+            setKindFilter('all');
+          }}
+        />
 
         {isRefreshing ? (
           <SkeletonList rows={3} />
@@ -652,6 +556,67 @@ export function LearnerBookmarksView({
           />
         )}
       </section>
+
+      <ActionDrawerForm
+        open={isCreateDrawerOpen}
+        onClose={() => setIsCreateDrawerOpen(false)}
+        title="Save a Bookmark"
+        description="Save a note, topic, question, or guide to your private study bookmarks."
+        submitLabel="Save Bookmark"
+        submittingLabel="Saving..."
+        isSubmitting={isCreating}
+        onSubmit={handleAddBookmark}
+      >
+        <Input
+          label="Title"
+          name="bookmarkTitle"
+          placeholder="e.g., Integration by parts checklist"
+          maxLength={120}
+          value={title}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            if (titleError) {
+              setTitleError(undefined);
+            }
+          }}
+          error={titleError}
+        />
+        <Input
+          label="Topic tag"
+          name="bookmarkTopicTag"
+          placeholder="e.g., Calculus"
+          maxLength={60}
+          value={topicTag}
+          onChange={(event) => {
+            setTopicTag(event.target.value);
+            if (topicError) {
+              setTopicError(undefined);
+            }
+          }}
+          error={topicError}
+        />
+        <Select
+          label="Resource kind"
+          name="bookmarkResourceKind"
+          options={RESOURCE_KIND_OPTIONS}
+          value={resourceKind}
+          onChange={(event) =>
+            setResourceKind(
+              event.target.value as PersonalBookmarkResourceKindView,
+            )
+          }
+        />
+        <Textarea
+          label="Personal note (optional)"
+          name="bookmarkNote"
+          rows={3}
+          maxLength={400}
+          placeholder="Capture a brief reminder or why this item matters for revision..."
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }
+

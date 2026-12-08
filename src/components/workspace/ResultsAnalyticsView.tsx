@@ -2237,6 +2237,12 @@ export function ResultsAnalyticsView({
         groupLabel="Assessments & Mastery"
         title="Results, Evaluation & Official Rankings"
         subtitle="Inspect released scorecards and section/topic mastery bars, manage examiner human & AI rubric reviews, and view first-eligible official rankings."
+        infoPopover={{
+          label: 'Human marks stay final · 1st attempt ranks',
+          title: 'How grading & rankings work',
+          children:
+            'AI grading suggestions never overwrite teacher marks. Only your first eligible Exam Mode attempt counts toward official rankings, while later attempts stay available for personal practice.',
+        }}
         badges={
           <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
             Account: {userId}
@@ -2250,6 +2256,23 @@ export function ResultsAnalyticsView({
             Exams &amp; Practice
           </Link>
         }
+        secondaryActions={[
+          {
+            id: 'refresh-scorecards',
+            label: 'Refresh Scorecards',
+            onSelect: () => void handleRefreshScorecards(),
+          },
+          {
+            id: 'open-exams',
+            label: 'Exams & Practice',
+            href: '/app/exams',
+          },
+          {
+            id: 'open-progress',
+            label: 'Learning Progress',
+            href: '/app/progress',
+          },
+        ]}
       />
 
       {isOffline ? (

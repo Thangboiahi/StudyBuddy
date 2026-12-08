@@ -1,17 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import {
-  ArrowLeft,
-  Clock,
-  History,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
 import { SkeletonList } from '@/components/loading/Skeletons';
-import { Button, Tabs, useToast, type TabItem } from '@/components/ui';
+import { Tabs, useToast, type TabItem } from '@/components/ui';
+import { WorkspacePageHeader } from '@/components/workspace/WorkspaceChrome';
 
 export type PersonalPracticeModeView = 'practice' | 'revision' | 'self_check';
 
@@ -140,7 +134,7 @@ export function LearnerHistoryView({
           variant="error"
           badgeLabel="Persistence unavailable"
           title="Personal practice history storage is not configured"
-          description="Firebase Admin Firestore credentials are not configured in this environment. Practice history fails closed until server persistence is connected."
+          description="Cloud database credentials are not configured in this environment. Practice history is paused until storage is connected."
           actionLabel="Back to Learner Overview"
           actionHref="/app"
         />
@@ -191,7 +185,7 @@ export function LearnerHistoryView({
           }
           description={
             allSessions.length === 0
-              ? 'Completed personal practice, revision, and self-check sessions will appear here privately under your Universal Account.'
+              ? 'Completed personal practice, revision, and self-check sessions will appear here privately under your account.'
               : 'Select another mode tab to view your other completed personal study sessions.'
           }
         />
@@ -289,79 +283,38 @@ export function LearnerHistoryView({
         />
       ) : null}
 
-      <section
-        aria-labelledby="personal-history-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Back to Learner Overview</span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <History
-                className="h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-                aria-hidden="true"
-              />
-              <h1
-                id="personal-history-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-              >
-                Personal Practice History
-              </h1>
-            </div>
-
-            <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
-              <span>
-                {allSessions.length} session
-                {allSessions.length === 1 ? '' : 's'}
-              </span>
-              <span aria-hidden="true"> · </span>
-              <span>{totalMinutes} min logged</span>
-              <span aria-hidden="true"> · </span>
-              <span>{averageMinutes} min average</span>
-            </p>
-          </div>
-
-          <Button
-            size="sm"
-            variant="secondary"
-            isLoading={isRefreshing}
-            loadingLabel="Refreshing..."
-            onClick={() => void handleRefresh()}
-          >
-            <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Refresh</span>
-          </Button>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Personal practice history separation notice"
-          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-            <strong className="font-semibold text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Separate from institutional records.
-            </strong>{' '}
-            Personal practice, revision, and self-check attempts are owned
-            exclusively by your Universal Account (
-            <code className="font-mono text-[var(--color-text)]">
-              workspaceScope: personal
-            </code>
-            ) and stay separate from official institutional tests or rankings.
-          </p>
-        </div>
-      </section>
+      <WorkspacePageHeader
+        groupLabel="My Learning · History"
+        title="Personal Practice History"
+        subtitle={`${allSessions.length} session${allSessions.length === 1 ? '' : 's'} · ${totalMinutes} min logged · ${averageMinutes} min average — PERSONAL WORKSPACE ONLY, Separate from institutional records.`}
+        infoPopover={{
+          label: 'Private to your account',
+          title: 'Personal practice vs. school exams',
+          body: 'Personal practice, revision, and self-check attempts are owned exclusively by your account and stay separate from official school tests or rankings.',
+        }}
+        secondaryActions={[
+          {
+            id: 'refresh-history',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh History',
+            onSelect: () => void handleRefresh(),
+          },
+          {
+            id: 'go-overview',
+            label: 'Learner Overview',
+            href: '/app',
+          },
+          {
+            id: 'go-progress',
+            label: 'Progress & Mastery',
+            href: '/app/progress',
+          },
+          {
+            id: 'go-goals',
+            label: 'Personal Goals',
+            href: '/app/goals',
+          },
+        ]}
+      />
 
       {isRefreshing ? (
         <SkeletonList rows={3} />
@@ -376,3 +329,4 @@ export function LearnerHistoryView({
     </div>
   );
 }
+

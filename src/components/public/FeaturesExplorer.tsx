@@ -269,7 +269,7 @@ export function FeaturesExplorer() {
             </h2>
             <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)] sm:text-base sm:leading-7">
               Run timed examinations, practice drills, and descriptive
-              assignments on immutable published snapshots. Every mistake feeds
+              assignments on fair, locked-in exam papers. Every mistake feeds
               directly into your Error Notebook and spaced revision queue.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm text-[var(--color-text)]">

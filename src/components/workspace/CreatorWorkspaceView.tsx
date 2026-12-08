@@ -1,19 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
   AlertCircle,
   BarChart3,
   CheckCircle2,
-  Compass,
   KeyRound,
   Plus,
-  RefreshCw,
-  Send,
   ShieldCheck,
   UserCheck,
-  Wallet,
   X,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
@@ -562,7 +557,7 @@ export function CreatorWorkspaceView({
       }
 
       setLastGrantReceipt(
-        `Grant ${payload.grant.id} issued for ${payload.grant.principalUserId} (${payload.grant.resourceType}; non-transferable, non-transitive).`,
+        `Grant ${payload.grant.id} issued for ${payload.grant.principalUserId} (${payload.grant.resourceType}; personal access for this item only).`,
       );
       setTargetUserIdInput('');
       setExpiresAtInput('');
@@ -572,7 +567,7 @@ export function CreatorWorkspaceView({
         title: payload.alreadyGranted
           ? 'Existing grant reused'
           : 'Access grant issued',
-        description: 'Scoped ADR-0009 entitlement recorded.',
+        description: 'Scoped personal access grant recorded.',
       });
       await refreshCreatorWorkspace();
     } catch (error) {
@@ -695,8 +690,8 @@ export function CreatorWorkspaceView({
                 aria-hidden="true"
               />
               <span>
-                Principle 15 Anti-Auto-Verification: new creator profiles start
-                as Unverified Creator and verification badges cannot be
+                Creator Verification Policy: new creator profiles start as
+                Unverified Creator and verification badges cannot be
                 self-assigned.
               </span>
             </p>
@@ -873,7 +868,7 @@ export function CreatorWorkspaceView({
             id="creator-analytics-heading"
             className="text-base font-semibold text-[var(--color-text)]"
           >
-            Owner-Only Creator Analytics (Zero Learner PII)
+            Owner-Only Creator Analytics (Private Learner Details Protected)
           </h2>
           <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
             Aggregated counts across your owned listings only. Private learner
@@ -1007,7 +1002,7 @@ export function CreatorWorkspaceView({
     },
     {
       id: 'analytics',
-      label: 'Owner Analytics (Zero PII)',
+      label: 'Owner Analytics',
       content: analyticsPanel,
     },
   ];
@@ -1054,76 +1049,70 @@ export function CreatorWorkspaceView({
             ? `${profile.displayName} (@${profile.handle})`
             : 'Creator Workspace'
         }
-        subtitle="Publish study plans, tests, question banks, and resources with clear ownership and licensing, issue scoped invite or complimentary grants, and track aggregated zero-PII metrics."
+        subtitle="Publish study plans, tests, question banks, and resources with clear ownership and licensing, issue invite or complimentary grants, and track aggregate learner metrics."
+        infoPopover={{
+          label: 'You keep ownership · Learner details stay private',
+          title: 'How Creator Studio & analytics work',
+          children:
+            'You retain ownership and licensing control over everything you publish. Creator analytics show only aggregate views, enrollments, and ratings — private learner details are never shared.',
+        }}
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void refreshCreatorWorkspace()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-            <Link
-              href="/app/discover"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Community Discovery</span>
-            </Link>
-            <Link
-              href="/app/creator/payouts"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Payouts</span>
-            </Link>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsGrantDrawerOpen(true)}
-            >
-              <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Send Invite</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                if (!profile) {
-                  setIsProfileDrawerOpen(true);
-                  return;
-                }
-                resetListingForm();
-                setIsListingDrawerOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Publish Listing</span>
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              if (!profile) {
+                setIsProfileDrawerOpen(true);
+                return;
+              }
+              resetListingForm();
+              setIsListingDrawerOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Publish Listing</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'send-invite',
+            label: 'Send Invite',
+            onSelect: () => setIsGrantDrawerOpen(true),
+          },
+          {
+            id: 'community-discovery',
+            label: 'Community Discovery',
+            href: '/app/discover',
+          },
+          {
+            id: 'creator-payouts',
+            label: 'Payouts',
+            href: '/app/creator/payouts',
+          },
+          {
+            id: 'refresh-creator-workspace',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh',
+            onSelect: () => void refreshCreatorWorkspace(),
+          },
+        ]}
       />
 
-      {/* Top Zero-PII Creator Analytics Strip */}
+      {/* Top Creator Analytics Strip */}
       <section
-        aria-label="Zero-PII creator analytics"
+        aria-label="Aggregated creator analytics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <MetricStatTile
           label="Published Listings"
           value={publishedCount}
-          caption={`of ${listings.length} total · Zero learner PII exposed`}
+          caption={`of ${listings.length} total · Aggregate metrics only`}
           icon={<WorkspaceIcon id="layers" />}
           tone="primary"
         />
         <MetricStatTile
           label="Active Enrollments"
           value={activeEnrollmentsCount}
-          caption="Scoped ADR-0009 grants · Aggregate only"
+          caption="Per-item access grants · Aggregate only"
           icon={<WorkspaceIcon id="shield" />}
           tone="success"
         />
@@ -1152,7 +1141,7 @@ export function CreatorWorkspaceView({
 
       <Collapsible
         title="Creator Ownership, Privacy & Monetisation Boundaries"
-        description="Core Phase 13 invariants protecting creators and learners."
+        description="How Study Buddy protects creator ownership and learner privacy."
       >
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-5 text-[var(--color-text-muted)]">
           <li>
@@ -1161,8 +1150,8 @@ export function CreatorWorkspaceView({
             responses.
           </li>
           <li>
-            Creator analytics expose zero learner PII—only aggregate views,
-            previews, active grants, and verified ratings.
+            Creator analytics never expose private learner details—only
+            aggregate views, previews, active enrollments, and verified ratings.
           </li>
           <li>
             Your creator role runs concurrently on your Universal Account without
@@ -1171,7 +1160,7 @@ export function CreatorWorkspaceView({
         </ul>
       </Collapsible>
 
-      {/* Drawer 1: Creator Profile (Principle 15 Anti-Auto-Verification) */}
+      {/* Drawer 1: Creator Profile */}
       <ActionDrawerForm
         open={isProfileDrawerOpen}
         onClose={() => setIsProfileDrawerOpen(false)}
@@ -1190,7 +1179,7 @@ export function CreatorWorkspaceView({
             aria-hidden="true"
           />
           <span>
-            Principle 15 Anti-Auto-Verification: new creator profiles start as{' '}
+            Creator Verification Policy: new creator profiles start as{' '}
             <strong className="text-[var(--color-text)]">Unverified Creator</strong>.
           </span>
         </div>
@@ -1456,7 +1445,7 @@ export function CreatorWorkspaceView({
         open={isGrantDrawerOpen}
         onClose={() => setIsGrantDrawerOpen(false)}
         title="Issue Invite or Complimentary Access Grant"
-        description="Grant scoped access to an owned listing via Study Buddy's central entitlement engine (ADR-0009 non-transitive)."
+        description="Grant personal access to an owned listing without unlocking other paid items."
         submitLabel="Issue Scoped Access Grant"
         isSubmitting={isIssuingGrant}
         submitDisabled={listings.length === 0}

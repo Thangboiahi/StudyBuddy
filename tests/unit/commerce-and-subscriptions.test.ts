@@ -1817,7 +1817,7 @@ describe('Phase 14 — Commerce, Subscriptions & Creator Payout API Routes and U
       ),
     );
     expect(checkoutHtml).toContain('Commerce &amp; Subscriptions');
-    expect(checkoutHtml).toContain('Server-Authoritative Checkout');
+    expect(checkoutHtml).toContain('Checkout &amp; Licensing');
     expect(checkoutHtml).toContain('Subscriptions &amp; Usage');
     expect(checkoutHtml).toContain('Order History &amp; Ledgers');
     expect(checkoutHtml).toContain('PAYMENT_GATEWAY_NOT_CONFIGURED');
@@ -1844,7 +1844,7 @@ describe('Phase 14 — Commerce, Subscriptions & Creator Payout API Routes and U
     expect(payoutsHtml).toContain('Balance &amp; Payouts');
     expect(payoutsHtml).toContain('Bundles &amp; Coupons');
     expect(payoutsHtml).toContain('Financial Reconciliation');
-    expect(payoutsHtml).toContain('Settle Payout');
+    expect(payoutsHtml).toContain('Request Payout');
 
     // 3. Inspect source files for compliance
     const checkoutSrc = readFileSync(
@@ -2650,7 +2650,7 @@ describe('Phase 14 — Resilience, Security & SSR Recovery Hardening (P14-03)', 
       ),
     );
     expect(checkoutEmptyErrorHtml).toContain('Payment Gateway Not Configured');
-    expect(checkoutEmptyErrorHtml).toContain('Fail-Closed Active');
+    expect(checkoutEmptyErrorHtml).toContain('Protected Test Mode');
     expect(checkoutEmptyErrorHtml).toContain('Temporary commerce persistence interruption.');
     expect(checkoutEmptyErrorHtml).toContain('Retry');
     expect(checkoutEmptyErrorHtml).toContain('Dismiss');
@@ -2673,7 +2673,7 @@ describe('Phase 14 — Resilience, Security & SSR Recovery Hardening (P14-03)', 
         } satisfies ComponentProps<typeof CreatorPayoutsView>),
       ),
     );
-    expect(payoutsEmptyErrorHtml).toContain('Zero Private Buyer PII Exposed');
+    expect(payoutsEmptyErrorHtml).toContain('Buyer Details Protected');
     expect(payoutsEmptyErrorHtml).toContain('Unable to load payouts right now.');
     expect(payoutsEmptyErrorHtml).toContain('Retry');
     expect(payoutsEmptyErrorHtml).toContain('No Payouts Disbursed Yet');

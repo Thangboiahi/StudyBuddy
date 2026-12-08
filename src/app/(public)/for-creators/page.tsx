@@ -15,7 +15,7 @@ import { isPublicDemoModeEnabled } from '@/lib/env/public';
 export const metadata: Metadata = {
   title: 'For Creators — Study Buddy by DD oodle',
   description:
-    'Publish structured syllabuses, mock test series, and study plans with clear ownership, strict per-item entitlement isolation, and transparent revenue tracking.',
+    'Publish structured syllabuses, mock test series, and study plans with clear ownership, individual item access protection, and transparent revenue tracking.',
 };
 
 const CREATOR_LIFECYCLE = [
@@ -35,7 +35,7 @@ const CREATOR_LIFECYCLE = [
   },
   {
     step: '03',
-    title: 'Per-Item Entitlement Isolation',
+    title: 'Individual Item Access Protection',
     description:
       'Unlocking one pack never leaks unrelated paid bundles, and refunds or cancellations revoke protected access immediately.',
     icon: ShieldCheck,
@@ -44,7 +44,7 @@ const CREATOR_LIFECYCLE = [
     step: '04',
     title: 'Transparent Payout Ledger',
     description:
-      'Review immutable double-entry sales, coupon discounts, and settlement balances in your dedicated Creator Studio.',
+      'Review clear, verifiable sales, coupon discounts, and settlement balances in your dedicated Creator Studio.',
     icon: Coins,
   },
 ] as const;

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
   AlertCircle,
   AlertTriangle,
@@ -371,7 +370,7 @@ export function CommerceCheckoutView({
 
       pushToast({
         title: 'Refund processed',
-        description: `Order #${refundOrderId} updated. Scoped entitlements revoked immediately per ADR-0010.`,
+        description: `Order #${refundOrderId} updated. Access for refunded items has been revoked immediately.`,
         variant: 'success',
       });
       setRefundOrderId(null);
@@ -584,34 +583,43 @@ export function CommerceCheckoutView({
       <WorkspacePageHeader
         groupLabel="Marketplace & Creator"
         title="Commerce & Subscriptions"
-        subtitle="Server-authoritative checkout, promotional coupon evaluation, non-transferable ADR-0009/0010 access licensing, and scoped subscriptions with independent usage ledgers."
+        subtitle="Checkout for study packs and bundles, promotional coupon codes, personal content licenses, and subscriptions with independent AI credit balances."
+        infoPopover={{
+          label: 'Each paid pack & AI credit balance stays separate',
+          title: 'How purchases & AI credits work',
+          children:
+            'Purchasing a study pack, bundle, or subscription unlocks only the included items for your personal account. Monthly AI Tutor credits are tracked separately and never affect your owned study materials.',
+        }}
         actions={
-          <>
-            <Link
-              href="/app/discover"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              Discover Content
-            </Link>
-            <Link
-              href="/app/creator/payouts"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              Creator Payouts
-            </Link>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setIsCheckoutDrawerOpen(true)}
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Checkout Order</span>
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => setIsCheckoutDrawerOpen(true)}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Checkout Order</span>
+          </Button>
         }
+        secondaryActions={[
+          {
+            id: 'discover-content',
+            label: 'Discover Content',
+            href: '/app/discover',
+          },
+          {
+            id: 'creator-payouts',
+            label: 'Creator Payouts',
+            href: '/app/creator/payouts',
+          },
+          {
+            id: 'refresh-orders',
+            label: 'Refresh Orders',
+            onSelect: () => void refreshOrders(),
+          },
+        ]}
       />
 
-      {/* Payment Gateway Readiness Notice (ADR-0010) */}
+      {/* Payment Gateway Readiness Notice */}
       {!gatewayConfigured ? (
         <div
           role="region"
@@ -628,17 +636,17 @@ export function CommerceCheckoutView({
               </h2>
               <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-xs uppercase text-[var(--color-text)]">
                 <Lock className="h-3 w-3" aria-hidden="true" />
-                Fail-Closed Active
+                Protected Test Mode
               </span>
             </div>
             <p className="text-xs leading-relaxed text-[var(--color-text)]">
-              Live payment processing fails closed with{' '}
+              Live payment processing pauses with{' '}
               <code className="font-mono font-semibold">
                 PAYMENT_GATEWAY_NOT_CONFIGURED
               </code>{' '}
-              until gateway credentials and jurisdictional readiness reviews are
-              completed per ADR-0010. Simulated environments operate via
-              deterministic test adapters without real card capture.
+              until payment gateway credentials and regional billing reviews are
+              connected. Simulated environments use safe test checkout without
+              real card capture.
             </p>
           </div>
         </div>
@@ -659,7 +667,7 @@ export function CommerceCheckoutView({
         <MetricStatTile
           label="Unlocked Entitlements"
           value={unlockedEntitlementsCount}
-          caption="Paid Content Entitlements (ADR-0009 isolated)"
+          caption="Paid Content Entitlements (per-item access)"
           icon={<WorkspaceIcon id="shield" />}
           tone="success"
         />
@@ -691,7 +699,7 @@ export function CommerceCheckoutView({
         items={[
           {
             id: 'checkout',
-            label: 'Server-Authoritative Checkout',
+            label: 'Checkout & Licensing',
             content: (
               <div className="space-y-6">
                 {orderActionError ? (
@@ -741,7 +749,7 @@ export function CommerceCheckoutView({
                           className="h-5 w-5 text-[var(--color-brand-primary-ink)]"
                           aria-hidden="true"
                         />
-                        <span>Server-Authoritative Checkout</span>
+                        <span>Checkout &amp; Licensing</span>
                       </h2>
                       <p className="text-sm leading-6 text-[var(--color-text-muted)]">
                         Prices, coupons, and entitlement grants are evaluated
@@ -798,7 +806,7 @@ export function CommerceCheckoutView({
                     </div>
                   </section>
 
-                  {/* Right Card: ADR-0009 Isolation & Entitlement Separation */}
+                  {/* Right Card: Per-Item Access & Credit Boundaries */}
                   <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
                     <div className="flex items-center gap-2">
                       <ShieldCheck
@@ -806,7 +814,7 @@ export function CommerceCheckoutView({
                         aria-hidden="true"
                       />
                       <h2 className="text-base font-semibold text-[var(--color-text)]">
-                        ADR-0009 Per-Item Isolation &amp; Credit Boundaries
+                        Per-Item Access &amp; AI Credit Boundaries
                       </h2>
                     </div>
 
@@ -1480,7 +1488,7 @@ export function CommerceCheckoutView({
       <ActionDrawerForm
         open={isCheckoutDrawerOpen}
         onClose={() => setIsCheckoutDrawerOpen(false)}
-        title="Server-Authoritative Checkout"
+        title="Checkout & Licensing"
         description="Prices and discounts are evaluated on the server. Entitlements unlock strictly for your authenticated account."
         submitLabel="Complete Checkout"
         isSubmitting={checkoutSubmitting}
@@ -1519,13 +1527,13 @@ export function CommerceCheckoutView({
         />
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]">
           <p className="font-semibold text-[var(--color-text)]">
-            ADR-0009 Non-Transferable Access Licensing
+            Personal Non-Transferable Access License
           </p>
           <p className="mt-1">
             Purchasing unlocks access strictly for{' '}
             <code className="font-mono text-[var(--color-text)]">{userId}</code>
-            . Server-authoritative pricing applies; client prices are never
-            trusted.
+            . Official catalog pricing and verified coupon discounts are applied
+            automatically at checkout.
           </p>
         </div>
       </ActionDrawerForm>
@@ -1542,7 +1550,7 @@ export function CommerceCheckoutView({
             ? `Process Refund / Chargeback for #${refundOrderId}`
             : 'Process Refund'
         }
-        description="Issuing a full refund reverses creator accrued revenue and immediately revokes associated ADR-0009 access entitlements."
+        description="Issuing a full refund reverses creator accrued revenue and immediately revokes access for the refunded items."
         submitLabel="Confirm Full Refund"
         isSubmitting={refundSubmitting}
         submitDisabled={refundSubmitting || !confirmRefundRevocation}

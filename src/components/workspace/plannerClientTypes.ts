@@ -78,6 +78,8 @@ export interface PendingSourceUpdateView {
   readonly detectedAt: string;
 }
 
+export type SchedulePlanInstanceView = PersonalPlanInstanceView;
+
 export interface PersonalPlanInstanceView {
   readonly id: string;
   readonly schemaVersion: 1;

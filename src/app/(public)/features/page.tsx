@@ -8,7 +8,7 @@ import { isPublicDemoModeEnabled } from '@/lib/env/public';
 export const metadata: Metadata = {
   title: 'Features — Study Buddy by DD oodle',
   description:
-    'Explore syllabus trees, living personal study plans, zero-credit external AI Prompt Studio, immutable timed exams, creator marketplace bundles, and developer APIs.',
+    'Explore syllabus trees, living personal study plans, zero-credit external AI Prompt Studio, fair timed exams, creator marketplace bundles, and developer APIs.',
 };
 
 export default function FeaturesPage() {

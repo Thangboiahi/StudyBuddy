@@ -1094,7 +1094,7 @@ export function LearningProgressView({
               Linked Plan Activities &amp; Assessments
             </h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Entitlements are dynamically re-verified on every load (ADR-0009);
+              Access is verified automatically on every load;
               unreleased assessment scores are strictly omitted.
             </p>
           </div>
@@ -1263,6 +1263,11 @@ export function LearningProgressView({
         groupLabel="Assessments & Mastery"
         title="Unified Progress & Learning Loop"
         subtitle="Compare self-reported schedule coverage with measured assessment mastery, surface weak topics below 70%, and stage approval-gated recovery blocks."
+        infoPopover={{
+          label: 'Time spent vs. actual quiz mastery',
+          title: 'How progress is measured',
+          body: 'Plan progress tracks your study time and completed blocks. Actual mastery comes from released practice and test scores.',
+        }}
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1271,16 +1276,6 @@ export function LearningProgressView({
         }
         actions={
           <>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshSummary()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
             <Button
               size="sm"
               variant="secondary"
@@ -1299,6 +1294,18 @@ export function LearningProgressView({
             </Button>
           </>
         }
+        secondaryActions={[
+          {
+            id: 'link-plan-activity',
+            label: 'Link Plan Activity',
+            onSelect: () => setIsLinkDrawerOpen(true),
+          },
+          {
+            id: 'refresh-progress',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh Progress',
+            onSelect: () => void handleRefreshSummary(),
+          },
+        ]}
       />
 
       <Tabs
@@ -1322,7 +1329,7 @@ export function LearningProgressView({
           </li>
           <li>
             <strong className="font-semibold text-[var(--color-text)]">
-              Non-Transitive Access (ADR-0009):
+              Separate Test Access:
             </strong>{' '}
             Adopting a study plan never unlocks linked private or paid tests;
             entitlements are re-checked dynamically on every load.
@@ -1392,7 +1399,7 @@ export function LearningProgressView({
         open={isLinkDrawerOpen}
         onClose={() => !isLinking && setIsLinkDrawerOpen(false)}
         title="Link Schedule Item to Assessment"
-        description="Connect a personal schedule activity to an assessment or assignment reference. Direct test entitlement is checked per ADR-0009."
+        description="Connect a personal schedule activity to an assessment or assignment reference. Paid or private tests require separate access."
         submitLabel="Link Schedule Item"
         isSubmitting={isLinking}
         submitDisabled={initialPlanInstances.length === 0}

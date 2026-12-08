@@ -1,14 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   CheckCircle2,
   Plus,
-  RefreshCw,
-  ShieldCheck,
-  Target,
   Trash2,
 } from 'lucide-react';
 import { StateSurface } from '@/components/feedback/StateSurface';
@@ -22,6 +17,10 @@ import {
   type SelectOption,
   type TabItem,
 } from '@/components/ui';
+import {
+  ActionDrawerForm,
+  WorkspacePageHeader,
+} from '@/components/workspace/WorkspaceChrome';
 import type { PersonalGoalView } from './LearnerDashboardView';
 
 const CSRF_HEADER_NAME = 'x-studybuddy-csrf';
@@ -80,6 +79,7 @@ export function LearnerGoalsView({
   const [isOffline, setIsOffline] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState('all');
+  const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newTarget, setNewTarget] = useState('');
   const [titleError, setTitleError] = useState<string | undefined>(undefined);
@@ -224,6 +224,7 @@ export function LearnerGoalsView({
       }));
       setNewTitle('');
       setNewTarget('');
+      setIsCreateDrawerOpen(false);
       pushToast({
         variant: 'success',
         title: 'Personal goal created',
@@ -369,7 +370,7 @@ export function LearnerGoalsView({
           variant="error"
           badgeLabel="Persistence unavailable"
           title="Personal goals storage is not configured"
-          description="Firebase Admin Firestore credentials are not configured in this environment. Personal goals fail closed until server persistence is connected."
+          description="Cloud database credentials are not configured in this environment. Personal goals are paused until storage is connected."
           actionLabel="Back to Learner Overview"
           actionHref="/app"
         />
@@ -412,9 +413,19 @@ export function LearnerGoalsView({
           }
           description={
             allGoals.length === 0
-              ? 'Create your first independent study goal above. Your goals remain private to your personal workspace.'
-              : 'Switch status tabs or add a new goal above.'
+              ? 'Create your first independent study goal. Your goals remain private to your personal workspace.'
+              : 'Switch status tabs or add a new goal.'
           }
+          actionLabel={
+            allGoals.length === 0 ? 'Add your first goal' : 'Show all goals'
+          }
+          onAction={() => {
+            if (allGoals.length === 0) {
+              setIsCreateDrawerOpen(true);
+            } else {
+              setStatusFilter('all');
+            }
+          }}
         />
       );
     }
@@ -611,132 +622,48 @@ export function LearnerGoalsView({
         />
       ) : null}
 
-      <section
-        aria-labelledby="personal-goals-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Back to Learner Overview</span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <Target
-                className="h-5 w-5 shrink-0 text-[var(--color-brand-primary-ink)]"
-                aria-hidden="true"
-              />
-              <h1
-                id="personal-goals-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-text)]"
-              >
-                Personal Study Goals
-              </h1>
-            </div>
-
-            <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
-              <span>{allGoals.length} total</span>
-              <span aria-hidden="true"> · </span>
-              <span>{activeCount} active</span>
-              <span aria-hidden="true"> · </span>
-              <span>{completedCount} completed</span>
-              <span aria-hidden="true"> · </span>
-              <span>{pausedCount} paused</span>
-            </p>
-          </div>
-
+      <WorkspacePageHeader
+        groupLabel="My Learning · Goals"
+        title="Personal Study Goals"
+        subtitle={`${allGoals.length} total · ${activeCount} active · ${completedCount} completed · ${pausedCount} paused — PERSONAL WORKSPACE ONLY, separate from institutional records.`}
+        infoPopover={{
+          label: 'Private to your account',
+          title: 'Personal workspace privacy',
+          body: 'Personal goals belong strictly to your account and persist even if you join or leave a school.',
+        }}
+        actions={
           <Button
             size="sm"
-            variant="secondary"
-            isLoading={isRefreshing}
-            loadingLabel="Refreshing..."
-            onClick={() => void handleRefresh()}
-          >
-            <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Refresh</span>
-          </Button>
-        </div>
-
-        <div
-          role="note"
-          aria-label="Personal goals boundary notice"
-          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5"
-        >
-          <ShieldCheck
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-brand-secondary-ink)]"
-            aria-hidden="true"
-          />
-          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-            <strong className="font-semibold text-[var(--color-text)]">
-              PERSONAL WORKSPACE ONLY — Separate from institutional records.
-            </strong>{' '}
-            Personal goals belong strictly to your Universal Account (
-            <code className="font-mono text-[var(--color-text)]">
-              workspaceScope: personal
-            </code>
-            ) and persist even if you join or leave an institution.
-          </p>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="create-goal-form-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]"
-      >
-        <h2
-          id="create-goal-form-heading"
-          className="text-base font-semibold text-[var(--color-text)]"
-        >
-          Add a Personal Goal
-        </h2>
-        <form
-          onSubmit={(event) => void handleCreateGoal(event)}
-          className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-          noValidate
-        >
-          <Input
-            label="Goal title"
-            name="goalTitle"
-            placeholder="e.g., Complete Organic Chemistry Mechanisms"
-            maxLength={120}
-            value={newTitle}
-            onChange={(event) => {
-              setNewTitle(event.target.value);
-              if (titleError) {
-                setTitleError(undefined);
-              }
-            }}
-            error={titleError}
-          />
-          <Input
-            label="Target milestone"
-            name="goalTarget"
-            placeholder="e.g., 5 synthesis sets by Friday"
-            maxLength={120}
-            value={newTarget}
-            onChange={(event) => {
-              setNewTarget(event.target.value);
-              if (targetError) {
-                setTargetError(undefined);
-              }
-            }}
-            error={targetError}
-          />
-          <Button
-            type="submit"
             variant="primary"
-            isLoading={isCreating}
-            loadingLabel="Creating..."
+            onClick={() => setIsCreateDrawerOpen(true)}
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Create Goal</span>
+            <span>New Goal</span>
           </Button>
-        </form>
-      </section>
+        }
+        secondaryActions={[
+          {
+            id: 'refresh-goals',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh Goals',
+            onSelect: () => void handleRefresh(),
+          },
+          {
+            id: 'go-overview',
+            label: 'Learner Overview',
+            href: '/app',
+          },
+          {
+            id: 'go-planner',
+            label: 'Study Planner',
+            href: '/app/planner',
+          },
+          {
+            id: 'go-notes',
+            label: 'Study Notes',
+            href: '/app/notes',
+          },
+        ]}
+      />
 
       {isRefreshing ? (
         <div className="space-y-4">
@@ -751,6 +678,47 @@ export function LearnerGoalsView({
           onValueChange={setStatusFilter}
         />
       )}
+
+      <ActionDrawerForm
+        open={isCreateDrawerOpen}
+        onClose={() => setIsCreateDrawerOpen(false)}
+        title="Add a Personal Goal"
+        description="Track an independent learning target in your private personal workspace."
+        submitLabel="Create Goal"
+        submittingLabel="Creating..."
+        isSubmitting={isCreating}
+        onSubmit={handleCreateGoal}
+      >
+        <Input
+          label="Goal title"
+          name="goalTitle"
+          placeholder="e.g., Complete Organic Chemistry Mechanisms"
+          maxLength={120}
+          value={newTitle}
+          onChange={(event) => {
+            setNewTitle(event.target.value);
+            if (titleError) {
+              setTitleError(undefined);
+            }
+          }}
+          error={titleError}
+        />
+        <Input
+          label="Target milestone"
+          name="goalTarget"
+          placeholder="e.g., 5 synthesis sets by Friday"
+          maxLength={120}
+          value={newTarget}
+          onChange={(event) => {
+            setNewTarget(event.target.value);
+            if (targetError) {
+              setTargetError(undefined);
+            }
+          }}
+          error={targetError}
+        />
+      </ActionDrawerForm>
     </div>
   );
 }
+

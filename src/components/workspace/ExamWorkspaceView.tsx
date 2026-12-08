@@ -515,7 +515,7 @@ export function ExamWorkspaceView({
       pushToast({
         variant: 'success',
         title: 'Attempt started',
-        description: 'Server-authoritative deadline is now active.',
+        description: 'Your official exam timer is now running.',
       });
     } catch (error) {
       const message =
@@ -725,7 +725,7 @@ export function ExamWorkspaceView({
           variant="error"
           badgeLabel="503 · Persistence not configured"
           title="Examination Delivery persistence is unavailable"
-          description="Configure Firebase Admin credentials and Firestore to persist waiting lobby states, server-authoritative timers, and candidate attempts under testAttempts/{attemptId}."
+          description="Configure Firebase Admin credentials and Firestore to persist waiting lobby states, protected exam timers, and candidate attempts under testAttempts/{attemptId}."
           actionLabel="Open Test Builder"
           actionHref="/app/tests"
           secondaryActionLabel="Back to Learner Overview"
@@ -799,7 +799,13 @@ export function ExamWorkspaceView({
       <WorkspacePageHeader
         groupLabel="Assessments & Mastery"
         title="Examinations, Timed Lobby & Practice Runner"
-        subtitle="Bind attempts to immutable published snapshots with server-authoritative timers. Official Examination mode keeps keys sealed until release; Practice and Revision offer on-demand feedback without impacting first-attempt rankings."
+        subtitle="Start timed exams, practice tests, or untimed revision. Exam questions stay locked once you begin, and only your first eligible exam attempt counts toward official rankings."
+        infoPopover={{
+          label: 'Fair, locked-in exam rules',
+          title: 'How exams & practice modes work',
+          children:
+            'Questions and grading rules stay fixed once an exam starts. Official Exam mode keeps answer keys hidden until results are released, while Practice and Revision offer guided feedback without affecting your first-attempt ranking.',
+        }}
         badges={
           <>
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-0.5 font-mono text-xs text-[var(--color-text-muted)]">
@@ -820,6 +826,23 @@ export function ExamWorkspaceView({
             <span>Refresh Attempts</span>
           </Button>
         }
+        secondaryActions={[
+          {
+            id: 'refresh-attempts',
+            label: 'Refresh Attempts',
+            onSelect: () => void handleRefreshAttempts(),
+          },
+          {
+            id: 'view-results',
+            label: 'Results & Rankings',
+            href: '/app/results',
+          },
+          {
+            id: 'open-test-builder',
+            label: 'Test Builder',
+            href: '/app/tests',
+          },
+        ]}
       />
 
       {/* Crisp KPI Strip */}
@@ -995,7 +1018,7 @@ export function ExamWorkspaceView({
           {/* Compact Sticky Exam Status Bar */}
           <div
             role="region"
-            aria-label="Server-authoritative timer status"
+            aria-label="Official exam timer status"
             className="sticky top-[var(--header-height)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-3 shadow-[var(--shadow-sm)]"
           >
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -1247,7 +1270,7 @@ export function ExamWorkspaceView({
                   {answeredCount} of{' '}
                   {activeView.candidatePreview.totalQuestions}
                 </strong>{' '}
-                questions against immutable snapshot{' '}
+                questions against locked test version{' '}
                 <code className="font-mono text-[var(--color-text)]">
                   {activeView.attempt.publishedSnapshotId}
                 </code>
@@ -2149,30 +2172,30 @@ export function ExamWorkspaceView({
       </section>
 
       <Collapsible
-        title="Server-Authoritative Timer, Grace Window & Integrity Rules"
+        title="Exam Timer, Grace Window & Fair-Play Rules"
         description="How Study Buddy protects candidate fairness and assessment integrity."
       >
         <div className="grid gap-4 text-xs leading-5 text-[var(--color-text-muted)] sm:grid-cols-3">
           <div className="space-y-1">
             <p className="flex items-center gap-1.5 font-semibold text-[var(--color-text)]">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Server-Authoritative Deadlines</span>
+              <span>Protected Exam Deadlines</span>
             </p>
             <p>
-              Official and grace deadlines are computed exclusively on the
-              server when transitioning out of the waiting lobby. Client clocks,
-              reloads, or disconnects never extend the deadline.
+              Official and grace deadlines are tracked on the server as soon as
+              you enter the test from the waiting lobby. Device clocks, reloads,
+              or brief disconnects never alter the timer.
             </p>
           </div>
           <div className="space-y-1">
             <p className="flex items-center gap-1.5 font-semibold text-[var(--color-text)]">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Zero Pre-Release Leakage</span>
+              <span>Answer Keys Stay Sealed</span>
             </p>
             <p>
-              Candidate-safe snapshots omit answer keys, option correctness
-              flags, rubrics, and explanations. Only Practice and Revision modes
-              expose on-demand guided feedback.
+              Exam papers never include answer keys, correctness flags, or
+              explanations while a test is active. Practice and Revision modes
+              provide guided explanations on demand.
             </p>
           </div>
           <div className="space-y-1">
@@ -2181,12 +2204,9 @@ export function ExamWorkspaceView({
               <span>First-Attempt Official Ranking</span>
             </p>
             <p>
-              Only the first eligible Examination Mode attempt carries{' '}
-              <code className="font-mono text-[var(--color-text)]">
-                isFirstEligibleRankingAttempt: true
-              </code>
-              . Subsequent or practice attempts remain available for personal
-              learning.
+              Only your first eligible Exam Mode attempt counts toward the
+              official leaderboard. Retakes and practice attempts remain free to
+              use for personal revision.
             </p>
           </div>
         </div>

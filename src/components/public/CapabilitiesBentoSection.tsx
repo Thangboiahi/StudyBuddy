@@ -76,7 +76,7 @@ export function CapabilitiesBentoSection() {
 
             <div className="mt-6 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--color-text-muted)]">
-                <span>Derived Personal Instance</span>
+                <span>Personal Study Plan Copy</span>
                 <span className="rounded-[var(--radius-sm)] bg-[var(--color-brand-secondary-subtle)] px-2 py-0.5 text-[var(--color-brand-secondary-ink)]">
                   Source updates wait for your approval
                 </span>

@@ -25,7 +25,7 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
     });
     await expect(
       page.getByRole('heading', {
-        name: /Academic Assignments & Selective Notices/i,
+        name: /Academic Assignments & Notices/i,
       }),
     ).toBeVisible();
     await expect(
@@ -70,11 +70,13 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
     await page.goto('/admin', { waitUntil: 'load' });
     await expect(
       page.getByRole('heading', {
-        name: /Access denied for Platform Admin Workspace/i,
+        name: /You don't have access to this space|Access denied for Platform Admin Workspace/i,
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Platform Admin Workspace', exact: true }),
+      page.getByRole('heading', {
+        name: /^(Platform Operations Hub|Platform Admin Workspace)$/,
+      }),
     ).toHaveCount(0);
 
     // Navigate to /app/exams and start a graded Examination attempt
@@ -121,7 +123,7 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
     await expect(companionDrawer).toBeVisible();
     await expect(
       companionDrawer.getByRole('status', {
-        name: 'Graded examination lockout active',
+        name: 'Study Buddy is paused during your exam',
       }),
     ).toBeVisible();
     await expect(
@@ -159,7 +161,7 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       companionDrawer.getByRole('status', {
-        name: 'Graded examination lockout active',
+        name: 'Study Buddy is paused during your exam',
       }),
     ).toHaveCount(0);
 
@@ -173,7 +175,9 @@ test.describe('03 — Cross-Role Teacher/Student Assessment, Live Exam Lockout &
 
     await page.locator('[data-tour="ai-companion-trigger"]').click();
     await expect(companionDrawer).toBeVisible();
-    await expect(companionDrawer).toContainText('Personal Privacy Scope');
+    await expect(companionDrawer).toContainText(
+      "Using your syllabus, today's plan & weak topics — private to you",
+    );
 
     // Arjun Verma's private study items/notes must NEVER leak into Sunita's Companion context
     const drawerText = await companionDrawer.innerText();

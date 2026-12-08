@@ -23,6 +23,7 @@ import { SkeletonList } from '@/components/loading/Skeletons';
 import { Button, Input, Select, Textarea, useToast } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 
@@ -557,27 +558,13 @@ export function ResourceLibraryView({
         groupLabel="My Learning"
         title="Reusable Resource Library"
         subtitle="Topic-mapped textbooks, documents, videos, and references linked across multiple syllabuses without file duplication."
+        infoPopover={{
+          label: 'Shared across topics — each paid pack unlocks separately',
+          title: 'Reusable resources & separate access',
+          body: 'One resource can be linked across multiple topics and syllabuses without duplicating files. Public syllabuses never automatically unlock paid or private resource packs.',
+        }}
         actions={
           <>
-            <Link
-              href="/app/syllabus"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Book className="h-4 w-4" aria-hidden="true" />
-              <span>Syllabus Explorer</span>
-            </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={refreshResources}
-              disabled={isLoading}
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>Refresh</span>
-            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -597,6 +584,24 @@ export function ResourceLibraryView({
             </Button>
           </>
         }
+        secondaryActions={[
+          {
+            id: 'open-syllabus-explorer',
+            label: 'Syllabus Explorer',
+            href: '/app/syllabus',
+          },
+          {
+            id: 'map-resource-topic',
+            label: 'Map to Topic',
+            disabled: resources.length === 0,
+            onSelect: () => handleOpenMapDrawer(),
+          },
+          {
+            id: 'refresh-resources',
+            label: isLoading ? 'Refreshing...' : 'Refresh Resources',
+            onSelect: () => void refreshResources(),
+          },
+        ]}
       />
 
       {isOffline ? (
@@ -608,22 +613,6 @@ export function ResourceLibraryView({
           or mappings requires a connection.
         </div>
       ) : null}
-
-      {/* ADR-0009 Non-Transitivity & Reusability Notice */}
-      <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs leading-5 text-[var(--color-text-muted)]">
-        <ShieldAlert
-          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-          aria-hidden="true"
-        />
-        <p>
-          <strong className="font-semibold text-[var(--color-text)]">
-            Resource Reusability &amp; Non-Transitivity (ADR-0009):
-          </strong>{' '}
-          A single canonical resource can map to multiple topics without
-          duplicating files or records. Accessing a public syllabus never grants
-          implicit access to paid, private, or institution-restricted resources.
-        </p>
-      </div>
 
       {/* Streamlined Filter Toolbar */}
       <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
@@ -860,18 +849,40 @@ export function ResourceLibraryView({
                     <span>Map to Topic</span>
                   </Button>
 
-                  {resource.sourceUrlOrRef &&
-                  resource.sourceUrlOrRef.startsWith('http') ? (
-                    <a
-                      href={resource.sourceUrlOrRef}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-brand-primary-ink)] hover:underline"
-                    >
-                      <span>Open link</span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
-                  ) : null}
+                  <div className="flex items-center gap-2">
+                    {resource.sourceUrlOrRef &&
+                    resource.sourceUrlOrRef.startsWith('http') ? (
+                      <a
+                        href={resource.sourceUrlOrRef}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-brand-primary-ink)] hover:underline"
+                      >
+                        <span>Open link</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    ) : null}
+                    <CardActionMenu
+                      ariaLabel={`Actions for ${resource.title}`}
+                      items={[
+                        {
+                          id: `map-${resource.id}`,
+                          label: 'Map to Topic',
+                          onSelect: () => handleOpenMapDrawer(resource),
+                        },
+                        ...(resource.sourceUrlOrRef &&
+                        resource.sourceUrlOrRef.startsWith('http')
+                          ? [
+                              {
+                                id: `open-${resource.id}`,
+                                label: 'Open Resource',
+                                href: resource.sourceUrlOrRef,
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  </div>
                 </div>
               </article>
             );

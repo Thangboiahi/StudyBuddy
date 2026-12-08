@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   attachConsoleAndNetworkGuard,
+  expandSidebarMoreTools,
   resetDemoState,
   switchDemoPersona,
 } from './helpers/demo-session';
@@ -57,13 +58,16 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
     await page.keyboard.press('Escape');
     await expect(spotlight).toBeHidden();
 
-    // 2. Study Planner: open & close ActionDrawerForm
+    // 2. Study Planner: verify Phase 26 compact header, More overflow menu & ActionDrawerForm
     await page.goto('/app/planner', { waitUntil: 'load' });
     await expect(
       page.getByRole('heading', { name: /Study Planner/i }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'More actions' }).first(),
+    ).toBeVisible();
     await page
-      .getByRole('button', { name: /New Study Plan|\+ Add Task/i })
+      .getByRole('button', { name: /New Study Plan|Add Task/i })
       .first()
       .click();
     const plannerDrawer = page.getByRole('dialog').last();
@@ -72,6 +76,14 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
       .getByRole('button', { name: /Close|Cancel/i })
       .first()
       .click();
+
+    // Verify slim sidebar More tools disclosure exposes secondary learner tools
+    await expandSidebarMoreTools(page);
+    await expect(
+      page
+        .locator('[data-tour="sidebar-nav"]')
+        .getByRole('link', { name: /Prompt Studio/i }),
+    ).toBeVisible();
 
     // 3. Progress: Dual-Ring Schedule Coverage vs Measured Mastery
     await page.goto('/app/progress', { waitUntil: 'load' });
@@ -148,7 +160,7 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
       page.getByLabel('Search starter templates'),
     ).toBeVisible();
 
-    // 6. Open Study Buddy Companion via Ctrl+K -> External Copilot (0 Credits) -> Integrated Tutor
+    // 6. Open Study Buddy Companion via Ctrl+K -> Free Prompt Helper (0 Credits) -> AI Tutor
     await page.keyboard.press('Control+k');
     const cmdInput = page.getByRole('combobox', {
       name: 'Search workspaces and commands',
@@ -163,7 +175,7 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
     await expect(companionDrawer).toBeVisible();
 
     await companionDrawer
-      .getByRole('tab', { name: /External Copilot/i })
+      .getByRole('tab', { name: /Free Prompt Helper/i })
       .click();
     await companionDrawer
       .getByRole('button', { name: /Generate Grounded Prompt/i })
@@ -171,7 +183,7 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
     await expect(companionDrawer).toContainText('0 Credits Used');
 
     await companionDrawer
-      .getByRole('tab', { name: /Integrated Tutor/i })
+      .getByRole('tab', { name: /AI Tutor/i })
       .click();
 
     // Ensure Integrated AI consent is enabled if Consent Gate is displayed
@@ -204,15 +216,17 @@ test.describe('02 — Learner Loop, Onboarding, Help Center & AI Companion', () 
       timeout: 15_000,
     });
     await expect(
-      companionDrawer.getByText(/Approval Required/i).first(),
+      companionDrawer
+        .getByText(/Preview — won't change your plan until you approve/i)
+        .first(),
     ).toBeVisible();
     await expect(
       companionDrawer.getByText(/Suggested Plan Action/i).first(),
     ).toBeVisible();
 
-    // Switch back and confirm External Copilot remains 0 Credits
+    // Switch back and confirm Free Prompt Helper remains 0 Credits
     await companionDrawer
-      .getByRole('tab', { name: /External Copilot/i })
+      .getByRole('tab', { name: /Free Prompt Helper/i })
       .click();
     await expect(companionDrawer).toContainText('0 Credits Used');
 

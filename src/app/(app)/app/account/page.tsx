@@ -100,16 +100,16 @@ export default async function AccountPreferencesPage() {
                 </h2>
                 <p className="text-sm leading-6 text-[var(--color-text-muted)]">
                   {guardianSupervisionEnabled
-                    ? 'Guardian supervision policy checks are enabled for verified, legally signed-off jurisdiction links. Private personal notes, scratchpads, bookmarks, Error Notebook reflections, and unsubmitted practice drafts remain excluded.'
-                    : 'Parent/guardian supervision and minor-link actions fail closed pending jurisdiction-specific legal sign-off. Private study notes, scratchpads, and drafts remain strictly personal.'}
+                    ? 'Guardian supervision checks are enabled for verified, legally approved jurisdiction links. Private personal notes, scratchpads, bookmarks, Error Notebook reflections, and unsubmitted practice drafts remain excluded.'
+                    : 'Parent and guardian supervision stays off until regional age-consent rules are legally approved. Private study notes, scratchpads, and drafts remain strictly personal.'}
                 </p>
               </div>
             </div>
 
-            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-warning-subtle)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-warning-ink)]">
+            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-warning-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-warning-ink)]">
               {guardianSupervisionEnabled
-                ? 'ENABLED (Legal Gate Active — ADR-0008)'
-                : 'DISABLED (Pending Legal Gate — ADR-0008)'}
+                ? 'Enabled — Legal Approval Active'
+                : 'Disabled — Pending Legal Approval'}
             </span>
           </div>
         </section>

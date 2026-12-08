@@ -460,7 +460,7 @@ describe('Role-aware AppShell navigation & Phase 2 exit security boundaries', ()
       'utf8',
     );
     expect(accountPage).toContain('isGuardianSupervisionEnabled');
-    expect(accountPage).toContain('DISABLED (Pending Legal Gate — ADR-0008)');
+    expect(accountPage).toContain('Disabled — Pending Legal Approval');
 
     const phase2Adrs = [
       'docs/architecture/adr/ADR-0007-tenant-model-and-scoped-role-inheritance.md',

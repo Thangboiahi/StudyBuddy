@@ -80,7 +80,7 @@ export default async function InstitutionWorkspacePage({
             <div className="min-w-0 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
                 <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Tenant-Scoped Institution Context</span>
+                <span>Institution Space</span>
               </p>
               <h1
                 id="institution-workspace-heading"
@@ -89,36 +89,45 @@ export default async function InstitutionWorkspacePage({
                 {activeInstitution?.name ?? activeTenantId ?? 'Institution Workspace'}
               </h1>
               <p className="text-sm text-[var(--color-text-muted)]">
-                Server-verified access for tenant{' '}
-                <code className="font-mono text-xs text-[var(--color-text)]">
-                  {activeTenantId}
-                </code>
-                .
+                Manage classes, rosters, announcements, and shared assignments for this institution.
               </p>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--color-text)]">
-              {isInstitutionAdmin
-                ? 'institution_admin (tenant scoped)'
-                : 'Non-admin scoped role'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/app/institutions"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius-md)] bg-[var(--color-brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--color-brand-primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              >
+                Open Institutions
+              </Link>
+              <Link
+                href="/app/assignments"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              >
+                Assignments
+              </Link>
+            </div>
           </div>
 
           <dl className="mt-6 grid gap-4 border-t border-[var(--color-border)] pt-5 sm:grid-cols-2">
             <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
               <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Active Tenant ID
+                Your Access Level
               </dt>
-              <dd className="mt-1 truncate font-mono text-sm text-[var(--color-text)]">
-                {activeTenantId ?? 'None'}
+              <dd className="mt-1 text-sm font-semibold text-[var(--color-text)]">
+                {isInstitutionAdmin
+                  ? 'Institution Administrator'
+                  : 'Member Access'}
               </dd>
             </div>
             <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
               <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                Scoped Roles in Tenant
+                Your Roles Here
               </dt>
-              <dd className="mt-1 font-mono text-sm text-[var(--color-text)]">
-                {tenantAssignments.map((item) => `${item.role} (${item.scopeType})`).join(', ')}
+              <dd className="mt-1 text-sm text-[var(--color-text)]">
+                {tenantAssignments
+                  .map((item) => item.role.replace(/_/g, ' '))
+                  .join(', ') || 'Member'}
               </dd>
             </div>
           </dl>
@@ -126,7 +135,7 @@ export default async function InstitutionWorkspacePage({
           {activeMemberships.length > 0 ? (
             <div className="mt-5 border-t border-[var(--color-border)] pt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                Switch Institution Context
+                Switch Institution
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {activeMemberships.map((membership) => {
@@ -144,9 +153,6 @@ export default async function InstitutionWorkspacePage({
                       }
                     >
                       <span>{inst?.name ?? membership.institutionId}</span>
-                      <span className="font-mono text-[var(--color-text-muted)]">
-                        {membership.institutionId}
-                      </span>
                     </Link>
                   );
                 })}
@@ -169,15 +175,12 @@ export default async function InstitutionWorkspacePage({
                 id="non-admin-boundary-heading"
                 className="text-sm font-semibold text-[var(--color-text)]"
               >
-                Membership Does Not Grant Admin Privileges
+                Admin Controls Are Limited to Assigned Admins
               </h2>
               <p className="text-sm leading-6 text-[var(--color-text-muted)]">
-                Your current assignment in this institution does not hold{' '}
-                <code className="font-mono text-xs text-[var(--color-text)]">
-                  institution_admin
-                </code>
-                . Roster, billing, and tenant administration controls remain blocked
-                server-side.
+                Your current role lets you view classes and coursework, while
+                roster management and billing stay reserved for institution
+                administrators.
               </p>
             </div>
           </section>
@@ -196,18 +199,12 @@ export default async function InstitutionWorkspacePage({
               id="institution-personal-separation-heading"
               className="text-sm font-semibold text-[var(--color-text)]"
             >
-              Personal Study Buddy Data Remains Separate
+              Your Personal Study Space Stays Private
             </h2>
             <p className="text-sm leading-6 text-[var(--color-text-muted)]">
-              Institutional roles are confined to{' '}
-              <code className="font-mono text-xs text-[var(--color-text)]">
-                {activeTenantId}
-              </code>{' '}
-              and never expose learners&apos; private{' '}
-              <code className="font-mono text-xs text-[var(--color-text)]">
-                workspaceScope: personal
-              </code>{' '}
-              records.
+              School and coaching memberships never expose your private personal
+              goals, notes, bookmarks, or study plans, and leaving an
+              institution never deletes your Study Buddy account.
             </p>
           </div>
         </section>

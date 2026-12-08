@@ -5,10 +5,10 @@ import { isPublicDemoModeEnabled } from '@/lib/env/public';
 import { HeroWorkspacePreview } from './HeroWorkspacePreview';
 
 const PROOF_ITEMS = [
-  'Zero-credit external AI prompts',
-  'Personal schedule never overwritten',
-  '8 role-scoped workspaces',
-  'Fail-closed privacy architecture',
+  'Use your own AI tools for free (0 credits)',
+  'Your study plan stays yours',
+  'One account for school, self-study & teaching',
+  'Practice exams that turn mistakes into daily revision',
 ] as const;
 
 export function HeroSection() {

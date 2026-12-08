@@ -137,7 +137,7 @@ const ROLE_SHOWCASE_ITEMS: readonly RoleShowcaseItem[] = [
     personaBadge: 'Physics Faculty · Apex Academy',
     headline: 'Author rigorous tests with locked snapshots and human grading.',
     summary:
-      'Curate verified question banks, publish immutable exam snapshots so tests never drift mid-attempt, and review descriptive answers with full human authority.',
+      'Curate verified question banks, publish locked-in exam papers so questions never shift mid-test, and review descriptive answers with full human authority.',
     highlights: [
       'Locked test snapshots prevent mid-exam question or rubric edits',
       'Objective auto-scoring paired with human-override descriptive review',
@@ -179,7 +179,7 @@ const ROLE_SHOWCASE_ITEMS: readonly RoleShowcaseItem[] = [
     summary:
       'Coordinate teachers, student cohorts, selective academic notices, and regional data residency while keeping institutional records separate from learner-owned workspaces.',
     highlights: [
-      'Role-scoped permissions for directors, faculty, and batch learners',
+      'Clear permissions for directors, faculty, and batch learners',
       'Selective cohort distribution prevents noisy whole-school broadcasts',
       'Regional residency controls and safe offboarding that respects learners',
     ],
@@ -472,7 +472,7 @@ export function RoleShowcaseSection() {
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-muted)]">
                   <Lock className="h-3 w-3" aria-hidden="true" />
-                  <span>Role-scoped</span>
+                  <span>Protected space</span>
                 </span>
               </div>
 

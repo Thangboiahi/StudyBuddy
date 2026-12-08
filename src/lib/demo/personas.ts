@@ -26,7 +26,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Maya Sen',
     badge: 'Independent Learner',
     description:
-      'UPSC & CS self-learner with active study plan, Error Notebook, completed mocks, and unlocked + locked marketplace items.',
+      'Self-learner with a daily study plan, Error Notebook, practice exams, and marketplace courses.',
     defaultRoute: '/app',
   },
   student: {
@@ -34,7 +34,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Arjun Verma',
     badge: 'Student · Apex Academy',
     description:
-      'Class 12 Science student at Apex Academy with pending institutional assignments, upcoming live class, guardian link, and private personal notes.',
+      'Class 12 student with school assignments, live classes, parent progress link, and private notes.',
     defaultRoute: '/app',
   },
   teacher: {
@@ -42,7 +42,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Dr. Kavita Rao',
     badge: 'Physics Faculty · Apex Academy',
     description:
-      'Senior Physics faculty and evaluator at Apex Academy with published tests, descriptive grading queue, and selective cohort distributions.',
+      'Physics faculty managing published tests, descriptive grading queue, and class assignments.',
     defaultRoute: '/app/assignments',
   },
   institution_admin: {
@@ -50,7 +50,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Rohan Mehta',
     badge: 'Institution Admin · Apex Academy',
     description:
-      'Academic Director at Apex Academy managing cohorts, memberships, selective distributions, and institutional data residency.',
+      'School director managing batches, staff & student memberships, announcements, and reports.',
     defaultRoute: '/institution',
   },
   guardian_observer: {
@@ -58,7 +58,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Sunita Verma',
     badge: 'Guardian Observer',
     description:
-      'Verified parent/guardian of Arjun Verma with scoped summary progress & institutional deadlines only (private notes hidden).',
+      'Parent viewing summary progress and upcoming deadlines while private student notes stay hidden.',
     defaultRoute: '/app',
   },
   creator: {
@@ -66,7 +66,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Devika Nair',
     badge: 'Verified Creator',
     description:
-      'Verified Edu-Creator with published syllabuses, paid test series & resource bundles, and commerce payout ledger.',
+      'Course creator publishing syllabuses, mock test series, study plans, and tracking payouts.',
     defaultRoute: '/creator',
   },
   developer: {
@@ -74,7 +74,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Nikhil Joshi',
     badge: 'Integration Engineer',
     description:
-      'EdTech Integration Engineer with active /api/v1/* credentials, HMAC-SHA256 webhooks, and DD-oodle partner SSO config.',
+      'Partner engineer managing API keys, signed webhooks, and single sign-on integrations.',
     defaultRoute: '/app/developers',
   },
   platform_operator: {
@@ -82,7 +82,7 @@ export const PUBLIC_DEMO_PERSONAS: Readonly<
     displayName: 'Aarav Kapoor',
     badge: 'Platform SRE / Operator',
     description:
-      'Allowlisted Platform SRE / Operator with access to SLOs, feature flags, kill switches, incidents, DR drills, and Release Readiness.',
+      'Operations engineer monitoring service health, feature flags, incidents, and release readiness.',
     defaultRoute: '/app/platform-ops',
   },
 } as const;

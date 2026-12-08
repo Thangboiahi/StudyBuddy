@@ -1,117 +1,105 @@
 import Link from 'next/link';
-import { Lock, ShieldAlert } from 'lucide-react';
-import { buildSignInUrl } from '@/lib/security/redirect';
 
-interface WorkspaceAccessBoundaryProps {
-  readonly workspaceLabel: string;
-  readonly status: 401 | 403;
-  readonly reason: 'unauthenticated' | 'forbidden' | 'missing_tenant_scope';
-  readonly reasonCode?: string;
+export interface WorkspaceAccessBoundaryProps {
+  readonly status: 401 | 403 | 'unauthenticated' | 'forbidden';
+  readonly workspaceLabel?: string;
+  readonly workspaceTitle?: string;
+  readonly reason?: string;
+  readonly message?: string;
+  readonly reasonCode: string;
   readonly signInUrl?: string;
+  readonly requiredRoles?: readonly string[];
 }
 
 export function WorkspaceAccessBoundary({
-  workspaceLabel,
   status,
+  workspaceLabel,
+  workspaceTitle,
   reason,
+  message,
   reasonCode,
-  signInUrl,
+  signInUrl = '/auth/sign-in',
+  requiredRoles,
 }: WorkspaceAccessBoundaryProps) {
-  const isUnauthenticated = status === 401 || reason === 'unauthenticated';
-  const resolvedSignInUrl = signInUrl ?? buildSignInUrl('/app');
+  const isUnauthenticated = status === 401 || status === 'unauthenticated';
+  const spaceName = workspaceTitle ?? workspaceLabel ?? 'this workspace';
+  const detailMessage =
+    message ?? reason ?? 'Additional role access is required for this area.';
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-4 py-12 sm:px-6">
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-[75dvh] max-w-xl flex-col justify-center px-4 py-12 sm:px-6"
+    >
       <section
-        aria-labelledby="workspace-access-heading"
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8"
+        aria-labelledby="access-boundary-heading"
+        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8"
       >
-        <div
-          className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)]"
-          style={{
-            backgroundColor: isUnauthenticated
-              ? 'var(--color-brand-primary-subtle)'
-              : 'var(--color-danger-subtle)',
-            color: isUnauthenticated
-              ? 'var(--color-brand-primary-ink)'
-              : 'var(--color-danger-ink)',
-          }}
-        >
-          {isUnauthenticated ? (
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-          )}
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1 text-xs font-semibold text-[var(--color-text-muted)]">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full bg-[var(--color-warning)]"
+          />
+          <span>
+            {isUnauthenticated ? 'Sign in needed' : 'Role access required'}
+          </span>
         </div>
 
-        <p className="text-xs font-semibold tracking-wider text-[var(--color-text-muted)] uppercase">
-          HTTP {status} · Protected Workspace Boundary
-        </p>
-
         <h1
-          id="workspace-access-heading"
-          className="mt-2 text-2xl font-semibold tracking-tight text-[var(--color-text)]"
+          id="access-boundary-heading"
+          className="text-xl font-bold tracking-tight text-[var(--color-text)] sm:text-2xl"
         >
           {isUnauthenticated
-            ? `Sign-in required for ${workspaceLabel}`
-            : `Access denied for ${workspaceLabel}`}
+            ? 'Sign in to continue'
+            : "You don't have access to this space"}
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)]">
+        <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
           {isUnauthenticated
-            ? 'This protected workspace enforces server-verified HTTP-only session cookies and fails closed when no active verified session is present.'
-            : 'Your verified universal account does not currently hold the required role or tenant scope for this workspace. Personal learner data remains isolated from institutional scopes.'}
+            ? `Sign in to open ${spaceName} and pick up right where you left off.`
+            : `This area (${spaceName}) is for a different role. Switch workspaces or ask your institution admin for access.`}
         </p>
 
-        {!isUnauthenticated && reasonCode ? (
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 font-mono text-xs text-[var(--color-text-muted)]">
-            <span>Policy code:</span>
-            <span className="font-semibold text-[var(--color-text)]">
-              {reasonCode}
-            </span>
-          </p>
-        ) : null}
+        <details className="mt-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-2.5 text-xs text-[var(--color-text-muted)]">
+          <summary className="cursor-pointer font-medium text-[var(--color-text)] select-none">
+            Details
+          </summary>
+          <div className="mt-2 space-y-1">
+            <p>{detailMessage}</p>
+            <p>
+              Reference: <code className="font-mono">{reasonCode}</code>
+            </p>
+            {requiredRoles && requiredRoles.length > 0 ? (
+              <p>
+                Required role:{' '}
+                <code className="font-mono">{requiredRoles.join(' | ')}</code>
+              </p>
+            ) : null}
+          </div>
+        </details>
 
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           {isUnauthenticated ? (
-            <>
-              <Link
-                href={resolvedSignInUrl}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                style={{
-                  backgroundColor: 'var(--color-brand-primary)',
-                  color: 'var(--color-brand-primary-fg)',
-                }}
-              >
-                Sign in to continue
-              </Link>
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                Return to public landing
-              </Link>
-            </>
+            <Link
+              href={signInUrl}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--color-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-primary-fg)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Sign in
+            </Link>
           ) : (
-            <>
-              <Link
-                href="/app"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                style={{
-                  backgroundColor: 'var(--color-brand-primary)',
-                  color: 'var(--color-brand-primary-fg)',
-                }}
-              >
-                Go to Learner Workspace
-              </Link>
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium whitespace-nowrap text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                Return to public landing
-              </Link>
-            </>
+            <Link
+              href="/app"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--color-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-primary-fg)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Go to Today dashboard
+            </Link>
           )}
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]"
+          >
+            Back to home
+          </Link>
         </div>
       </section>
     </main>

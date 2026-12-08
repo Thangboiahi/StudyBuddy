@@ -115,6 +115,16 @@ test.describe('05 — Multi-Breakpoint Responsive, Theme & Accessibility Sweep',
       });
       await expect(page.locator('#main-content')).toBeVisible();
 
+      if (vp.width >= 1024) {
+        const sidebar = page.locator('[data-tour="sidebar-nav"]');
+        const moreToolsBtn = sidebar.getByRole('button', { name: 'More tools' });
+        await expect(moreToolsBtn).toHaveAttribute('aria-expanded', 'false');
+        await moreToolsBtn.click();
+        await expect(moreToolsBtn).toHaveAttribute('aria-expanded', 'true');
+        await moreToolsBtn.click();
+        await expect(moreToolsBtn).toHaveAttribute('aria-expanded', 'false');
+      }
+
       if (vp.width < 640) {
         const logoRect = await page
           .getByRole('link', { name: 'Study Buddy home' })

@@ -305,3 +305,16 @@ export async function setThemeMode(
     timeout: 10_000,
   });
 }
+
+export async function expandSidebarMoreTools(page: Page): Promise<void> {
+  const sidebar = page.locator('[data-tour="sidebar-nav"]');
+  const toggle = sidebar.getByRole('button', { name: 'More tools' });
+  if (await toggle.isVisible().catch(() => false)) {
+    const expanded = await toggle.getAttribute('aria-expanded');
+    if (expanded !== 'true') {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    }
+  }
+}
+

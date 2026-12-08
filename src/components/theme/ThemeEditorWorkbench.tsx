@@ -286,7 +286,7 @@ export function ThemeEditorWorkbench() {
 
     setStatusMessage({
       kind: 'success',
-      text: `Exported ${THEME_EXPORT_FILENAME} (ADR-0005 schemaVersion 1).`,
+      text: `Exported ${THEME_EXPORT_FILENAME} (theme schema v1).`,
     });
   }, [draftChannels, draftMode, draftPresetId]);
 
@@ -476,7 +476,7 @@ export function ThemeEditorWorkbench() {
           ) : null}
         </div>
 
-        {/* Collapsible JSON Import Drawer (ADR-0005) */}
+        {/* Collapsible JSON Import Drawer */}
         {importOpen ? (
           <div className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
             <h3 className="text-sm font-semibold text-[var(--color-text)]">

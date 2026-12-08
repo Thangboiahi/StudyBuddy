@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -22,9 +23,20 @@ export interface DropdownMenuItem {
   readonly disabled?: boolean;
 }
 
+export interface DropdownMenuTriggerProps {
+  readonly open: boolean;
+  readonly toggle: () => void;
+  readonly ariaProps: {
+    readonly 'aria-haspopup': 'menu';
+    readonly 'aria-expanded': boolean;
+    readonly 'aria-controls': string;
+  };
+}
+
 export interface DropdownMenuProps {
-  readonly triggerLabel: string;
+  readonly triggerLabel?: string;
   readonly triggerVariant?: ButtonVariant;
+  readonly trigger?: (props: DropdownMenuTriggerProps) => ReactNode;
   readonly align?: 'start' | 'end';
   readonly items: readonly DropdownMenuItem[];
   readonly ariaLabel?: string;
@@ -32,8 +44,9 @@ export interface DropdownMenuProps {
 }
 
 export function DropdownMenu({
-  triggerLabel,
+  triggerLabel = 'Menu',
   triggerVariant = 'secondary',
+  trigger,
   align = 'start',
   items,
   ariaLabel,
@@ -108,25 +121,39 @@ export function DropdownMenu({
     }
   };
 
+  const toggle = () => setOpen((current) => !current);
+
   return (
     <div ref={containerRef} className={cn('relative inline-block', className)}>
       <div ref={triggerWrapperRef}>
-        <Button
-          variant={triggerVariant}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <span>{triggerLabel}</span>
-          <ChevronDown
-            className={cn(
-              'h-4 w-4 transition-transform duration-150',
-              open && 'rotate-180',
-            )}
-            aria-hidden="true"
-          />
-        </Button>
+        {trigger ? (
+          trigger({
+            open,
+            toggle,
+            ariaProps: {
+              'aria-haspopup': 'menu',
+              'aria-expanded': open,
+              'aria-controls': menuId,
+            },
+          })
+        ) : (
+          <Button
+            variant={triggerVariant}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={toggle}
+          >
+            <span>{triggerLabel}</span>
+            <ChevronDown
+              className={cn(
+                'h-4 w-4 transition-transform duration-150',
+                open && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </Button>
+        )}
       </div>
 
       {open ? (

@@ -1297,7 +1297,7 @@ describe('Calendar Sync, Error Notebook & Adaptive Planning API & UI Integration
     );
 
     expect(html).toContain('External Calendar Sync (Adapter)');
-    expect(html).toContain('Unconfigured — fail-closed');
+    expect(html).toContain('Not connected — calendar sync paused');
     expect(html).toContain('Sync active plan to calendar');
     expect(html).toContain('Time/title mismatch');
     expect(html).toContain('Error Notebook &amp; Adaptive Planning Proposals');

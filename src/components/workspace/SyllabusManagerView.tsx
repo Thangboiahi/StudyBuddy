@@ -21,6 +21,7 @@ import { SkeletonList } from '@/components/loading/Skeletons';
 import { Button, Input, Select, Textarea, useToast } from '@/components/ui';
 import {
   ActionDrawerForm,
+  CardActionMenu,
   WorkspacePageHeader,
 } from '@/components/workspace/WorkspaceChrome';
 import { cn } from '@/lib/cn';
@@ -550,28 +551,14 @@ export function SyllabusManagerView({
       <WorkspacePageHeader
         groupLabel="My Learning"
         title="Syllabus & Curriculum Taxonomy"
-        subtitle="Explore hierarchical 6-level curricula, verified learning objectives, and immutable syllabus versions with provenance discipline."
+        subtitle="Explore subject, unit, and topic hierarchies, verified learning objectives, and versioned syllabus snapshots."
+        infoPopover={{
+          label: 'Drafts vs. official syllabuses',
+          title: 'Source verification & versioning',
+          body: 'AI-generated or imported syllabuses stay marked as unverified drafts unless official proof is attached. Creating a new version saves a fresh snapshot without altering past progress.',
+        }}
         actions={
           <>
-            <Link
-              href="/app/resources"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              <span>Resource Library</span>
-            </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={refreshSyllabuses}
-              disabled={isLoading}
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>Refresh</span>
-            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -593,6 +580,28 @@ export function SyllabusManagerView({
             </Button>
           </>
         }
+        secondaryActions={[
+          {
+            id: 'import-syllabus-json',
+            label: 'Import from JSON',
+            href: '/app/imports',
+          },
+          {
+            id: 'open-prompt-helper',
+            label: 'Prompt Helper',
+            href: '/app/prompt-studio',
+          },
+          {
+            id: 'open-resource-library',
+            label: 'Resource Library',
+            href: '/app/resources',
+          },
+          {
+            id: 'refresh-syllabuses',
+            label: isLoading ? 'Refreshing...' : 'Refresh Syllabuses',
+            onSelect: () => void refreshSyllabuses(),
+          },
+        ]}
       />
 
       {isOffline ? (
@@ -604,22 +613,6 @@ export function SyllabusManagerView({
           or versions requires a connection.
         </div>
       ) : null}
-
-      {/* Principle 15 Provenance Notice */}
-      <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs leading-5 text-[var(--color-text-muted)]">
-        <Info
-          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary-ink)]"
-          aria-hidden="true"
-        />
-        <p>
-          <strong className="font-semibold text-[var(--color-text)]">
-            Trust &amp; Provenance Discipline (Principle 11 &amp; 15):
-          </strong>{' '}
-          AI-generated or imported syllabuses stay marked as unverified unless
-          official evidence is explicitly attested. Version bumps create new
-          immutable records without altering historical progress.
-        </p>
-      </div>
 
       {/* Master-Detail Split */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -806,14 +799,31 @@ export function SyllabusManagerView({
                     ) : null}
                   </div>
 
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleOpenVersionDrawer(selectedSyllabus)}
-                  >
-                    <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Create New Version</span>
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleOpenVersionDrawer(selectedSyllabus)}
+                    >
+                      <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Create New Version</span>
+                    </Button>
+                    <CardActionMenu
+                      ariaLabel={`Actions for ${selectedSyllabus.title}`}
+                      items={[
+                        {
+                          id: 'new-version',
+                          label: 'Add New Version',
+                          onSelect: () => handleOpenVersionDrawer(selectedSyllabus),
+                        },
+                        {
+                          id: 'map-resources',
+                          label: 'Map Resources',
+                          href: '/app/resources',
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--color-divider)] pt-3 text-xs text-[var(--color-text-muted)]">
@@ -834,9 +844,9 @@ export function SyllabusManagerView({
                     </div>
                   ) : null}
                   <div>
-                    Scope:{' '}
+                    Source type:{' '}
                     <span className="capitalize text-[var(--color-text)]">
-                      {selectedSyllabus.workspaceScope}
+                      {selectedSyllabus.sourceKind.replace(/_/g, ' ')}
                     </span>
                   </div>
                 </div>
@@ -1049,7 +1059,7 @@ export function SyllabusManagerView({
         open={isCreateOpen}
         onClose={() => !isSubmitting && setIsCreateOpen(false)}
         title="Create Syllabus Draft"
-        description="Author a new syllabus draft with explicit provenance and Principle 15 verification tracking."
+        description="Create a new syllabus draft with source tracking and verification status."
         submitLabel="Save Draft"
         isSubmitting={isSubmitting}
         submitDisabled={!newTitle.trim()}

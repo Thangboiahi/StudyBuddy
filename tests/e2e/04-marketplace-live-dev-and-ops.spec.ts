@@ -20,15 +20,17 @@ test.describe('04 — Marketplace, Commerce, Institutions, Live Learning, Develo
     // 1. Creator (Devika Nair) -> /creator, /app/creator, /app/creator/payouts
     await switchDemoPersona(page, 'creator', { navigateTo: '/creator' });
     await expect(
-      page.getByRole('heading', { name: 'Creator Studio Workspace' }),
+      page.getByRole('heading', { name: 'Creator Publishing Hub' }),
     ).toBeVisible();
 
     await page.goto('/app/creator', { waitUntil: 'load' });
     await expect(
       page.getByRole('heading', { name: /Devika Nair/i }),
     ).toBeVisible();
-    await page.getByRole('tab', { name: /Analytics/i }).click();
-    await expect(page.getByText(/Zero-PII|Analytics/i).first()).toBeVisible();
+    await page.getByRole('tab', { name: /Owner Analytics/i }).click();
+    await expect(
+      page.getByText(/Private Learner Details Protected|Owner-Only Creator Analytics/i).first(),
+    ).toBeVisible();
 
     await page.goto('/app/creator/payouts', { waitUntil: 'load' });
     await expect(
@@ -46,6 +48,9 @@ test.describe('04 — Marketplace, Commerce, Institutions, Live Learning, Develo
       }),
     ).toBeVisible();
     await expect(page.getByText(/Public Discoverable/i).first()).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^Filters/i }).first(),
+    ).toBeVisible();
     await expect(
       page.locator('article').getByText(/Paid|Free/i).first(),
     ).toBeVisible();
@@ -66,7 +71,7 @@ test.describe('04 — Marketplace, Commerce, Institutions, Live Learning, Develo
       page.getByRole('heading', { name: /Apex Academy/i }),
     ).toBeVisible();
     await expect(
-      page.getByText('Personal Study Buddy Data Remains Separate'),
+      page.getByText('Your Personal Study Space Stays Private'),
     ).toBeVisible();
 
     await page.goto('/app/institutions', { waitUntil: 'load' });
@@ -120,6 +125,9 @@ test.describe('04 — Marketplace, Commerce, Institutions, Live Learning, Develo
       page.getByRole('heading', {
         name: 'Platform Operations, Privacy & Release Readiness',
       }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'More actions' }).first(),
     ).toBeVisible();
     await page
       .getByRole('tab', { name: 'Health Probe & Release Readiness' })

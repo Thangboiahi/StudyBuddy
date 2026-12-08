@@ -514,7 +514,12 @@ export function ImportCentreView({
       <WorkspacePageHeader
         groupLabel="My Learning"
         title="JSON Import Centre"
-        subtitle="Validate pasted or uploaded JSON payloads across syntax, schema version, required fields, duplicates, and safety rules before approving drafts."
+        subtitle="Check pasted or uploaded JSON files for format, required fields, and duplicates before adding them as safe drafts."
+        infoPopover={{
+          label: 'Nothing changes until you review and approve',
+          title: 'Draft-first import safety',
+          body: 'Imported syllabuses, study plans, and questions always start as private drafts. They are never auto-published or auto-scheduled onto your calendar.',
+        }}
         badges={
           <>
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-brand-secondary-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-brand-secondary-ink)]">
@@ -527,27 +532,52 @@ export function ImportCentreView({
           </>
         }
         actions={
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              isLoading={isRefreshing}
-              loadingLabel="Refreshing..."
-              onClick={() => void handleRefreshImports()}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
-            </Button>
-            <Link
-              href="/app/prompt-studio"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-            >
-              <span>Open Prompt Studio</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
-          </>
+          <Link
+            href="/app/prompt-studio"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            <span>Open Prompt Studio</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
         }
+        secondaryActions={[
+          {
+            id: 'load-sample-json',
+            label: 'Load Sample JSON',
+            onSelect: () => {
+              setRawPayload(
+                JSON.stringify(
+                  {
+                    schema_version: '1.0.0',
+                    artifact_type: 'study_plan',
+                    title: 'Sample Revision Plan',
+                    status: 'draft',
+                    auto_schedule: false,
+                    sessions: [
+                      {
+                        title: 'Core Concepts Review',
+                        duration_minutes: 45,
+                      },
+                    ],
+                  },
+                  null,
+                  2,
+                ),
+              );
+              setPayloadError(undefined);
+            },
+          },
+          {
+            id: 'open-prompt-helper',
+            label: 'Prompt Helper',
+            href: '/app/prompt-studio',
+          },
+          {
+            id: 'refresh-imports',
+            label: isRefreshing ? 'Refreshing...' : 'Refresh History',
+            onSelect: () => void handleRefreshImports(),
+          },
+        ]}
       />
 
       {/* Visual 3-Step Staging Bar */}
